@@ -94,6 +94,13 @@ public sealed partial class FormaDateBox : FormaComponentBase, IDisableable
     private string ValueId
         => $"{ElementId}-value";
 
+    private string RequiredId
+        => $"{ElementId}-required";
+
+    // What the owner names describes the button, and then that it's required, which a button can't carry as aria-required.
+    private string? ButtonDescribedBy
+        => !Required ? TriggerDescribedBy : TriggerDescribedBy is null ? RequiredId : $"{TriggerDescribedBy} {RequiredId}";
+
     private string? LabelledBy
         => NameId is null ? null : $"{NameId} {ValueId}";
 

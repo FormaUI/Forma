@@ -29,6 +29,30 @@
         }
 
         [Fact]
+        public void Should_describe_a_required_trigger_as_required_through_an_element_its_button_names()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            var model = new FakeModel();
+
+            // Act
+            var required = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Options" Label="Categories" Required="true" />
+            </FakeFormHost>);
+            var optional = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Options" Label="Categories" />
+            </FakeFormHost>);
+
+            // Assert — a button can't carry aria-required, so the description says it
+            var trigger = required.Find("button.forma-multi-select-trigger");
+            var descriptions = trigger.GetAttribute("aria-describedby")!.Split(' ').Select(id => required.Find($"#{id}"));
+            Assert.Multiple(
+                () => Assert.False(trigger.HasAttribute("aria-required")),
+                () => Assert.Contains(descriptions, description => description.TextContent == "Required" && description.HasAttribute("hidden")),
+                () => Assert.False(optional.Find("button.forma-multi-select-trigger").HasAttribute("aria-describedby")));
+        }
+
+        [Fact]
         public void Should_show_placeholder_when_nothing_selected()
         {
             // Arrange

@@ -31,6 +31,20 @@ public sealed class PickersTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_describe_a_required_select_as_required_through_its_trigger_s_description(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select?required=true");
+            await using var _ = context;
+            var trigger = page.Locator("#check");
+
+            // Assert — the trigger, a button, which can't carry aria-required, is described as required
+            await Assertions.Expect(trigger).ToHaveAccessibleDescriptionAsync("Required");
+            await Assertions.Expect(trigger).Not.ToHaveAttributeAsync("aria-required", "true");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_open_on_the_option_a_typed_label_names_and_choose_it_only_on_enter(string runtime)
         {
             // Arrange — the select focused on Open, its type-ahead's pause one no check outlasts, since the order of the keys is what it reads

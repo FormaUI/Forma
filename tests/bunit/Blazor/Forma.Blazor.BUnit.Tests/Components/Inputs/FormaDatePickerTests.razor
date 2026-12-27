@@ -1,4 +1,5 @@
 @inherits FormaBunitContext
+@using Bunit.Rendering
 @using Forma.Framework.Browser
 @using System.Globalization
 
@@ -458,14 +459,20 @@
                 <FormaDatePicker @bind-Value="model.Due" Label="Due date" />
             </FakeFormHost>);
 
-            // Assert
+            // Assert — a button can't carry aria-required, so the description says it
             Assert.Multiple(
                 () => Assert.Empty(optional.FindAll(".forma-field-required")),
-                () => Assert.Null(optional.Find("button.forma-date-picker-trigger").GetAttribute("aria-required")),
+                () => Assert.DoesNotContain("Required", DescriptionsOf(optional)),
                 () => Assert.Single(asked.FindAll(".forma-field-required")),
-                () => Assert.Equal("true", asked.Find("button.forma-date-picker-trigger").GetAttribute("aria-required")),
+                () => Assert.Contains("Required", DescriptionsOf(asked)),
                 () => Assert.Single(inherent.FindAll(".forma-field-required")),
-                () => Assert.Equal("true", inherent.Find("button.forma-date-picker-trigger").GetAttribute("aria-required")));
+                () => Assert.Contains("Required", DescriptionsOf(inherent)),
+                () => Assert.All([optional, asked, inherent], cut => Assert.False(cut.Find("button.forma-date-picker-trigger").HasAttribute("aria-required"))));
+
+            static IEnumerable<string> DescriptionsOf(IRenderedComponent<ContainerFragment> cut)
+                => (cut.Find("button.forma-date-picker-trigger").GetAttribute("aria-describedby") ?? string.Empty)
+                    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(id => cut.Find($"#{id}").TextContent);
         }
 
         [Fact]

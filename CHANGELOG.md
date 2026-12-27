@@ -2,6 +2,19 @@
 
 [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions.md) · [Feature history](FEATURE-HISTORY.md)
 
+## `1.0.0-rc.7`
+
+*Unreleased*
+
+### Fixed issues
+
+- **A required `FormaSelect`, `FormaMultiSelect`, `FormaDatePicker` and `FormaDateTimePicker`** tell a screen reader
+  they're required through their trigger's description, which reads "Required" in the page's language. Each trigger is
+  a button, which ARIA doesn't allow `aria-required` on, so axe reported `aria-allowed-attr` on every required one. The
+  native controls, the select a static form posts, a read-only date picker's field and the date-time picker's time
+  field, stay marked required as they were. This answers
+  [a host's request 86](docs/requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it).
+
 ## `1.0.0-rc.6`
 
 *December 26, 2026*

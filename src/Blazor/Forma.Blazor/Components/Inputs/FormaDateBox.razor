@@ -33,14 +33,18 @@
                     @ref="TriggerElement"
                     type="button"
                     aria-expanded="@(IsOpen ? "true" : "false")"
-                    aria-required="@(Required ? "true" : null)"
                     aria-labelledby="@LabelledBy"
-                    aria-describedby="@TriggerDescribedBy"
+                    aria-describedby="@ButtonDescribedBy"
                     disabled="@(IsTriggerDisabled && !ShowsDisabledReason)"
                     aria-disabled="@(ShowsDisabledReason ? "true" : TriggerAttributes?.GetValueOrDefault("aria-disabled"))"
                     @onclick="ToggleAsync">
                 <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-date-box-arrow" />
                 <span id="@ValueId" class="forma-date-box-value@(HasValue ? "" : " placeholder")">@(HasValue ? DisplayText : L["Select Date"])</span>
+                @if (Required)
+                {
+                    @* The trigger's description says it's required, since a button can't carry aria-required. *@
+                    <span id="@RequiredId" hidden>@L["Required"]</span>
+                }
             </button>
         }
         @if (HasValue && !Disabled && !ReadOnly)

@@ -25,7 +25,8 @@
     "\"{Text}\" was added.": "\"{Text}\" נוסף."
   },
   "FormaDateBox": {
-    "Select Date": "בחר תאריך"
+    "Select Date": "בחר תאריך",
+    "Required": "חובה"
   },
   "FormaDatePicker": {
     "The {Field} field is required.": "השדה {Field} הוא שדה חובה."
@@ -52,6 +53,7 @@
   },
   "FormaMultiSelect": {
     "Search": "חיפוש",
+    "Required": "חובה",
     "No options available yet": "אין עדיין אפשרויות זמינות",
     "Add New": "הוסף חדש",
     "Select Options": "בחר אפשרויות",
@@ -87,7 +89,8 @@
   },
   "FormaSelect": {
     "Select an Option": "בחר אפשרות",
-    "No options available yet": "אין עדיין אפשרויות זמינות"
+    "No options available yet": "אין עדיין אפשרויות זמינות",
+    "Required": "חובה"
   },
   "FormaSuggestionList": {
     "Suggestions": "הצעות",

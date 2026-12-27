@@ -26,7 +26,8 @@
     "\"{Text}\" was added.": "Se agregó \"{Text}\"."
   },
   "FormaDateBox": {
-    "Select Date": "Seleccionar Fecha"
+    "Select Date": "Seleccionar Fecha",
+    "Required": "Obligatorio"
   },
   "FormaDatePicker": {
     "The {Field} field is required.": "El campo {Field} es obligatorio."
@@ -53,6 +54,7 @@
   },
   "FormaMultiSelect": {
     "Search": "Buscar",
+    "Required": "Obligatorio",
     "Add New": "Agregar Nuevo",
     "Select Options": "Seleccionar Opciones",
     "{Selected} selected": "[$ [Selected] plural; one: # seleccionado; other: # seleccionados; $]",
@@ -86,7 +88,8 @@
     "Clear Search": "Borrar Búsqueda"
   },
   "FormaSelect": {
-    "Select an Option": "Seleccionar una Opción"
+    "Select an Option": "Seleccionar una Opción",
+    "Required": "Obligatorio"
   },
   "FormaSuggestionList": {
     "Suggestions": "Sugerencias",

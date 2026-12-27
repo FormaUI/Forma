@@ -77,8 +77,15 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
     private FormaSearchBox SearchBox { get; set; } = default!;
     private FormaPopover Popover { get; set; } = default!;
 
+    // A multi-select a statically rendered form posts chooses in the browser's own list.
+    private bool IsNative
+        => !RendererInfo.IsInteractive && IsPostable;
+
     private string PopoverId
         => $"{ElementId}-popover";
+
+    private string RequiredId
+        => $"{ElementId}-required";
 
     bool IDisableable.IsDisabled
         => Disabled;
@@ -337,6 +344,15 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         => builder
             .Add("forma-field-input")
             .Add("forma-multi-select-trigger");
+
+    /// <inheritdoc />
+    protected override void BuildDescribedBy(ICollection<string> ids)
+    {
+        if (!IsNative && Required)
+        {
+            ids.Add(RequiredId);
+        }
+    }
 
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()

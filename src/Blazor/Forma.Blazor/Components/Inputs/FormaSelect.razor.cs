@@ -91,6 +91,9 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private string SelectedIconLabelId
         => $"{ElementId}-icon-label";
 
+    private string RequiredId
+        => $"{ElementId}-required";
+
     // A select a statically rendered form posts chooses in the browser's own list.
     private bool IsNative
         => !RendererInfo.IsInteractive && IsPostable;
@@ -352,6 +355,11 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
         if (!IsNative && FindSelectedOption() is { IconLabel: not null })
         {
             ids.Add(SelectedIconLabelId);
+        }
+
+        if (!IsNative && Required)
+        {
+            ids.Add(RequiredId);
         }
     }
 

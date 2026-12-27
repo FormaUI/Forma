@@ -26,7 +26,7 @@ project that answers it.
 
 ## 86. A required select tells it's required through an element that may carry it
 
-*In progress · Unscheduled*
+*Answered · `1.0.0-rc.7`*
 
 - **Need** — for a host: a required `FormaSelect` tells a screen reader it's required through an element ARIA allows
   `aria-required` on. Its trigger, a `<button aria-haspopup="listbox">`, carries `aria-required="true"`, which ARIA
@@ -34,6 +34,10 @@ project that answers it.
 - **Current workaround** — none; the select's visible required mark stays.
 - **Acceptance** — a required select passes axe's `aria-allowed-attr` and still tells a screen reader it's required.
 - **Evidence** — a browser walk of a host's editor holding a required select, on `1.0.0-rc.6`.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): the trigger of a required `FormaSelect`,
+  `FormaMultiSelect`, `FormaDatePicker` and `FormaDateTimePicker` carries no `aria-required`, and its description,
+  an element its `aria-describedby` names, reads "Required" in the page's language. A browser check reads both from a
+  required select in every runtime.
 
 <a id="a-hosts-integration-review"></a>
 

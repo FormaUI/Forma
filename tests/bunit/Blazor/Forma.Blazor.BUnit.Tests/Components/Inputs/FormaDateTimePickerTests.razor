@@ -98,14 +98,15 @@
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
             </FakeFormHost>);
 
-            // Assert
+            // Assert — the date's button can't carry aria-required, so its description says it, and the time's field carries it
             var triggers = cut.FindAll(".forma-date-box-trigger");
             var times = cut.FindAll("input[role=combobox]");
             Assert.Multiple(
-                () => Assert.Equal("true", triggers[0].GetAttribute("aria-required")),
+                () => Assert.False(triggers[0].HasAttribute("aria-required")),
+                () => Assert.Contains("Required", triggers[0].GetAttribute("aria-describedby")!.Split(' ').Select(id => cut.Find($"#{id}").TextContent)),
                 () => Assert.Equal("true", times[0].GetAttribute("aria-required")),
                 () => Assert.Single(cut.FindAll(".forma-field")[0].QuerySelectorAll(".forma-field-required")),
-                () => Assert.Null(triggers[1].GetAttribute("aria-required")),
+                () => Assert.DoesNotContain("Required", (triggers[1].GetAttribute("aria-describedby") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => cut.Find($"#{id}").TextContent)),
                 () => Assert.Empty(cut.FindAll(".forma-field")[1].QuerySelectorAll(".forma-field-required")));
         }
 
