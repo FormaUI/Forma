@@ -208,6 +208,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     private string? ActiveEntryId
         => IsOpen && _activeIndex >= 0 && _activeIndex < Entries.Count ? GetEntryId(_activeIndex) : null;
 
+    // The option the open list holds active.
+    private SelectOption<TValue>? ActiveOption
+        => IsOpen && _activeIndex >= 0 && _activeIndex < Entries.Count ? Entries[_activeIndex].Option : null;
+
     // The active entry stays drawn wherever the list scrolls, so the field always names an element that is there.
     private object[] PinnedKeys
         => _activeIndex >= 0 && _activeIndex < Entries.Count ? [Entries[_activeIndex].Key] : [];
@@ -455,8 +459,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             }
         }
 
-        // A commit made once the focus is known to have gone resolves the text as leaving does; one made while the focus is within, or
-        // before the focus is first reported, as one on Enter can be, leaves the text to the action that follows it.
+        // A commit made once the focus is known to have gone resolves the text as leaving does. One made while the focus is within, or
+        // before the focus is first reported, as an Enter the field takes before its list's keys reach the router, commits the one
+        // option the text names exactly, unless the open list holds another active, and leaves any other text to the action after it.
         if (change.IsCommit && _isOutside)
         {
             if (IsOpen)
@@ -465,6 +470,17 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             }
 
             ResolveEdit();
+        }
+        else if (change.IsCommit && _isEdited && !_isAdding && FindNamedOption(_text ?? string.Empty) is { } namedOption
+            && (ActiveOption is not { } activeOption || EqualityComparer<TValue>.Default.Equals(activeOption.Value, namedOption.Value)))
+        {
+            Hold(namedOption);
+            Commit(namedOption.Value);
+
+            if (IsOpen)
+            {
+                await Popover.CloseAsync();
+            }
         }
 
         await InvokeAsync(StateHasChanged);
@@ -577,17 +593,19 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             return;
         }
 
-        var exactOptions = FindExactOptions(text);
-
-        if (exactOptions is [{ IsDisabled: false } exactOption])
+        if (FindNamedOption(text) is { } namedOption)
         {
-            Hold(exactOption);
-            Commit(exactOption.Value);
+            Hold(namedOption);
+            Commit(namedOption.Value);
             return;
         }
 
         EndEdit();
     }
+
+    // The one option the text names exactly, where it can be chosen.
+    private SelectOption<TValue>? FindNamedOption(string text)
+        => FindExactOptions(text) is [{ IsDisabled: false } exactOption] ? exactOption : null;
 
     // An option the host's options don't hold is kept, so the field goes on showing it for the value it carries.
     private void Hold(SelectOption<TValue> option)

@@ -13,7 +13,7 @@ project that answers it.
 
 ## 87. A combo box takes an Enter that comes before its list opens
 
-*In progress · Unscheduled*
+*Answered · `1.0.0-rc.7`*
 
 - **Need** — for a host: an Enter pressed in `FormaComboBox` just after typing chooses the option the typing matches,
   even where it reaches .NET before the typing has opened the list.
@@ -23,6 +23,11 @@ project that answers it.
 - **Evidence** — on a loaded machine, typing a value that is already an option and pressing Enter left the list open
   with that option active and nothing chosen; an Enter at once, or once the list showed, chose it. The combo box takes
   its choose action only while its list is open with an active entry, so an Enter that comes first is dropped.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): an Enter the field takes before its list's keys reach the
+  page commits the option the typed text names exactly, as leaving the field does, unless the open list holds another
+  option active, which the Enter then chooses. The Enter went to the field, whose commit left the text to an action
+  that never came. A browser check holds the list's keys back, types an option's name and presses Enter, and finds that
+  option chosen and the list closed, in every runtime.
 
 ## 86. A required select tells it's required through an element that may carry it
 

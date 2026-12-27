@@ -14,6 +14,11 @@
   native controls, the select a static form posts, a read-only date picker's field and the date-time picker's time
   field, stay marked required as they were. This answers
   [a host's request 86](docs/requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it).
+- **An Enter pressed in `FormaComboBox` before its list's keys reach the page**, as a busy page or connection brings
+  them late, chooses the option the typed text names exactly, as leaving the field does. The Enter went to the field,
+  which committed its text, and the list then opened with that option active and nothing chosen. Text naming no option
+  exactly stays in the field, its list open on it. This answers
+  [a host's request 87](docs/requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens).
 
 ## `1.0.0-rc.6`
 

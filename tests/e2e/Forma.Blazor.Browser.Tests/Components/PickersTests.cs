@@ -508,6 +508,36 @@ public sealed class PickersTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_choose_the_option_its_text_names_on_an_enter_pressed_before_the_field_takes_the_list_s_keys(string runtime)
+        {
+            // Arrange — the input router's updates of a scope's keys held in the page, as a busy page answers them late, and an option's
+            // name typed
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box", page => InteropHold.InstallAsync(page, InteropHold.ScopeUpdate));
+            await using var _ = context;
+            var field = page.Locator("#check");
+            ComponentChecks.HoldScriptsUntilReleased(page);
+            await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
+            await field.FillAsync("(utc+01:00) berlin");
+
+            // An early run's scripts go on once the name is typed, so the field's edits and its focus are watched before the Enter
+            await ComponentChecks.ReleaseScriptsAsync(page);
+            await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
+            await ComponentChecks.MakeRoundTripAsync(page);
+
+            // Act — Enter, which the field takes while the list's keys are held, and then the keys
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("4");
+            await Assertions.Expect(field).ToHaveValueAsync("(UTC+01:00) Berlin");
+            await Assertions.Expect(page.Locator("#check-list")).ToBeHiddenAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_list_beside_its_field_as_the_page_and_a_scrolling_region_scroll(string runtime)
         {
             // Arrange — the list open from the field in the scrolling region

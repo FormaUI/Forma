@@ -1,6 +1,7 @@
 @inherits FormaBunitContext
 @using System.Text.Json
 @using Forma.Framework.Browser
+@using Forma.Framework.Input
 @using Forma.Tests.Browser
 @using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Time.Testing
@@ -252,6 +253,62 @@
         }
 
         [Fact]
+        public async Task Should_choose_the_option_its_text_names_on_an_enter_pressed_before_the_list_s_keys_reach_the_router()
+        {
+            // Arrange — the open list's keys on their way to the router as the reader, in the field, types an option's name, so the Enter
+            // they press goes to the field, which commits its text
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
+            var router = new InputRouterProbe(ctx);
+            var registration = router.Module.SetupModule("register", _ => true);
+            var openKeys = registration.SetupVoid("update", invocation => ((InputProfile)invocation.Arguments[0]!).InputRoutes.Any(route => route.Action == "combobox.choose"));
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
+            </FakeFormHost>);
+            await probe.ReportAsync(new FocusState(IsWithin: true));
+            var typing = fields.TypeAsync(cut.Find("input"), "(utc+01:00) madrid");
+            var committing = fields.CommitAsync(cut.Find("input"));
+
+            // Act
+            await cut.ReleaseAsync(() => openKeys.SetVoidResult());
+            await typing;
+            await committing;
+
+            // Assert — the Enter takes the option the text names, and the list the keys opened closes
+            Assert.Multiple(
+                () => Assert.Equal(2, model.Status),
+                () => Assert.Equal("(UTC+01:00) Madrid", cut.Find("input").GetAttribute("value")),
+                () => Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded")));
+        }
+
+        [Fact]
+        public async Task Should_leave_text_naming_one_option_to_the_enter_that_takes_another_the_reader_moved_to()
+        {
+            // Arrange — "team" names Team exactly, and the reader moves the open list on to Team Plus
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
+            var router = new InputRouterProbe(ctx);
+            List<SelectOption<int?>> plans = [new(1, "Free"), new(2, "Team"), new(3, "Team Plus")];
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="plan" @bind-Value="model.Status" Options="plans" Label="Plan" />
+            </FakeFormHost>);
+            await probe.ReportAsync(new FocusState(IsWithin: true));
+            await fields.TypeAsync(cut.Find("input"), "team");
+            await PressAsync(router, cut, "combobox.next", "ArrowDown");
+
+            // Act — Enter commits the field's text as it chooses
+            await fields.CommitAsync(cut.Find("input"));
+            await PressAsync(router, cut, "combobox.choose", "Enter");
+
+            // Assert
+            Assert.Equal(3, model.Status);
+        }
+
+        [Fact]
         public async Task Should_answer_an_arrow_pressed_while_its_edits_attach_moving_through_the_list_of_the_text_typed_before_they_listened()
         {
             // Arrange — the field's edits still attaching as the reader types and presses ArrowDown
@@ -380,7 +437,7 @@
         }
 
         [Fact]
-        public async Task Should_commit_text_naming_an_option_exactly_once_the_focus_is_reported_leaving_after_the_field_committed_it()
+        public async Task Should_commit_text_naming_an_option_exactly_as_the_field_commits_it_before_the_focus_is_first_reported()
         {
             // Arrange
             using var ctx = new FormaComboBoxTests();
@@ -396,9 +453,9 @@
             var statusBeforeLeaving = model.Status;
             await probe.ReportAsync(new FocusState(IsWithin: false));
 
-            // Assert
+            // Assert — the commit takes the option its text names, as the leave then would
             Assert.Multiple(
-                () => Assert.Equal(2, statusBeforeLeaving),
+                () => Assert.Equal(4, statusBeforeLeaving),
                 () => Assert.Equal(4, model.Status),
                 () => Assert.Equal("(UTC+01:00) Berlin", cut.Find("input").GetAttribute("value")));
         }

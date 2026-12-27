@@ -4,7 +4,7 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Static rendering as a first-class mode, its probes answered and its decisions taken, beside a host's requests 86 and 87.
+**Current focus** Static rendering as a first-class mode, its probes answered and its decisions taken.
 
 ### In progress
 
@@ -37,6 +37,7 @@
 | 63 | Four general practices Dev-Workflows `1.0.0-rc.7` carries: a batch of fixes proven in two builds, a build outside CI stamping nothing, a filtered run building once, and a follow-up going to the agent that did the work, as [requests 72 to 75](requests.md#75-a-follow-up-goes-to-the-agent-that-did-the-work) asked | — | — |
 | 64 | A watchdog finding work that stopped, `Watch-Work`, which Dev-Workflows `1.0.0-rc.7` carries, as [request 80](requests.md#80-a-watchdog-finds-work-that-stopped-progressing) asked | — | — |
 | 66 | A required select, multi-select or date picker telling it's required through its trigger's description, as [a host's request 86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it) asked | — | — |
+| 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | — | — |
 
 ## Outstanding work
 
