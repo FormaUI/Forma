@@ -4,14 +4,12 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: the failures the checks found, and an Enter pressed before Forma's scripts load, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) holds.
+**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: an Enter pressed before Forma's scripts load, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) holds.
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 56 | A WebKit page on Windows drew no animation frame for the composer's checks, in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094) and for its print check in [run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427), its document visible | `1.0.0-rc.7` | Implementing | Its cause fixed, or recorded with what its next failure must show, as [`1.0.0-rc.7` waits for](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) |
-| 68 | The composer's plain text took no focus with its selection once an undo undid a drag within it, in an early run of [run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427) | `1.0.0-rc.7` | Implementing | Its cause fixed, or recorded with what its next failure must show, as [`1.0.0-rc.7` waits for](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) |
 | 69 | A text field taking an Enter pressed before Forma's scripts load, as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | `1.0.0-rc.7` | Implementing | The edits take the `change` Blazor brings before they listen |
 
 ### Next
@@ -40,6 +38,7 @@
 | 64 | A watchdog finding work that stopped, `Watch-Work`, which Dev-Workflows `1.0.0-rc.7` carries, as [request 80](requests.md#80-a-watchdog-finds-work-that-stopped-progressing) asked | — | — |
 | 66 | A required select, multi-select or date picker telling it's required through its trigger's description, as [a host's request 86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it) asked | — | — |
 | 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | — | — |
+| 68 | The composer's plain text drag and drop checks skipping their early runs, as [the verification design](proposals/verification-design.md#early-runs) sets out for a gesture, since an early run's drag lands before the edits listen and loses where it began | — | — |
 | 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
 
 ## Outstanding work
@@ -53,6 +52,7 @@
 | 54 | A composer plugin's `ComposerInputTrigger` fires nothing, since no editor watches its text for one | The composer | An editor fires the trigger's command, sharing the text observation [the suggestions design](proposals/suggestions-design.md#concepts) sets out where it can |
 | 52 | What a phone's keyboard changes for a field's suggestions in a web view laid out at the device's own size is unchecked, since the Android checks lay a page out at the size Playwright gives it, which holds while a keyboard opens | The build and its checks | A check on the Android emulator of a page at the device's own size with its keyboard open |
 | 55 | A composer command lost in WebKit on Windows, twice, pressed just after the editor lost the focus | The build and its checks | The next occurrence's report tells a stalled load from a command run on another selection, and its cause is fixed |
+| 56 | A WebKit page on Windows drew no animation frame for the composer's checks, in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094) and for its print check in [run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427), its document visible and its processes idle, which nothing in Forma or the check causes, as [`1.0.0-rc.7` waits for](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) | The build and its checks | The next occurrence's report times the page's next frame, up to 20 seconds, which tells WebKit's GPU process serving each frame only after its 15-second wait from a drawing never acknowledged, and the reading goes to Playwright's WebKit build |
 | 57 | A Windows runner stalled for 142 seconds in [run 48544185165](https://github.com/FormaUI/Forma/actions/runs/48544185165), failing two checks | The build and its checks | A record of the machine's state shows whether the machine or Forma stalled |
 | 58 | A label typed into the select on the Android emulator never acted, in [run 51092384113](https://github.com/FormaUI/Forma/actions/runs/51092384113) | The build and its checks | The next occurrence's report tells keys that never reached the page from keys the select didn't answer |
 | 60 | The localization build's integration tests set the suite's time, one of them running a build for 9 seconds | The build and its checks | The suite takes less |
