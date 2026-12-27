@@ -17,9 +17,10 @@ using Microsoft.Extensions.Logging;
 public sealed class BrowserHost : IAsyncLifetime
 {
     // Each engine's texts for a request whose connection the machine didn't make: Chrome's for one refused, reset, timed out, or made
-    // from no port, and WebKit's for one it couldn't make.
+    // from no port, WebKit's for one it couldn't make, and Firefox's for one refused, reset, interrupted or timed out.
     private static readonly string[] ChromeConnectionFailures = ["net::ERR_CONNECTION_", "net::ERR_ADDRESS_", "net::ERR_NO_BUFFER_SPACE"];
     private static readonly string[] WebKitConnectionFailures = ["Could not connect to server"];
+    private static readonly string[] FirefoxConnectionFailures = ["NS_ERROR_CONNECTION_REFUSED", "NS_ERROR_NET_RESET", "NS_ERROR_NET_INTERRUPT", "NS_ERROR_NET_TIMEOUT"];
 
     // Whether the browsers open visible windows rather than headless ones.
     private static readonly bool IsVisible = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is not null;
@@ -32,6 +33,7 @@ public sealed class BrowserHost : IAsyncLifetime
     private readonly Lock _androidLock = new();
     private readonly SharedBrowser _chrome;
     private readonly SharedBrowser _webKit;
+    private readonly SharedBrowser _firefox;
     private Task<WebViewApplication>? _webView;
     private WebViewApplication? _discardedWebView;
     private IPage? _webViewControl;
@@ -51,6 +53,7 @@ public sealed class BrowserHost : IAsyncLifetime
     {
         _chrome = new SharedBrowser("Chrome", () => RunTimings.TimeAsync("launching Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = !IsVisible, Args = [ChromiumArguments.NoSpellingDictionary] })));
         _webKit = new SharedBrowser("WebKit", () => RunTimings.TimeAsync("launching WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = !IsVisible })));
+        _firefox = new SharedBrowser("Firefox", () => RunTimings.TimeAsync("launching Firefox", () => _playwright!.Firefox.LaunchAsync(new() { Headless = !IsVisible })));
     }
 
     /// <summary>The repository the checks run in.</summary>
@@ -184,6 +187,18 @@ public sealed class BrowserHost : IAsyncLifetime
         return await OpenPageAsync(context, WebKitConnectionFailures).ConfigureAwait(false);
     }
 
+    /// <summary>Opens a page in Firefox, Playwright's own build of it, in a context of its own.</summary>
+    /// <param name="address">The host the page's relative addresses resolve against.</param>
+    /// <returns>The page and the context that owns it.</returns>
+    public async Task<(IBrowserContext Context, IPage Page)> OpenFirefoxPageAsync(Uri address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        var context = await (await GetFirefoxAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = address.ToString() }).ConfigureAwait(false);
+
+        return await OpenPageAsync(context, FirefoxConnectionFailures).ConfigureAwait(false);
+    }
+
     /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names has settled, past the browser, which a check may hold offline.</summary>
     /// <param name="address">The host asked.</param>
     /// <param name="key">The key the culture panel shows for the switch it holds.</param>
@@ -242,6 +257,11 @@ public sealed class BrowserHost : IAsyncLifetime
     // the one before it disconnected.
     private Task<IBrowser> GetWebKitAsync()
         => _webKit.GetAsync(TestContext.Current.CancellationToken);
+
+    // Firefox, launched as the first check asking for it opens its page, so a run selecting none never needs it installed, and anew where
+    // the one before it disconnected.
+    private Task<IBrowser> GetFirefoxAsync()
+        => _firefox.GetAsync(TestContext.Current.CancellationToken);
 
     /// <summary>The WebView check host the component checks open their pages in under the WebView runtime, with the page of its first web view, <c>A</c>, through which each check opens and closes its own, started as the first of them asks for it and started again as one asks for it once it stopped answering.</summary>
     /// <returns>The application and its first web view's page.</returns>
@@ -372,6 +392,7 @@ public sealed class BrowserHost : IAsyncLifetime
                 },
                 _chrome.CloseAsync,
                 _webKit.CloseAsync,
+                _firefox.CloseAsync,
                 () =>
                 {
                     _playwright?.Dispose();

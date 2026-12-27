@@ -3060,19 +3060,20 @@ function Test-BrowserCheck {
 
         $checksCommand = @(if ($checksAssembly) { $checksAssembly } else { 'run', '--project', $checks, '-c', 'Release', '--no-build', '--' })
 
-        # The components are checked in WebKit too, Playwright's own build of it, which a machine installs once; a Linux CI
-        # machine takes the libraries WebKit needs with it. A run whose checks are all early runs, which run in Chromium
-        # alone, installs none.
+        # The components are checked in WebKit too, Playwright's own build of it, which a machine installs once, and in Firefox,
+        # Playwright's own build too, where a check run opens it; a Linux CI machine takes the libraries each needs with it. A
+        # run whose checks are all early runs, which run in Chromium alone, installs none.
         if ($runsChecks -and ($null -eq $runChecks -or @($runChecks | Where-Object { $_ -notmatch 'runtime: "\w+-early"' }).Count -gt 0)) {
             $installer = Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'playwright.ps1' | Select-Object -First 1
             $withDependencies = @(if ($IsLinux -and $env:CI) { '--with-deps' })
-            & $writeBuildPhase -Name 'installing WebKit'
+            $engines = @('webkit') + @(if ($null -eq $runChecks -or @($runChecks | Where-Object { $_ -match 'engine: "firefox"' }).Count -gt 0) { 'firefox' })
+            & $writeBuildPhase -Name "installing $(if ($engines -contains 'firefox') { 'WebKit and Firefox' } else { 'WebKit' })"
 
             if ($withDependencies) {
                 & $setUbuntuArchiveSource
             }
 
-            pwsh -NoProfile -File $installer.FullName install @withDependencies webkit
+            pwsh -NoProfile -File $installer.FullName install @withDependencies @engines
 
             if ($LASTEXITCODE -ne 0) {
                 return
@@ -4120,6 +4121,18 @@ function Invoke-CheckLoop {
                 if (-not (Test-Path -LiteralPath (Join-Path $browserCache "webkit-$webKitRevision"))) {
                     & $writeBuildPhase -Name 'installing WebKit'
                     pwsh -NoProfile -File (Join-Path $state.Targets['checks'] 'playwright.ps1') install webkit
+
+                    if ($LASTEXITCODE -ne 0) {
+                        return
+                    }
+                }
+
+                # Firefox, Playwright's own build of it, is installed once too, where a check selected opens it.
+                $firefoxRevision = @($browsers.browsers | Where-Object { $_.name -eq 'firefox' })[0].revision
+
+                if (@($selected | Where-Object { $_ -match 'engine: "firefox"' }).Count -gt 0 -and -not (Test-Path -LiteralPath (Join-Path $browserCache "firefox-$firefoxRevision"))) {
+                    & $writeBuildPhase -Name 'installing Firefox'
+                    pwsh -NoProfile -File (Join-Path $state.Targets['checks'] 'playwright.ps1') install firefox
 
                     if ($LASTEXITCODE -ne 0) {
                         return

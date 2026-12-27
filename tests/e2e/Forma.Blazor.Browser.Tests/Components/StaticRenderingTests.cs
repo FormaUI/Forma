@@ -78,6 +78,18 @@ public sealed class StaticRenderingTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
         await using var _ = context;
+
+        // Act and assert
+        await AssertRendersStaticallyAsync(page, path);
+    }
+
+    /// <summary>Opens the check page at <paramref name="path"/>, after its runtime segment, statically in <paramref name="page"/>, and asserts it shows its state with no error, no wait on a script and no enabled control that needs interactivity.</summary>
+    /// <param name="page">A page of the components host, in the engine the check runs in.</param>
+    /// <param name="path">The check page's address after its runtime segment.</param>
+    /// <returns>A task that completes once the page has been checked.</returns>
+    internal static async Task AssertRendersStaticallyAsync(IPage page, string path)
+    {
+        // Arrange
         var errors = new List<string>();
         page.PageError += (_, error) => errors.Add(error);
         page.Console += (_, message) =>
