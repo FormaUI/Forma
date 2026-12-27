@@ -4,13 +4,13 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.6` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Static rendering as a first-class mode, its design approved and its probes first.
+**Current focus** Static rendering as a first-class mode, its probes answered and two of its decisions back with the maintainer.
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 50 | [Static rendering as a first-class mode](#work-50) | — | Implementing | Phase 0, the probes P1 to P10 |
+| 50 | [Static rendering as a first-class mode](#work-50) | — | Implementing | Phases 3, 4, 11 and 13, while phases 1 and 7 wait for the maintainer's word on D1 and D2 |
 
 ### Next
 
@@ -29,6 +29,8 @@
 
 | Question | Recommendation | Affects |
 | --- | --- | --- |
+| Does the supported browsers rule take the popover with `popovertarget` as its one named exception until Baseline lists it as Widely Available, about July 27, 2027, as P9 asks? | Yes: every static menu and popover rests on it, every engine Forma checks ships it, and a browser without it can show a popover's content in place | [#50](#work-50), [D1](proposals/static-rendering-implementation-plan.md#decisions) |
+| How does the command form's outlet hold several components' forms, since P4 shows one section outlet renders only the last content? | A section for each component, named by its `Id`, and an outlet rendering one section outlet for each name a scoped registry holds, once a probe shows it holds a component a streamed update brings; and a command's post losing a host form's unsaved input, which P5 shows, recorded as a limit of a static page, as D7 records the browser's culture | [#50](#work-50), [D2](proposals/static-rendering-implementation-plan.md#decisions) |
 | Does Forma build a host's requests 86 and 87 now? | Yes, each on `dev` as a fix of its own, since each is a small change to one component that a check proves | [#86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it), [#87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) |
 
 ## On dev

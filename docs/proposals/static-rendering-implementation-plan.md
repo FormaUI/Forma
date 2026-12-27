@@ -8,7 +8,8 @@ S up to 2 hours, M 2 to 6, L 6 to 16, XL over 16, of implementation and tests.
 ## Status
 
 The maintainer approved the design and this plan on December 27, 2026, with each question decided as its
-recommendation stood. Nothing has landed. The probes are next.
+recommendation stood. Phase 0 has landed, and its answers stand under [the probes](#0-the-probes). P4 refutes D2 as
+written, and P9 refutes D1 for the popover, so both go back to the maintainer before phases 7 and 1 start.
 
 ## Probes
 
@@ -32,7 +33,7 @@ settles a choice before the phase that rests on it starts.
 
 | Phase | Work | Depends on | Effort |
 | --- | --- | --- | --- |
-| 0 | The probes, P1 to P10 | Nothing | M |
+| 0 | The probes, P1 to P10 ✅ | Nothing | M |
 | 1 | The supported browsers rule; the attacher; readiness; the static early run and the scripts-off pass | P2, P3, P9, P10 | L |
 | 2 | Presentation behaviors, one script in every mode | Phase 1 | XL |
 | 3 | The address convention | Nothing | L |
@@ -53,7 +54,60 @@ and phase 10 adds adoption as the engine's steps land. Altogether about 160 to 2
 
 ### 0. The probes
 
-The ten probes above, each as a page or a test the later phases keep as a check where it proves a contract.
+The ten probes above, each as a page or a test the later phases keep as a check where it proves a contract. Each
+stays as a check of what the platform does: the browser checks' `Probes/` folder holds P1 to P5 and P7 to P10, and
+the integration tests of `Forma.Blazor` hold P6. A phase that changes what a probe observes changes its check with it.
+The answers:
+
+- **P1 ✅** The first interactive render replaces the prerendered elements in every runtime and both engines, on the
+  Server, under WebAssembly and on both of Auto's runtimes. A script's attribute, its listener and the text the reader
+  typed are lost with them. Adoption takes the element by key, and a prerendered field loses the reader's text today.
+  A `<script>` a `MarkupString` renders runs again after the interactive render inserts it, which the sanitizer's step
+  weighs.
+- **P2 ✅** `enhancedload` fires once for each streamed update, after an enhanced navigation's first response and after
+  an enhanced form post. A render just before a stream completes repeats its update, which attaching once covers. The
+  attacher needs no hook of its own.
+- **P3 ✅** An enhanced update's merge, in both engines:
+  - sets a field's `value` back to what the server rendered, even where the server's value didn't change, so the
+    reader's typing is lost on any enhanced update;
+  - removes an attribute a script wrote;
+  - keeps a popover the browser opened through `popovertarget` open;
+  - removes a modal dialog's `open`, while the dialog still matches `:modal`.
+
+  The attacher writes its state again after each update, and the dialog's behavior repairs a dialog the merge
+  reached, unless `data-permanent`, which no probe tried, keeps it out of the merge.
+- **P4 ✅** A named form in a `FormMappingScope` named by the component's `Id` receives its post, and
+  `[SupplyParameterFromForm]` binds inside it. Its content takes a cascade from where it stands, and a button names
+  it through its `form` attribute, under enhanced form handling too. Several components' `SectionContent` into one
+  `SectionOutlet` renders only the last one's, which refutes D2 as written. A section for each component, named by
+  its `Id`, with an outlet rendering one `SectionOutlet` for each name a scoped registry holds, needs a probe of its
+  own for a component that appears in a streamed update. No probe placed the outlet in `App.razor`.
+- **P5 ✅** A command form's post leaves the host's `EditForm` model unbound, so the reader's unsaved input in the
+  host's form is lost. The host's submit runs the host's handler alone. A post through the host's form binds every
+  unnamed `[SupplyParameterFromForm(Name = "command")]`, so a command's binder names its form. Initialization runs
+  first and the handlers last, and the binders' order varies.
+- **P6 ✅** In a request rendered in `de-DE`:
+  - a `DateRange`, an `IParsable<T>`, binds, and its parser's refusal is reported at the model's path, `Model`,
+    rather than the field's, which phase 9 checks;
+  - a `DateTimeOffset` binds with its offset, and a `datetime-local` value, which has none, takes the server's, so a
+    field in a time zone posts its offset;
+  - a `ComposerDocument` binds through its constructors, its attachments untried;
+  - an `IBrowserFile`, and a list of them, bind from a multipart post.
+- **P7 ✅** Each item a closed menu draws adds about 159 bytes to the page, so 1,000 make a page of 181 KB from one of
+  22 KB, gzip adding 22.7 KB to what it sends and Brotli 14.6 KB. The first paint moved 12 to 24 ms at the median, within
+  the noise of a machine at 80 to 100% of its processor. That isn't negligible, so D3 stands: a popover draws its
+  content while closed only where the render isn't interactive.
+- **P8 ✅** A popover open in the prerender isn't kept, since the interactive render replaces its element. On the
+  Server the owner takes over after a press. Under WebAssembly the owner's state and `popovertarget` fall out of step,
+  so the interactive render drops `popovertarget`, or the owner follows the popover's `toggle` event.
+- **P9 ✅** Baseline lists the popover, with `popovertarget`, as Newly Available since January 27, 2025, Widely
+  Available about July 27, 2027, which refutes D1's rule for it. Widely Available today: the dialog, `:has()`,
+  container queries and the `form` attribute. Newly Available: invoker commands, anchor positioning, `closedby`,
+  `content-visibility` and `::details-content`. Not in Baseline: `hidden="until-found"`, the customizable select and
+  interest invokers. Every engine Playwright runs offers each probed feature, ahead of the browsers readers have, as
+  WebKit 27.2 offers `closedby` before Safari, so the rule's list comes from Baseline's data, never from a run.
+- **P10 ✅** Playwright's Firefox runs every check page's static sweep, on this machine and on CI's Linux and Windows
+  runners.
 
 ### 1. The attacher
 
@@ -184,13 +238,17 @@ takes it back to the maintainer before its phase starts.
 - **D1. The browsers Forma supports** follow the design's rule: Baseline Widely Available for what a capability rests
   on, a newer feature only adding to a script path, and Firefox added to the static rows. Baseline Newly Available
   was turned down. It would let a dialog open with no script through invoker commands today, at the cost of readers
-  on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years.
+  on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years. P9 refutes the rule for the
+  popover, which Baseline lists as Newly Available, and the question is before the maintainer, as
+  [the roadmap](../roadmap.md#needs-a-decision) asks.
 - **D2. A component's command form stands in a form outlet** the host places once at the end of the body, which every
   component's form renders into, its controls naming it by their `form` attribute. A toolbar or a menu inside a host's
   form is common, and the two alternatives, each posting component wrapping itself in its own form and refusing a
   place inside another, and commands posting the host's own form, break there or need the host's code. The outlet
   costs every static host one line in its layout; the static check, and a `Warning` the server logs for a request
-  whose page rendered a command form and no outlet, name a page that lacks it. P4 settles whether it works.
+  whose page rendered a command form and no outlet, name a page that lacks it. P4 refutes it as written, since one
+  section outlet renders only the last content, and the question is before the maintainer, as
+  [the roadmap](../roadmap.md#needs-a-decision) asks.
 - **D3. A popover draws its content while closed only where the render isn't interactive,** keeping the interactive
   draw-while-open the popover design chose for large menus, unless P7 shows the cost negligible at 1,000 items, in
   which case it draws it in every mode, for one markup.
