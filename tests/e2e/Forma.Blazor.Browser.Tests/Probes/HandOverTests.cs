@@ -169,6 +169,9 @@ public sealed partial class HandOverTests
             await Assertions.Expect(state).ToHaveTextAsync("Open");
             await ComponentChecks.WaitForInputScopeAsync(page, "#probe-popover");
             await ComponentChecks.SettleAsync(page);
+
+            // The popover shows once its scope is in place, through a call to the page of its own, which nothing above waits for.
+            await ComponentChecks.WaitInPageAsync(page, "() => document.getElementById('probe-popover').matches(':popover-open')", "() => 'a closed popover'", null, "the popover its owner showed opening");
             var shown = await page.EvaluateAsync<string>(ReadPopover);
 
             await trigger.ClickAsync();
