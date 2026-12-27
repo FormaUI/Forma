@@ -4,13 +4,15 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Static rendering as a first-class mode, its probes answered and its decisions taken.
+**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: the failures the checks found, and an Enter pressed before Forma's scripts load, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) holds.
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 50 | [Static rendering as a first-class mode](#work-50) | — | Implementing | Phases 1, 3, 4, 11 and 13, and probe P11 before phase 7 |
+| 56 | A WebKit page on Windows drew no animation frame for the composer's checks, in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094) and for its print check in [run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427), its document visible | `1.0.0-rc.7` | Implementing | Its cause fixed, or recorded with what its next failure must show, as [`1.0.0-rc.7` waits for](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) |
+| 68 | The composer's plain text took no focus with its selection once an undo undid a drag within it, in an early run of [run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427) | `1.0.0-rc.7` | Implementing | Its cause fixed, or recorded with what its next failure must show, as [`1.0.0-rc.7` waits for](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) |
+| 69 | A text field taking an Enter pressed before Forma's scripts load, as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | `1.0.0-rc.7` | Implementing | The edits take the `change` Blazor brings before they listen |
 
 ### Next
 
@@ -27,9 +29,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| How does a text field take an Enter pressed before Forma's scripts load? The edits script hears a field's `change` only once it attaches, so an Enter pressed in `FormaComboBox` before then leaves the list open on the option the typed text names, with nothing chosen, as a probe showed in both early runtimes | The edits take a `change` that Blazor's own event brings before they listen as the commit they would have sent, since Blazor's events run before any Forma script loads. The input router's early key hold can't serve: a key it raises again is synthetic, and the browser does nothing for it | [Request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens), and every text field the edits drive |
+*None.*
 
 ## On dev
 
@@ -52,7 +52,6 @@
 | 54 | A composer plugin's `ComposerInputTrigger` fires nothing, since no editor watches its text for one | The composer | An editor fires the trigger's command, sharing the text observation [the suggestions design](proposals/suggestions-design.md#concepts) sets out where it can |
 | 52 | What a phone's keyboard changes for a field's suggestions in a web view laid out at the device's own size is unchecked, since the Android checks lay a page out at the size Playwright gives it, which holds while a keyboard opens | The build and its checks | A check on the Android emulator of a page at the device's own size with its keyboard open |
 | 55 | A composer command lost in WebKit on Windows, twice, pressed just after the editor lost the focus | The build and its checks | The next occurrence's report tells a stalled load from a command run on another selection, and its cause is fixed |
-| 56 | A WebKit page on Windows drew no animation frame for the composer's Browse Files check in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094), every WebKit process idle | The build and its checks | The next occurrence's report tells a hidden page from a held rendering update, and its cause is fixed |
 | 57 | A Windows runner stalled for 142 seconds in [run 48544185165](https://github.com/FormaUI/Forma/actions/runs/48544185165), failing two checks | The build and its checks | A record of the machine's state shows whether the machine or Forma stalled |
 | 58 | A label typed into the select on the Android emulator never acted, in [run 51092384113](https://github.com/FormaUI/Forma/actions/runs/51092384113) | The build and its checks | The next occurrence's report tells keys that never reached the page from keys the select didn't answer |
 | 60 | The localization build's integration tests set the suite's time, one of them running a build for 9 seconds | The build and its checks | The suite takes less |
@@ -61,24 +60,6 @@
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 
 ## Work details
-
-<a id="work-50"></a>
-
-### 50. Static rendering as a first-class mode
-
-**Goal** A developer builds a fully usable public website with Forma, with no persistent circuit and no .NET
-WebAssembly runtime.
-
-**Scope** Every component offers each of its capabilities at the lowest level that serves it in a static render: what
-the browser does natively, what a declared behavior does with no circuit, and what a link or a post carries. The design
-and its plan of fourteen phases are approved, each of the plan's questions decided as its recommendation stood.
-
-**Done when**
-
-- The plan's fourteen phases have landed.
-- A check page of each component, rendered statically, offers each capability the design gives a static render.
-
-**References** [The design](proposals/static-rendering-design.md) · [its plan](proposals/static-rendering-implementation-plan.md) · [the decision](decisions.md#static-rendering-becomes-a-first-class-mode-designed-before-its-built) · [its approval](decisions.md#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
 
 <a id="work-45"></a>
 
@@ -179,6 +160,7 @@ Merging them breaks contracts that hosts' text fields reach, so it's a change of
 | Work | Why it waits | Revisit when |
 | --- | --- | --- |
 | [The components still to build](component-roadmap.md) · [the gallery](proposals/gallery-design.md), [the image editor](proposals/image-editor-design.md) and [the remaining icon buttons](proposals/icon-buttons-design.md) | The maintainer holds every new component, as [the decision](decisions.md#no-new-component-starts-for-now) states, so fixes come first | The maintainer ends the hold |
+| Static rendering as a first-class mode: [the design](proposals/static-rendering-design.md) and [its plan](proposals/static-rendering-implementation-plan.md)'s phases 1 to 14 | The maintainer holds every new feature while Forma takes fixes alone, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) states; the design, its plan and phase 0's probes stand | The maintainer ends the hold |
 | [Observing the document's child list](proposals/dom-watcher-engine-design.md) | No consumer needs it, and its cost is unmeasured | A consumer with a measured cost |
 | [Growing the DOM watcher and engine's design beyond its plan](proposals/dom-watcher-engine-implementation-plan.md#growing-the-design) | Its plan's steps come first | Those steps landed |
 | [A System preference following the device's `prefers-contrast`](proposals/theme-design.md#light-dark-and-high-contrast) | Forma High Contrast is chosen explicitly first | The theme system in use |

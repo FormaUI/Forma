@@ -10,7 +10,9 @@ S up to 2 hours, M 2 to 6, L 6 to 16, XL over 16, of implementation and tests.
 The maintainer approved the design and this plan on December 27, 2026, with each question decided as its
 recommendation stood. Phase 0 has landed, and its answers stand under [the probes](#0-the-probes). P4 refuted D2 as
 written, and P9 refuted D1 for the popover, and the maintainer decided both again the same day, as D1 and D2 now
-state. Phases 1, 3, 4, 11 and 13 are next, and P11 before phase 7.
+state. Phases 1 to 14 wait for the maintainer's word while Forma takes fixes alone, as
+[the decision](../decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone)
+holds, and P11 still runs before phase 7.
 
 ## Probes
 

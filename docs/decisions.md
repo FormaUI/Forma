@@ -27,6 +27,48 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.7` starts once the composer's failures are fixed or recorded
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.7` starts once a host's requests 86 and 87 are on `dev`, and the two composer checks that
+  failed in [integration run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427) are each fixed,
+  or recorded with what their next failure must show. It carries every fix on `dev` as its candidate is cut, the fix
+  for [an Enter pressed before Forma's scripts load](#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
+  among them, since it's an open issue in request 87's reach.
+- **Why:** a host is waiting on both fixes, and a release cut past a check failing unexplained would ship whatever it
+  failed for.
+- **Alternatives:** starting it at once, the composer failures open; waiting for static rendering's first phases, as
+  the decision it supersedes held.
+- **Supersedes:** in part, [Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses](#requests-86-and-87-are-built-now-and-100-rc7-waits-for-what-a-consumer-uses): `1.0.0-rc.7`'s timing.
+
+## A text field takes an Enter pressed before Forma's scripts load through Blazor's change
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** a text field the edits script drives takes a `change` that Blazor's own event brings before the edits
+  listen as the commit they would have sent, so an Enter pressed before Forma's scripts load commits the field's text,
+  and `FormaComboBox` chooses the option it names exactly. Once the edits listen, they alone report the field's
+  changes.
+- **Why:** the edits script hears a field's `change` only once it attaches, so an Enter pressed before then went
+  unheard, and the combo box opened its list on the option the text named with nothing chosen, as a probe showed in
+  both early runtimes. Blazor's events run as soon as the page is interactive, before any Forma script loads.
+- **Alternatives:** holding Enter among the keys the input router holds from the page's start, which can't serve,
+  since a key the router raises again is synthetic and the browser does nothing for it; leaving the commit to the
+  reader leaving the field, as the edits did.
+
+## Static rendering's phases wait, with every new feature, while Forma takes fixes alone
+
+*December 27, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** static rendering's phases 1 to 14 wait for the maintainer's word, with every other new feature, and
+  the work goes to fixes alone, as [no new component starts for now](#no-new-component-starts-for-now) holds for
+  components: Forma's defects, its failing and unexplained checks, and the requests that ask for a fix. The static
+  rendering design and its plan stay approved, with phase 0's probes and the decisions they settled.
+- **Why:** the maintainer wants what Forma has fixed, ahead of any new feature.
+- **Alternatives:** static rendering's phases 1, 3, 4, 11 and 13 next, as a session recommended once phase 0 landed.
+- **Applies to:** [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
+
 ## The popover is the browser rule's one named exception until it's Widely Available
 
 *December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -63,7 +105,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses
 
-*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded in part on December 27, 2026, by [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded): `1.0.0-rc.7`'s timing*
 
 - **Decision:** a host's requests 86 and 87 are built now, each on `dev` as a fix of its own. `1.0.0-rc.7` isn't cut
   for records and build changes alone: it's cut once the first usable phases of static rendering land, or once a host
@@ -2649,6 +2691,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded)
 - [Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses](#requests-86-and-87-are-built-now-and-100-rc7-waits-for-what-a-consumer-uses)
 - [Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows](#forma-takes-dev-workflows-100-rc8-with-its-next-take-of-dev-workflows)
 - [`1.0.0-rc.6` takes the static rendering defects found before it](#100-rc6-takes-the-static-rendering-defects-found-before-it)
@@ -2687,6 +2730,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Records and the order of work
 
+- [Static rendering's phases wait, with every new feature, while Forma takes fixes alone](#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone)
 - [The popover is the browser rule's one named exception until it's Widely Available](#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available)
 - [A command form renders into a section of its own, which the form outlet draws](#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws)
 - [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
@@ -2740,6 +2784,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Text and suggestions
 
+- [A text field takes an Enter pressed before Forma's scripts load through Blazor's change](#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
 - [Suggestions wait for a keyboard seen composing as it types](#suggestions-wait-for-a-keyboard-seen-composing-as-it-types)
 - [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)
 - [`1.0.0-rc.5` ships a field naming its suggestion list before a desktop screen reader's editing is checked](#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked)
