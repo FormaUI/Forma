@@ -48,10 +48,11 @@ public static partial class ComponentChecks
     /// <summary>The runtimes <see cref="TypeAsync"/> types into with each key stamped as it was pressed, however late the page takes it: every runtime but WebKit, the early runs among them.</summary>
     public static TheoryData<string> StampedTypingRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webview", "android", "server-early", "webassembly-early"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
-    /// <summary>Every check page's address after its runtime segment, read from the pages' own routes.</summary>
+    /// <summary>The address after its runtime segment of every check page under <paramref name="folder"/>, read from the pages' own routes.</summary>
+    /// <param name="folder">The folder of the check pages' library the pages stand in.</param>
     /// <returns>The addresses, in order.</returns>
-    public static IReadOnlyList<string> ReadPagePaths()
-        => [.. Directory.EnumerateFiles(Path.Combine(RepositoryFolder.Find(), "tests", "e2e", "Components", "Forma.Blazor.Browser.Components.Checks"), "*.razor", SearchOption.AllDirectories)
+    public static IReadOnlyList<string> ReadPagePaths(string folder = "")
+        => [.. Directory.EnumerateFiles(Path.Combine(RepositoryFolder.Find(), "tests", "e2e", "Components", "Forma.Blazor.Browser.Components.Checks", folder), "*.razor", SearchOption.AllDirectories)
             .SelectMany(file => PageRoute().Matches(File.ReadAllText(file)).Select(match => match.Groups["path"].Value))
             .Order(StringComparer.Ordinal)];
 

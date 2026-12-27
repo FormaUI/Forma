@@ -41,8 +41,11 @@ public sealed partial class RenderModeInventoryTests
             .SelectMany(check => StringLiteral().Matches(check).Select(match => match.Groups["text"].Value))
             .ToHashSet(StringComparer.Ordinal);
 
+        // A probe's page settles what the platform does, so it is no component's to open.
+        var probes = ComponentChecks.ReadPagePaths("Probes").ToHashSet(StringComparer.Ordinal);
+
         // Act
-        var unopened = ComponentChecks.ReadPagePaths().Where(path => !opened.Contains(path)).ToList();
+        var unopened = ComponentChecks.ReadPagePaths().Where(path => !opened.Contains(path) && !probes.Contains(path)).ToList();
 
         // Assert
         Assert.True(unopened.Count == 0, $"No check that runs in every interactive runtime opens these check pages:{Environment.NewLine}{string.Join(Environment.NewLine, unopened)}");
