@@ -4,7 +4,7 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** `1.0.0-rc.7`, carrying every fix on dev, as [the decision](decisions.md#100-rc7-waits-for-a-hosts-request-91) holds.
+**Current focus** `1.0.0-rc.7`, carrying every fix on dev, as [the decision](decisions.md#100-rc7s-candidate-takes-the-fixes-its-pre-test-found) holds.
 
 ### In progress
 

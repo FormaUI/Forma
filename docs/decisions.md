@@ -27,6 +27,26 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.7`'s candidate takes the fixes its pre-test found
+
+*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** the `1.0.0-rc.7` candidate a host pre-tested, `323e2342f`, is replaced with `dev`'s tip, carrying
+  the three fixes the pre-test found and nothing else:
+  - a toast breaking a word longer than its line, as
+    [a host's request 92](requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line) asked;
+  - a file picker's refusals announced from an alert around their list, as
+    [a host's request 93](requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role)
+    asked;
+  - a click from the keyboard or a script after a finger swiped or held a data view's item reaching what it
+    activates.
+
+  The host pre-tests the corrected candidate before the release.
+- **Why:** the host wants every known item fixed in the release it takes, and the three fixes cost the release one
+  more pre-test.
+- **Alternatives:** releasing the candidate the host passed, the three fixes waiting on `dev` for the next release.
+- **Applies to:** [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
+
 ## A narrow item's actions stand for a mouse while it rests on the item or the focus is inside it
 
 *December 28, 2026 · Decided by a session, on the maintainer's standing word to act on its recommendations, building a host's request 91 · Accepted · In force*
@@ -2784,6 +2804,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [`1.0.0-rc.7`'s candidate takes the fixes its pre-test found](#100-rc7s-candidate-takes-the-fixes-its-pre-test-found)
 - [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
 - [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release)
 - [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded)
