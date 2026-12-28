@@ -13,6 +13,11 @@
   `change` only once they attached, so the Enter went unheard, and the combo box opened its list on the option with
   nothing chosen. Forma's initializer now hears the change from Blazor's start, and the edits commit it as they
   attach, as [the browser transfer design](docs/proposals/browser-transfer-design.md#edits) sets out.
+- **An undo in `FormaComposer` reaching the document it started with** leaves the focus where it was, unless the
+  change undone began at a selection of its own. The composer recorded that first state with an empty selection no
+  editor had reported, so an undo of an edit that began at no selection, as one made before the editor's edits listened
+  does, gave the editor the focus at its start. The first state now records no selection, as
+  [the suggestions design's history](docs/proposals/suggestions-design.md#history) sets out.
 
 ## `1.0.0-rc.7`
 

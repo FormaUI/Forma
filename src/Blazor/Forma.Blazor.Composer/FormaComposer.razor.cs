@@ -241,7 +241,8 @@ public sealed partial class FormaComposer(
         _converterRegistry = new DocumentConverterRegistry(RegisteredConverters);
         SanitizeValue();
 
-        Record(CurrentDocument, _selection);
+        // The first state records no selection, since no editor has reported one, so an undo reaching it leaves the focus where it was.
+        Record(CurrentDocument, selection: null);
         _isInitialized = true;
     }
 

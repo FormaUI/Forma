@@ -441,6 +441,9 @@ An accepted suggestion, and a text insertion, are each one operation on the comp
    selection. An operation that left the document as it was records nothing, so the state the document holds keeps the
    selection it was committed with.
 
+**The document the composer starts with is its first state, recorded with no selection,** since no editor has reported
+one. An undo reaching it leaves the focus where it was, unless the change undone began at a selection of its own.
+
 **A document the host bound since the history's last state becomes a state of its own** before the history records
 another state or moves, whatever records it or moves it: typing, an editor switch, an operation, an undo or a redo. So
 an undo of the state recorded next goes back to the host's document, rather than past it, an undo right after the bind

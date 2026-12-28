@@ -1555,6 +1555,29 @@
             }
         }
 
+        [Fact]
+        public async Task Should_leave_the_focus_where_it_was_as_an_undo_reaches_the_first_state_from_an_edit_that_began_at_no_selection()
+        {
+            // Arrange — "hello" committed with no selection its first input began at, as an edit made before the edits listened carries
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            textEntry.Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 5, End = 5 }));
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            await fields.ChangeAsync(cut.Find("textarea"), "hello");
+            var writtenBefore = textEntry.Invocations.Count(invocation => invocation.Identifier == "writeSelection");
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the first state records no selection, so the undo puts no caret back
+            Assert.Multiple(
+                () => Assert.Equal(string.Empty, model.Body.Content),
+                () => Assert.Equal(writtenBefore, textEntry.Invocations.Count(invocation => invocation.Identifier == "writeSelection")));
+        }
+
         [Theory]
         [InlineData(TextUpdate.Input)]
         [InlineData(TextUpdate.Change)]

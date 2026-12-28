@@ -12,9 +12,7 @@
 
 ### Next
 
-| # | Work | Target | Expected outcome |
-| ---: | --- | --- | --- |
-| 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | After `1.0.0-rc.7` | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
+*None.*
 
 ### Blocked
 
@@ -34,6 +32,7 @@
 | # | Change | Target | Model time |
 | ---: | --- | --- | ---: |
 | 69 | A text field committing an Enter pressed before Forma's scripts load once they load, so a combo box chooses the option its text names, as [the decision](decisions.md#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened) holds | — | — |
+| 71 | An undo in the composer reaching the document it started with leaving the focus where it was, that first state recording no selection, as [the suggestions design's history](proposals/suggestions-design.md#history) sets out | — | — |
 
 ## Outstanding work
 
