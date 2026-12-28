@@ -319,8 +319,8 @@ he · Forma.Blazor · Forma.Blazor.Components.Bars.FormaSelectionToolbar · "Cle
 fr · Forma.Blazor · Forma.Blazor.Components.Bars.FormaSelectionToolbar · "Clear Selection" → "Effacer la sélection"
 ```
 
-An application, a WebAssembly client, a server built on the Web SDK or a Blazor Hybrid application,
-reads these from its own assembly, so a browser and an application MAUI packages, with no folder to
+An application, a WebAssembly client, a server built on the Web SDK, or a Blazor Hybrid or .NET MAUI
+application, reads these from its own assembly, so a browser and an application MAUI packages, with no folder to
 read, read them too. A Web App's server reads its client's as well: its build records each client it
 references that embeds locale files with `LocaleReferenceAttribute`, so a Web App keeps the files
 both runtimes read in its client. A library's files are read for its own types alone, since

@@ -43,6 +43,13 @@
   data view again with its `ItemKey` given as a method. Each draw took the method's new delegate for a new key, and the
   selection went back to `SelectedItems`. It's part of
   [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again).
+- **`AddFormaLocalization()` in a .NET MAUI application that references no `BlazorWebView` package** reads the
+  application's locale files. The build marks a project that sets `UseMaui` and builds an executable or an Android
+  application as the application, and records its locale file formats in it, as it does for a Blazor Hybrid
+  application, as [the localization design](docs/proposals/localization-design.md#the-applications-files) sets out.
+  Such an application had recorded no format, and on Android, whose host names no entry assembly, every string stayed
+  in English. This answers
+  [a host's request 90](docs/requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings).
 
 ## `1.0.0-rc.6`
 

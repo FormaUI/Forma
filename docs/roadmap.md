@@ -42,6 +42,7 @@
 | 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | — | — |
 | 68 | The composer's plain text drag and drop checks skipping their early runs, as [the verification design](proposals/verification-design.md#early-runs) sets out for a gesture, since an early run's drag lands before the edits listen and loses where it began | — | — |
 | 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
+| 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, its build marking it as the application, as [a host's request 90](requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | — | — |
 
 ## Outstanding work
 

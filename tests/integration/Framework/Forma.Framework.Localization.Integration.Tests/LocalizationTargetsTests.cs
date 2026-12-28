@@ -19,6 +19,9 @@ public sealed class LocalizationTargetsTests
     private const string Server = "<UsingMicrosoftNETSdkWeb>true</UsingMicrosoftNETSdkWeb>";
     private const string Client = "<UsingMicrosoftNETSdkBlazorWebAssembly>true</UsingMicrosoftNETSdkBlazorWebAssembly>";
 
+    // What a .NET MAUI project declares, with the MAUI workload's own build left out, which a machine without the workload lacks.
+    private const string Maui = "<UseMaui>true</UseMaui><SkipMauiWorkloadManifest>true</SkipMauiWorkloadManifest>";
+
     // A format of YAML files, declared in its project file, and in the build file its package ships, which names the format's
     // assembly as the build writes it.
     private const string YamlDeclaration = """<LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Yaml.YamlLocaleFileFormat" />""";
@@ -564,6 +567,43 @@ public sealed class LocalizationTargetsTests
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(["Forma.Framework.Localization.Json.JsonLocaleFileFormat"], types),
+                () => Assert.Empty(marks));
+        }
+
+        [Theory]
+        [InlineData("<OutputType>Exe</OutputType>")]
+        [InlineData("<OutputType>WinExe</OutputType>")]
+        [InlineData("<AndroidApplication>true</AndroidApplication>")]
+        public async Task Should_mark_a_maui_application_referencing_no_web_view_and_record_every_format_in_it(string output)
+        {
+            // Arrange — a .NET MAUI application as each platform builds it, Android's compiling its code as a library
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.App", Maui + output, imports: JsonFormat);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.App", LocaleFileFormatReferenceAttribute);
+            var marks = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.App", LocaleApplicationAttribute);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Forma.Framework.Localization.Json.JsonLocaleFileFormat"], types),
+                () => Assert.Equal(["\"Contoso.App\""], marks));
+        }
+
+        [Fact]
+        public async Task Should_mark_no_maui_library_and_record_no_format_in_it()
+        {
+            // Arrange — a .NET MAUI class library, as an application's shared code is
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Core", Maui, imports: JsonFormat);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Core", LocaleFileFormatReferenceAttribute);
+            var marks = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Core", LocaleApplicationAttribute);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(types),
                 () => Assert.Empty(marks));
         }
 

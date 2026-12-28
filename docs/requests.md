@@ -11,6 +11,27 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 90. A .NET MAUI application without a web view reads its strings
+
+*Answered · `1.0.0-rc.7`*
+
+- **Need** — for a host: `AddFormaLocalization()` reads the locale files of a .NET MAUI application built on
+  `Microsoft.Maui.Controls` alone, which sets `UseMaui` and builds an executable or an Android application. The build
+  knew an application only by the WebAssembly or Web SDK or by a `BlazorWebView` platform package, so such an
+  application recorded no locale file format, and on Android, whose host names no entry assembly, the runtime found
+  neither the application nor a format.
+- **Current workaround** — the application builds its own `StringLocaleFactory`, naming `JsonLocaleFileFormat` in its
+  `LocalizationOptions`, and registers it and `IStringLocale<>` in place of `AddFormaLocalization()`.
+- **Acceptance** — a build of such an application marks it as the application and records its formats, proven by a test
+  of its build. The host then registers its strings through `AddFormaLocalization()` and sees them in Spanish on an
+  Android emulator.
+- **Evidence** — in `1.0.0-rc.6`, an application whose shared library embeds JSON locale files and references the JSON
+  format's package showed every string in English on an Android emulator, and its build recorded no format.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): the build knows a project that sets `UseMaui` and builds
+  an executable or an Android application as an application, as it knows a Blazor Hybrid one. Build cases find an
+  executable, a Windows executable and an Android application each marked and recording its formats, and a MAUI
+  library neither.
+
 ## 88. A data view keeps its items when its provider is the same method again
 
 *Answered · `1.0.0-rc.7`*

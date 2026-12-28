@@ -111,13 +111,13 @@
         an item that embeds it, which keeps the
         name it gives the file, or to an item in the project file that copies it beside the output, which
         keeps it a file there. An application is a WebAssembly client, a server built on the Web SDK, or a
-        Blazor Hybrid application, known as an application referencing its platform's web view package, its
-        output an executable or, on Android, whose build compiles an application's code as a library, the
-        project the Android SDK marks as an application.
+        Blazor Hybrid or .NET MAUI application, known as a project referencing its platform's web view
+        package or setting UseMaui, its output an executable or, on Android, whose build compiles an
+        application's code as a library, the project the Android SDK marks as an application.
     -->
     <Target Name="CollectLocaleFiles" DependsOnTargets="ResolveLocaleFileFormats">
         <PropertyGroup>
-            <_IsLocaleApplication Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' or '$(UsingMicrosoftNETSdkWeb)' == 'true' or ('@(_BlazorWebViewPlatformPackage)' != '' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(AndroidApplication)' == 'true'))">true</_IsLocaleApplication>
+            <_IsLocaleApplication Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' or '$(UsingMicrosoftNETSdkWeb)' == 'true' or (('@(_BlazorWebViewPlatformPackage)' != '' or '$(UseMaui)' == 'true') and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(AndroidApplication)' == 'true'))">true</_IsLocaleApplication>
             <_LocaleResourcePrefix Condition="'$(RootNamespace)' != '' and '$(IsLocalePack)' != 'true'">$(RootNamespace)/</_LocaleResourcePrefix>
             <_LocaleFileCultures Condition="'$(IsLocalePack)' == 'true'">$(LocalePackCulture)</_LocaleFileCultures>
         </PropertyGroup>
