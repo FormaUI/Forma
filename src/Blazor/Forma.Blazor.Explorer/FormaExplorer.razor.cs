@@ -248,16 +248,11 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     // The folders that start open in the sidebar, every one holding folders, made again for a new set of folders.
     private (CatalogFolderTree Tree, IReadOnlyCollection<object> Keys)? _openFolderKeys;
 
-    // What the data view reads the content from, and the provider it is handed, which reads the items, the provider and the folders the
-    // explorer is given, so the data view is refreshed when they change.
-    private ExplorerDataViewSource _source = default!;
-
+    // The provider the data view reads the content from, a new source's whenever the items, the provider or the folders the explorer is
+    // given change, which the data view, telling providers apart as delegates compare, reads as a new source.
     private DataViewItemsProvider<ICatalogItem> _contentProvider = default!;
 
     private (IReadOnlyList<ICatalogItem>? Items, ICatalogProvider? Provider, IReadOnlyList<ICatalogItem>? Folders) _contentBasis;
-
-    // Whether the items, the provider or the folders changed since the data view last read them.
-    private bool _isContentReplaced;
 
     // The files of the items the explorer holds, kept while the items are.
     private CatalogListProvider? _heldProvider;
@@ -550,7 +545,6 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     {
         CheckParameters();
         Context.CultureState.Subscribe(HandleCultureChangedAsync);
-        _source = new ExplorerDataViewSource(() => FolderTree, GetFileProvider, CreateContentQuery, () => _collection.Filter);
         _holdsFolders = item => item is ICatalogFolderItem folder && FolderTree.GetListedChildren(folder.Key).Count > 0;
         _canChoose = CanChoose;
 
@@ -605,17 +599,13 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
         _paramStateTracker.Apply();
 
-        // A new list, provider or set of folders is read again by the data view, keeping what the reader did.
-        if (_contentProvider is null)
+        // A new list, provider or set of folders is a new source, which the data view asks again with the rest of this render's parameters,
+        // keeping what the reader did.
+        if (_contentProvider is null || !ReferenceEquals(_contentBasis.Items, Items) || !ReferenceEquals(_contentBasis.Provider, ItemsProvider) || !ReferenceEquals(_contentBasis.Folders, Folders))
         {
-            _contentProvider = _source.ProvideAsync;
+            _contentBasis = (Items, ItemsProvider, Folders);
+            _contentProvider = new ExplorerDataViewSource(() => FolderTree, GetFileProvider, CreateContentQuery, () => _collection.Filter).ProvideAsync;
         }
-        else if (!ReferenceEquals(_contentBasis.Items, Items) || !ReferenceEquals(_contentBasis.Provider, ItemsProvider) || !ReferenceEquals(_contentBasis.Folders, Folders))
-        {
-            _isContentReplaced = true;
-        }
-
-        _contentBasis = (Items, ItemsProvider, Folders);
 
 
         _itemManager.Actions = Actions;
@@ -659,12 +649,8 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
-        var isContentReplaced = _isContentReplaced;
-        _isContentReplaced = false;
-
         // A grouping, a sort or kinds listed that the host sets order or narrow the store's answer anew, so the content starts again; the
-        // first parameters are the ones the data view first asks in. Starting again reads the content anew, which new items, a new provider
-        // or new folders otherwise have the data view read.
+        // first parameters are the ones the data view first asks in.
         if (_queriedBasis is null)
         {
             _queriedBasis = QueryBasis;
@@ -672,10 +658,6 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         else if (_queriedBasis != QueryBasis)
         {
             await RestartContentAsync();
-        }
-        else if (isContentReplaced && DataView is { } view)
-        {
-            await view.RefreshDataAsync();
         }
     }
 

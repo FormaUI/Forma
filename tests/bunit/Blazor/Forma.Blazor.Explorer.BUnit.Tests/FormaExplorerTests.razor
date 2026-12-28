@@ -3279,6 +3279,83 @@
     public sealed class HostRenders
     {
         [Fact]
+        public void Should_show_the_items_the_host_hands_in_place_of_the_last()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            IReadOnlyList<ResourceInfo> resources = [new ImageResourceInfo("https://example.com/a.jpg"), new ImageResourceInfo("https://example.com/b.jpg")];
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll(resources))" />);
+            var explorer = cut.FindComponent<FormaExplorer>();
+
+            // Act
+            explorer.Render(parameters => parameters.Add(p => p.Items, CatalogItem.ForAll(resources.Take(1))));
+
+            // Assert
+            Assert.Equal(["a.jpg"], GetItemNames(cut));
+        }
+
+        [Fact]
+        public void Should_show_the_items_of_a_provider_the_host_hands_in_place_of_the_last()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var first = new FakeCatalogProvider([new ImageResourceInfo("https://example.com/a.jpg")]);
+            var second = new FakeCatalogProvider([new ImageResourceInfo("https://example.com/b.jpg")]);
+            var cut = ctx.Render(@<FormaExplorer ItemsProvider="first" />);
+            var explorer = cut.FindComponent<FormaExplorer>();
+
+            // Act
+            explorer.Render(parameters => parameters.Add(p => p.ItemsProvider, second));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(second.Queries),
+                () => Assert.Equal(["b.jpg"], GetItemNames(cut)));
+        }
+
+        [Fact]
+        public void Should_ask_a_provider_the_host_hands_with_a_folder_for_that_folder_alone()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var one = CatalogItem.ForFolder(new FolderResourceInfo("one") { Name = "One" });
+            var two = CatalogItem.ForFolder(new FolderResourceInfo("two") { Name = "Two" });
+            IReadOnlyList<ICatalogItem> folders = [one, two];
+            var first = new FakeCatalogProvider([new ImageResourceInfo("https://example.com/a.jpg")]);
+            var second = new FakeCatalogProvider([new ImageResourceInfo("https://example.com/b.jpg")]);
+            var cut = ctx.Render(@<FormaExplorer ItemsProvider="first" Folders="folders" CurrentFolder="one" />);
+            var explorer = cut.FindComponent<FormaExplorer>();
+
+            // Act
+            explorer.Render(parameters => parameters.Add(p => p.ItemsProvider, second).Add(p => p.CurrentFolder, two));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["two"], second.Queries.Select(query => query.FolderKey)),
+                () => Assert.Equal(["b.jpg"], GetItemNames(cut)));
+        }
+
+        [Fact]
+        public void Should_ask_a_provider_the_host_hands_with_a_page_for_that_page_alone()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            IReadOnlyList<ResourceInfo> resources = [.. Enumerable.Range(1, 10).Select(i => new ImageResourceInfo($"https://example.com/{i:D4}.jpg"))];
+            var first = new FakeCatalogProvider(resources);
+            var second = new FakeCatalogProvider(resources);
+            var cut = ctx.Render(@<FormaExplorer ItemsProvider="first" PageSize="2" />);
+            var explorer = cut.FindComponent<FormaExplorer>();
+
+            // Act
+            explorer.Render(parameters => parameters.Add(p => p.ItemsProvider, second).Add(p => p.CurrentPage, 3));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([4], second.Queries.Select(query => query.Skip)),
+                () => Assert.Equal(["0005.jpg", "0006.jpg"], GetItemNames(cut)));
+        }
+
+        [Fact]
         public async Task Should_keep_the_view_mode_when_a_selection_change_re_renders_the_host()
         {
             // Arrange
