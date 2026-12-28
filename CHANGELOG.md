@@ -12,11 +12,13 @@
   [the data view design](docs/proposals/data-view-design.md#the-source) sets out. A provider given as a method,
   `ItemsProvider="ProvideAsync"`, is a new delegate at each draw, which the data view took for a new source, so every
   draw of the host's page asked the provider again and an appending view started over at its first page. It now keeps
-  the items it shows and the pages it appended until the host hands it a different provider or refreshes it. This
-  answers [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again),
+  the items it shows and the pages it appended until the host hands it a different provider or refreshes it. A lambda,
+  `ItemsProvider="@(request => ProvideAsync(request, _search))"`, can compare the same way, where the compiler makes
+  the page its target, and then stays the provider it was when `_search` changes. This answers
+  [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again),
   and breaks what `1.0.0-rc.6` allowed.
-  - **Migration** — A provider that reads the page's own inputs, such as a search's text, is asked again through
-    `RefreshDataAsync` when they change, where the page drawing again asked it:
+  - **Migration** — A provider that reads the page's own inputs, such as a search's text, a method or a lambda alike,
+    is asked again through `RefreshDataAsync` when they change, where the page drawing again asked it:
 
     ```csharp
     private async Task SearchAsync(string text)
