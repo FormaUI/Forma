@@ -137,7 +137,7 @@ $cases = @(
     @{ Name = 'a stop given a run to make is refused'; Script = 'loop.ps1'; Arguments = @('-Stop', '-Filter', 'Runtime=server'); Fails = $true; Expect = @('nothing to say about a run') }
     @{ Name = 'affected lists the checks a change set reaches and runs none'; Script = 'affected.ps1'; Arguments = @(); Expect = @('-- affected', 'since dev reaches, each with why'); Reject = @('-- loop') }
     @{ Name = 'affected names the base the change set left'; Script = 'affected.ps1'; Arguments = @('-Base', 'main'); Expect = @('since main reaches') }
-    @{ Name = 'affected runs what it lists through the loop, with the early runs'; Script = 'affected.ps1'; Arguments = @('-Run', '-Times', '2'); Expect = @('-- affected', 'then run them through the check loop', '-- loop', "with the component checks' early runs", '2 times') }
+    @{ Name = 'affected checks the files of the packages it lists, then runs what it lists through the loop, with the early runs'; Script = 'affected.ps1'; Arguments = @('-Run', '-Times', '2'); Expect = @('-- affected', 'and the packages whose files it can change', "then check those packages' files against eng/package-files.txt", 'and run the checks through the check loop', '-- loop', "with the component checks' early runs", '2 times') }
     @{ Name = 'a window asked of affected without a run is refused'; Script = 'affected.ps1'; Arguments = @('-Visible'); Fails = $true; Expect = @('which -Run asks for') }
     @{ Name = 'mobile builds the MAUI example host for the platform named and does no more'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('-- mobile', 'for Android'); Reject = @('-- build', '-- test', '-- browser') }
     if ($androidEnvironment.IsReady) {
@@ -1701,14 +1701,17 @@ catch {
 }
 
 # What a change set changes in the packages is read from git, so it runs for real against a repository made for the
-# purpose: a version advanced and another property changed, a script added to a package's project and C# to another's,
-# a stylesheet to a project that doesn't pack, and a package's files changed in the list.
+# purpose: the root version advanced, a test folder's too, and another folder's beside another property; in the
+# solution's projects, a script added, C# added, code under a build folder added, a project file changed, a script
+# deleted, one renamed and one with a name past ASCII added; a script added to a project outside the solution and a
+# stylesheet to one that doesn't pack; and a package's files changed in the list.
 $changeFolder = Join-Path $temporaryFolder "forma-changes-$([guid]::NewGuid().ToString('N'))"
-$changeName = 'a change set changes a build properties file in its version alone where every line it changes sets the version, and a package''s files where it adds, removes or renames a file of its project other than code, or changes its files in the list'
+$changeName = 'a change set changes the root build properties file in its version alone where every line it changes sets the version, and a package of the solution''s where it changes its project''s file, or adds, removes or renames a file of its project other than compiled code, however the name is spelled, or changes its files in the list'
 
 try {
     $null = New-Item -ItemType Directory -Path $changeFolder -Force
     git -C $changeFolder init -q
+    git -C $changeFolder config core.autocrlf false
     $writeFile = {
         param($Name, [string[]] $Lines)
 
@@ -1718,29 +1721,44 @@ try {
     }
     $properties = { param($Suffix, $Nullable) @('<Project>', '    <PropertyGroup>', '        <VersionPrefix>1.0.0</VersionPrefix>', "        <VersionSuffix>$Suffix</VersionSuffix>", "        <Nullable>$Nullable</Nullable>", '    </PropertyGroup>', '</Project>') }
 
+    $projectNames = 'A', 'B', 'C', 'E', 'F', 'G', 'H', 'I', 'Outside', 'Site'
+
     & $writeFile 'Directory.Build.props' (& $properties 'rc.1' 'enable')
+    & $writeFile 'tests/Directory.Build.props' (& $properties 'rc.1' 'enable')
     & $writeFile 'src/Version/Directory.Build.props' (& $properties 'rc.1' 'enable')
-    & $writeFile 'src/Forma.A/Forma.A.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
-    & $writeFile 'src/Forma.A/wwwroot/a.js' @('a')
-    & $writeFile 'src/Forma.B/Forma.B.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
-    & $writeFile 'src/Forma.C/Forma.C.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
+    & $writeFile 'Forma.slnx' (@('<Solution>') + @($projectNames | Where-Object { $_ -ne 'Outside' } | ForEach-Object { "    <Project Path=`"src\Forma.$_\Forma.$_.csproj`" />" }) + @('</Solution>'))
+
+    foreach ($name in $projectNames | Where-Object { $_ -ne 'Site' }) {
+        & $writeFile "src/Forma.$name/Forma.$name.csproj" @('<Project Sdk="Microsoft.NET.Sdk" />')
+    }
+
     & $writeFile 'src/Forma.Site/Forma.Site.csproj' @('<Project Sdk="Microsoft.NET.Sdk">', '    <PropertyGroup>', '        <IsPackable>false</IsPackable>', '    </PropertyGroup>', '</Project>')
+    & $writeFile 'src/Forma.A/wwwroot/a.js' @('a')
+    & $writeFile 'src/Forma.G/wwwroot/g.js' @('g')
+    & $writeFile 'src/Forma.H/wwwroot/h.js' @('h')
     & $writeFile 'eng/package-files.txt' @('# The list.', '', 'formaui-net.A', '    staticwebassets/a.js', '', 'formaui-net.B', '    lib/net11.0/Forma.B.dll', '', 'formaui-net.C', '    lib/net11.0/Forma.C.dll')
     git -C $changeFolder add -A
     git -C $changeFolder -c user.name=check -c user.email=check@localhost commit -q -m 'the base'
     $base = "$(git -C $changeFolder rev-parse HEAD)".Trim()
 
     & $writeFile 'Directory.Build.props' (& $properties 'rc.2' 'enable')
+    & $writeFile 'tests/Directory.Build.props' (& $properties 'rc.2' 'enable')
     & $writeFile 'src/Version/Directory.Build.props' (& $properties 'rc.2' 'disable')
     & $writeFile 'src/Forma.A/wwwroot/b.js' @('b')
     & $writeFile 'src/Forma.B/Added.cs' @('class Added { }')
+    & $writeFile 'src/Forma.E/build/Tasks.cs' @('class Tasks { }')
+    & $writeFile 'src/Forma.F/Forma.F.csproj' @('<Project Sdk="Microsoft.NET.Sdk">', '    <ItemGroup>', '        <None Include="notes.txt" Pack="true" PackagePath="\" />', '    </ItemGroup>', '</Project>')
+    Remove-Item -LiteralPath (Join-Path $changeFolder 'src/Forma.G/wwwroot/g.js')
+    git -C $changeFolder mv 'src/Forma.H/wwwroot/h.js' 'src/Forma.H/wwwroot/moved.js'
+    & $writeFile "src/Forma.I/wwwroot/caf$([char]0x00E9).svg" @('<svg />')
+    & $writeFile 'src/Forma.Outside/wwwroot/outside.js' @('outside')
     & $writeFile 'src/Forma.Site/wwwroot/site.css' @('a { }')
     & $writeFile 'eng/package-files.txt' @('# The list, its comment changed.', '', 'formaui-net.A', '    staticwebassets/a.js', '', 'formaui-net.B', '    lib/net11.0/Forma.B.dll', '', 'formaui-net.C', '    lib/net11.0/Forma.C.dll', '    lib/net11.0/Forma.C.xml')
 
     $read = & (Get-Module Forma.Build) {
         param($Root, $Base)
 
-        $context = [pscustomobject]@{ RepositoryRoot = $Root }
+        $context = [pscustomobject]@{ RepositoryRoot = $Root; Solution = Join-Path $Root 'Forma.slnx' }
         $paths = @(Get-ChangeSetPath -Context $context -Base $Base)
 
         @{
@@ -1749,10 +1767,11 @@ try {
         }
     } $changeFolder $base
 
-    $packageIds = @($read.Packages | ForEach-Object PackageId)
+    $packageIds = @($read.Packages | ForEach-Object PackageId | Sort-Object)
+    $expectedIds = @('A', 'C', 'E', 'F', 'G', 'H', 'I' | ForEach-Object { "formaui-net.$_" })
     $wrong = @(
         if (($read.VersionOnly -join ', ') -ne 'Directory.Build.props') { "the files changed in their version alone were '$($read.VersionOnly -join ', ')' rather than 'Directory.Build.props'" }
-        if (($packageIds -join ', ') -ne 'formaui-net.A, formaui-net.C') { "the packages whose files can change were '$($packageIds -join ', ')' rather than 'formaui-net.A, formaui-net.C'" }
+        if (($packageIds -join ', ') -ne ($expectedIds -join ', ')) { "the packages whose files can change were '$($packageIds -join ', ')' rather than '$($expectedIds -join ', ')'" }
         if (@($read.Packages | Where-Object { $_.PackageId -eq 'formaui-net.A' -and $_.Reason -match 'src/Forma\.A/wwwroot/b\.js' }).Count -ne 1) { "formaui-net.A was chosen for '$(@($read.Packages | Where-Object PackageId -EQ 'formaui-net.A' | ForEach-Object Reason) -join '')' rather than its added script" }
         if (@($read.Packages | Where-Object { $_.PackageId -eq 'formaui-net.C' -and [System.IO.Path]::GetFileName($_.Project) -eq 'Forma.C.csproj' }).Count -ne 1) { 'formaui-net.C was not given its project' }
     )
@@ -1763,6 +1782,21 @@ catch {
 }
 finally {
     Remove-Item -LiteralPath $changeFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# A file the root build files import is read off the repository's own, where the localization targets are imported.
+$rootImportsName = 'the files the root build files import are read by their paths in the repository, the localization targets among them'
+
+try {
+    $imports = @(& (Get-Module Forma.Build) { param($Root) Get-RootImportPath -RepositoryRoot $Root } $repositoryRoot)
+    $wrong = @(
+        if ($imports -notcontains 'src/Framework/Forma.Framework.Localization/build/Forma.Framework.Localization.targets') { "the root build files' imports were read as '$($imports -join ', ')', without the localization targets" }
+        if (@($imports | Where-Object { $_ -match '\$|\\' }).Count -gt 0) { "an import was read as a path it doesn't name: $($imports -join ', ')" }
+    )
+    $rootImports = [pscustomobject]@{ Name = $rootImportsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $rootImports = [pscustomobject]@{ Name = $rootImportsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
@@ -2354,7 +2388,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $rootImports, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

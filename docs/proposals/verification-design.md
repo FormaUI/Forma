@@ -217,17 +217,22 @@ built from it, and a change to what every check reads, or to what the build read
 **A change to the packages alone reaches the checks opening the example hosts.** Two changes to what the build reads
 reach nothing else, and their reach is read from the change itself:
 
-- a change to a build properties file that sets the version alone, since the packages carry the version and nothing
-  else the build makes reads it;
+- a change to the root build properties file that sets the version alone, since the packages carry the version and
+  nothing else the build makes reads it;
 - a change to the list of each package's files, `eng/package-files.txt`, which only the examples' pack reads.
 
-A release's version advance then lands with the checks of the change it opens, rather than every browser check.
+A release's version advance then lands with the checks of the change it opens, rather than every browser check. The
+examples' smoke checks, the locale file format checks and the MAUI example's check build from the packages too, and
+run in the full gate, as they do for a change to an example. A file the root build files import, as the localization
+targets are imported, reaches every check, since every project's build reads it.
 
-**A change that can change a package's files checks them before it lands.** A change adding, removing or renaming a
-file of a packed project, other than its C# or Razor code, or changing the project's files in the list, packs that
-project's package alone and compares its files with the list, about a minute for a package. `affected.ps1` names each
-such package, and `-Run` checks it first, whether or not the change's browser checks run on one machine, so a file
-missing from the list fails before the change lands rather than in the full gate's examples.
+**A change that can change a package's files checks them before it lands.** A package of the solution's can change
+its files where a change set changes its project's file or a properties or targets file in its folder, adds, removes
+or renames any other file there but code that compiles, or changes its files in the list. Such a package is packed
+alone and its files compared with the list, about a minute for a package. `affected.ps1` names each such package, and
+`-Run` checks it first, whether or not the change's browser checks run on one machine, so a file missing from the list
+fails before the change lands rather than in the full gate's examples. A package the solution doesn't hold, as the
+MAUI themes' is, is packed and checked by the examples' step alone.
 
 **A change to the build's own scripts reaches no browser check.** The build's own cases and the fast gate check it where
 it's made, and the full gate runs every check through it, nightly and at integration. Its scripts drive the checks

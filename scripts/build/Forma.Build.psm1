@@ -4239,7 +4239,7 @@ function Get-ChangeSetPath {
 
     $root = $Context.RepositoryRoot
     $ancestor = Get-ChangeSetAncestor -Context $Context -Base $Base
-    @(git -C $root diff --name-only $ancestor) + @(git -C $root ls-files --others --exclude-standard) | Where-Object { $_ } | Sort-Object -Unique
+    @(git -C $root -c core.quotePath=false diff --name-only $ancestor) + @(git -C $root -c core.quotePath=false ls-files --others --exclude-standard) | Where-Object { $_ } | Sort-Object -Unique
 }
 
 <#
@@ -4274,12 +4274,12 @@ function Get-ChangeSetAncestor {
 
 <#
 .SYNOPSIS
-Lists the build properties files a change set changed in their version alone.
+Lists the root build properties file where a change set changed it in its version alone.
 
 .DESCRIPTION
-A properties file's change is its version alone where every line the change set adds or removes in it, since its
-common ancestor with the base, sets Version, VersionPrefix or VersionSuffix. The packages carry the version, and
-nothing else the build makes reads it.
+The root Directory.Build.props declares the version every package ships at. Its change is its version alone where
+every line the change set adds or removes in it, since its common ancestor with the base, sets Version, VersionPrefix
+or VersionSuffix. The packages carry that version, and nothing else the build makes reads it.
 
 .PARAMETER Context
 The build context.
@@ -4291,7 +4291,7 @@ The commit or branch the change set left.
 The change set's files, as Get-ChangeSetPath lists them.
 
 .OUTPUTS
-Each such file's path, relative to the repository's root with forward slashes.
+Directory.Build.props, where its change is its version alone.
 #>
 function Get-VersionOnlyChangePath {
     [CmdletBinding()]
@@ -4305,7 +4305,7 @@ function Get-VersionOnlyChangePath {
     $root = $Context.RepositoryRoot
     $ancestor = Get-ChangeSetAncestor -Context $Context -Base $Base
 
-    foreach ($path in @($ChangedPath | Where-Object { $_ -match '(^|/)Directory\.Build\.props$' })) {
+    foreach ($path in @($ChangedPath | Where-Object { $_ -ceq 'Directory.Build.props' })) {
         $diff = @(git -C $root diff --unified=0 --no-color --no-ext-diff $ancestor -- $path)
 
         if ($LASTEXITCODE -ne 0) {
@@ -4329,12 +4329,45 @@ function Get-VersionOnlyChangePath {
 
 <#
 .SYNOPSIS
+Lists the files the root build files import from the repository, which every project's build reads.
+
+.DESCRIPTION
+Reads the root Directory.Build.props and Directory.Build.targets for each Import whose project is a path under the
+repository, named from $(MSBuildThisFileDirectory); an import a property names in whole is left out, since it names no
+file of the repository's.
+
+.PARAMETER RepositoryRoot
+The repository's root.
+
+.OUTPUTS
+Each imported file's path, relative to the repository's root with forward slashes.
+#>
+function Get-RootImportPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
+        $file = Join-Path $RepositoryRoot $name
+
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($file), '<Import\s+Project="\$\(MSBuildThisFileDirectory\)(?<path>[^"$]+)"')) {
+                $match.Groups['path'].Value -replace '\\', '/'
+            }
+        }
+    }
+}
+
+<#
+.SYNOPSIS
 Lists the packages whose files a change set can change, each with why.
 
 .DESCRIPTION
-A package is a project's under src that packs, named formaui-net.X for its project Forma.X. A change set can change
-its files where it adds, removes or renames a file in its project's folder other than C# or Razor code, which compiles
-into an assembly the package already holds, and where it changes the package's files in eng/package-files.txt.
+A package is a project's under src that the solution holds and that packs, named formaui-net.X for its project
+Forma.X; the examples' pack makes these and compares their files with eng/package-files.txt. A change set can change a
+package's files where it changes the project's file or a properties or targets file in its folder, however it changes
+it; where it adds, removes or renames any other file in its folder but C# or Razor code that compiles, code under a
+build folder shipping as a file; and where it changes the package's files in eng/package-files.txt.
 
 .PARAMETER Context
 The build context.
@@ -4355,35 +4388,60 @@ function Get-ChangedPackage {
 
     $root = $Context.RepositoryRoot
     $ancestor = Get-ChangeSetAncestor -Context $Context -Base $Base
-    $statuses = @(git -C $root diff --name-status --find-renames --diff-filter=ADR $ancestor)
+    $statuses = @(git -C $root -c core.quotePath=false diff --name-status --find-renames $ancestor)
 
     if ($LASTEXITCODE -ne 0) {
-        throw "git couldn't list the files added, removed or renamed since $Base's common ancestor, $ancestor."
+        throw "git couldn't list the files changed since $Base's common ancestor, $ancestor."
     }
 
-    # Each path added, removed or renamed, a rename by both its paths, and each file Git doesn't track yet.
-    $moved = @($statuses | ForEach-Object { @($_ -split "`t" | Select-Object -Skip 1) }) + @(git -C $root ls-files --others --exclude-standard) |
-        Where-Object { $_ -and $_ -notmatch '\.(cs|razor)$' -and $_ -notmatch '(^|/)(bin|obj)/' } |
-        Sort-Object -Unique
+    # Each path changed, whether it was added, removed or renamed, a rename by both its paths, and each file Git doesn't
+    # track yet, as added.
+    $touched = @(
+        foreach ($status in $statuses) {
+            $fields = $status -split "`t"
 
-    # The projects under src that pack, longest folder first, so a file is given to the project nearest to it.
-    $packed = (Get-ProjectGraph -Context $Context).GetEnumerator() |
-        Where-Object { $_.Value.Folder.StartsWith('src/', [System.StringComparison]::Ordinal) -and [System.IO.Path]::GetFileNameWithoutExtension($_.Key).StartsWith('Forma.', [System.StringComparison]::Ordinal) -and [System.IO.File]::ReadAllText($_.Key) -notmatch '<IsPackable>\s*false\s*</IsPackable>' } |
-        ForEach-Object { [pscustomobject]@{ PackageId = "formaui-net.$([System.IO.Path]::GetFileNameWithoutExtension($_.Key).Substring(6))"; Project = $_.Key; Folder = $_.Value.Folder } } |
-        Sort-Object { $_.Folder.Length } -Descending
+            foreach ($changedPath in @($fields | Select-Object -Skip 1)) {
+                [pscustomobject]@{ Path = $changedPath; IsMoved = $fields[0] -match '^[ADR]' }
+            }
+        }
+
+        foreach ($untrackedPath in @(git -C $root -c core.quotePath=false ls-files --others --exclude-standard)) {
+            [pscustomobject]@{ Path = $untrackedPath; IsMoved = $true }
+        }
+    ) | Where-Object { $_.Path -and $_.Path -notmatch '(^|/)(bin|obj)/' }
+
+    # The solution's projects under src that pack, longest folder first, so a file is given to the project nearest to it.
+    $solutionFolder = Split-Path -Parent $Context.Solution
+    $solutionProjects = [System.Collections.Generic.HashSet[string]]::new([string[]]@(([xml][System.IO.File]::ReadAllText($Context.Solution)).SelectNodes('//Project') | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $solutionFolder ($_.Path -replace '\\', '/'))) }), [System.StringComparer]::OrdinalIgnoreCase)
+    $packed = @((Get-ProjectGraph -Context $Context).GetEnumerator() |
+            Where-Object { $solutionProjects.Contains($_.Key) -and $_.Value.Folder.StartsWith('src/', [System.StringComparison]::Ordinal) -and [System.IO.Path]::GetFileNameWithoutExtension($_.Key).StartsWith('Forma.', [System.StringComparison]::Ordinal) -and [System.IO.File]::ReadAllText($_.Key) -notmatch '<IsPackable>\s*false\s*</IsPackable>' } |
+            ForEach-Object { [pscustomobject]@{ PackageId = "formaui-net.$([System.IO.Path]::GetFileNameWithoutExtension($_.Key).Substring(6))"; Project = $_.Key; Folder = $_.Value.Folder } } |
+            Sort-Object { $_.Folder.Length } -Descending)
     $chosen = [ordered]@{}
 
-    foreach ($path in $moved) {
-        $owner = $packed | Where-Object { $path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+    foreach ($item in $touched) {
+        $owner = $packed | Where-Object { $item.Path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
 
-        if ($owner -and -not $chosen.Contains($owner.PackageId)) {
-            $chosen[$owner.PackageId] = [pscustomobject]@{ PackageId = $owner.PackageId; Project = $owner.Project; Reason = "$path was added, removed or renamed in $([System.IO.Path]::GetFileNameWithoutExtension($owner.Project))" }
+        if (-not $owner -or $chosen.Contains($owner.PackageId)) {
+            continue
+        }
+
+        $inProject = $item.Path.Substring($owner.Folder.Length)
+        $projectName = [System.IO.Path]::GetFileNameWithoutExtension($owner.Project)
+        $isBuildFile = $inProject -match '\.(csproj|props|targets)$'
+        $isCompiledCode = $inProject -match '\.(cs|razor)$' -and $inProject -notmatch '(^|/)build[^/]*/'
+
+        if ($isBuildFile) {
+            $chosen[$owner.PackageId] = [pscustomobject]@{ PackageId = $owner.PackageId; Project = $owner.Project; Reason = "$($item.Path), which says what $projectName packs, changed" }
+        }
+        elseif ($item.IsMoved -and -not $isCompiledCode) {
+            $chosen[$owner.PackageId] = [pscustomobject]@{ PackageId = $owner.PackageId; Project = $owner.Project; Reason = "$($item.Path) was added, removed or renamed in $projectName" }
         }
     }
 
     $list = 'eng/package-files.txt'
 
-    if (@(git -C $root diff --name-only $ancestor -- $list).Count -gt 0) {
+    if (@(git -C $root -c core.quotePath=false diff --name-only $ancestor -- $list).Count -gt 0) {
         $before = Read-PackageFileList -Text "$(git -C $root show "$($ancestor):$list" 2>$null | Out-String)"
         $after = Read-PackageFileList -Text $(if (Test-Path -LiteralPath (Join-Path $root $list)) { [System.IO.File]::ReadAllText((Join-Path $root $list)) } else { '' })
 
@@ -5049,10 +5107,11 @@ A change reaches more where what it changed declares no type:
   it holds any, and otherwise every check opening a host built from its project, but for a module in a folder named
   for the script beside it, {Name}/*.js behind {Name}.js, that some script imports, which reaches what its importers
   reach alone;
-- a build properties file whose change is the version alone, which only the packages carry, and eng/package-files.txt,
-  which only the examples' pack reads, reach every check opening the example hosts;
-- a support project of the tests, any other file outside every project that the build reads, and a file declaring no
-  type in a product project that the browser checks are built from and no host is reach every check;
+- the root build properties file where its change is the version alone, which only the packages carry, and
+  eng/package-files.txt, which only the examples' pack reads, reach every check opening the example hosts;
+- a support project of the tests, a file the root build files import, which every project's build reads, any other
+  file outside every project that the build reads, and a file declaring no type in a product project that the browser
+  checks are built from and no host is reach every check;
 - the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none,
   but for a file a check reads, naming each segment of its path in a string literal, which reaches that check.
 
@@ -5063,7 +5122,7 @@ The build context.
 The changed files, relative to the repository's root with forward slashes.
 
 .PARAMETER VersionOnlyPath
-The changed build properties files whose change is the version alone, as Get-VersionOnlyChangePath lists them.
+The root build properties file where its change is the version alone, as Get-VersionOnlyChangePath lists it.
 
 .OUTPUTS
 Each check chosen, by its class's full name and its short name, with its facts and theories as Get-BrowserCheckMap gives
@@ -5280,7 +5339,13 @@ function Get-AffectedCheck {
 
     # The scripts importing each of the product's scripts, where a script changed.
     $importers = if (@($built | Where-Object { $_ -match '^src/.+\.(js|mjs)$' }).Count -gt 0) { Get-ScriptImporter -Context $Context -Graph $graph } else { @{} }
+    $rootImports = @(Get-RootImportPath -RepositoryRoot $root)
     foreach ($path in $built) {
+        if ($rootImports -contains $path) {
+            if (-not $everything) { $everything = "$path, which every project's build imports, changed" }
+            continue
+        }
+
         $owner = $null
 
         foreach ($candidate in $folders) {
@@ -5688,10 +5753,10 @@ function Invoke-AffectedCheck {
     $testAffectedCheckRunsLocally = ${function:Test-AffectedCheckRunsLocally}
     $localLimit = $script:AffectedCheckLocalLimit
     $selection = [pscustomobject]@{ Filter = $null; Everything = $false }
-    $description = "list the browser checks the change set since $Base reaches, each with why"
+    $description = "list the browser checks the change set since $Base reaches, each with why, and the packages whose files it can change"
 
     if ($Run) {
-        $description += ', then run them through the check loop with the component checks'' early runs'
+        $description += ', then check those packages'' files against eng/package-files.txt and run the checks through the check loop with the component checks'' early runs'
     }
 
     $result = Invoke-BuildStep -Name 'affected' -Target $Context.RepositoryRoot -Description $description -WhatIf:$WhatIfPreference -Command {

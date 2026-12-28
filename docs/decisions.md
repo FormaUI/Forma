@@ -34,11 +34,12 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - **Decision:** Forma's affected set reads two changes to what the build reads by what they change, and checks a
   package's files on the machine, as [the verification design](proposals/verification-design.md#what-a-change-runs)
   sets out:
-  - a build properties file changed in its version alone, and `eng/package-files.txt`, reach the checks opening the
-    example hosts alone, rather than every check;
-  - a change that adds, removes or renames a file of a packed project, other than its C# or Razor code, or changes the
-    project's files in that list, packs that package alone, with no package validation, and compares its files with
-    the list, when `affected.ps1 -Run` runs.
+  - the root build properties file changed in its version alone, and `eng/package-files.txt`, reach the checks
+    opening the example hosts alone, rather than every check;
+  - a change to a package's project file or to a properties or targets file in its folder, one that adds, removes or
+    renames any other file there but code that compiles, or one that changes the project's files in that list, packs
+    that package alone, with no package validation, and compares its files with the list, when `affected.ps1 -Run`
+    runs. It reaches the packages of the solution's, which the examples' pack makes.
 - **Why:** a release's first change advances the version, and that edit sent the fix it came with through every
   browser check, so `1.0.0-rc.8`'s two fixes landed through an integration branch. Only the packages carry the
   version, and only the examples' pack reads the list. A script added to `formaui-net.Framework.Browser.Interop`
