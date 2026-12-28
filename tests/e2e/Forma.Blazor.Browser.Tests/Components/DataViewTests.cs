@@ -335,9 +335,9 @@ public sealed class DataViewTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_show_a_narrow_row_s_and_a_list_item_s_own_actions_while_a_mouse_rests_on_them(string runtime)
+        public async Task Should_show_a_narrow_row_s_and_a_list_item_s_own_actions_while_a_mouse_rests_on_them_where_the_pointer_hovers(string runtime)
         {
-            // Arrange
+            // Arrange — a touch screen's web view can't hover, so its actions wait for a swipe or the keyboard's focus
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
             await ReleaseScriptsAsync(page);
@@ -345,14 +345,15 @@ public sealed class DataViewTests
             await WaitForDataViewAsync(page, "#narrow-list");
             await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
             await WaitForActionsShownAsync(page, ItemActions, 0, isShown: false);
+            var hovers = await page.EvaluateAsync<bool>("() => matchMedia('(hover: hover)').matches");
 
             // Act — the mouse rests on the grid's second row, then moves on to the list's first item
             await rows.Nth(1).Locator(".forma-data-grid-narrow-name").HoverAsync();
-            await WaitForActionsShownAsync(page, RowActions, 1, isShown: true);
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: hovers);
             await page.Locator("#narrow-list .forma-data-list-item-name").First.HoverAsync();
 
-            // Assert — the item's actions shown, and the row's out of sight again
-            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: true);
+            // Assert — the item's actions shown where the pointer hovers, and the row's out of sight again
+            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: hovers);
             await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
         }
 
