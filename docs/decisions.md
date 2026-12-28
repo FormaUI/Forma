@@ -27,9 +27,28 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release
+
+*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.7` starts once
+  [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) is on `dev`, and
+  carries every fix on `dev` then, a host's requests 86 to 90 and the composer's two failures among them. Request 89,
+  a toast container standing at the viewport's block-end, is built as a fix, since a toast at the block-start covers a
+  header that grows past its offset, a control focused there among them.
+  [The early Enter fix](#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) and the
+  composer's first history state, the roadmap's items 69 and 71, go in the release after it.
+- **Why:** the host takes one release carrying requests 89 and 90, and an Enter pressed before Forma's scripts load
+  went unheard in `1.0.0-rc.6` too, so waiting for its fix would hold every other fix for hours.
+- **Alternatives:** waiting for the early Enter fix, as the decision it supersedes held; releasing `1.0.0-rc.7` at
+  once, and request 89 in the release after it.
+- **Applies to:** [Static rendering's phases wait, with every new feature, while Forma takes fixes alone](#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone)
+- **Supersedes:** in part, [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded):
+  the early Enter fix in `1.0.0-rc.7`.
+
 ## `1.0.0-rc.7` starts once the composer's failures are fixed or recorded
 
-*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded in part on December 28, 2026, by [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release): the early Enter fix in `1.0.0-rc.7`*
 
 - **Decision:** `1.0.0-rc.7` starts once a host's requests 86 and 87 are on `dev`, and the two composer checks that
   failed in [integration run 52156631427](https://github.com/FormaUI/Forma/actions/runs/52156631427) are each fixed,
@@ -2691,6 +2710,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release)
 - [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded)
 - [Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses](#requests-86-and-87-are-built-now-and-100-rc7-waits-for-what-a-consumer-uses)
 - [Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows](#forma-takes-dev-workflows-100-rc8-with-its-next-take-of-dev-workflows)

@@ -4,13 +4,13 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: an Enter pressed before Forma's scripts load, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) holds.
+**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: a toast container standing at the viewport's block-end, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | `1.0.0-rc.7` | Implementing | The edits take the `change` Blazor brings before they listen, as [its approach](#work-69) sets out |
+| 73 | A toast container standing at the viewport's block-end, as [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asks | `1.0.0-rc.7` | Implementing | The container takes a block-end inset from a custom property, beside its block-start one |
 
 ### Next
 
@@ -27,9 +27,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| Does `1.0.0-rc.7` wait for [the early Enter fix](#work-69), which [its decision](decisions.md#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded) has it carry? | Release `1.0.0-rc.7` once `integration/fixes-rc7` lands, with a host's requests 86 to 88 and the composer's two failures, and carry #69 and #71 in the release after it. An Enter before the scripts load went unheard in `1.0.0-rc.6` too, and the host waits on the rest | `1.0.0-rc.7`, and [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) |
+*None.*
 
 ## On dev
 
@@ -63,7 +61,7 @@
 | 62 | Each WebAssembly check starts its runtime anew, interactive about 2 seconds after its page opens | The build and its checks | A check starts in less |
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 | 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | The composer | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
-| 73 | `FormaToastContainer` stands at the viewport's block-start alone, so a toast covers a header that grows taller than its offset, a control focused there among them, as [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) sets out | Components and services | A host sets the container at the block-end, its toasts entering and stacking from that edge |
+| 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | Text and suggestions | An Enter pressed before Forma's scripts load commits the field's text, the edits taking the `change` Blazor brings before they listen |
 
 ## Work details
 
