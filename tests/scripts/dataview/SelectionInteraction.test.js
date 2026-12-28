@@ -990,6 +990,41 @@ describe('SelectionInteraction', () => {
                 expect(itemOf(2).hasAttribute('data-swiped')).toBe(true);
             });
 
+            it('takes the mark away on a tap on the item of a list a surface holds, opening it on the next tap', () => {
+                const surface = document.createElement('div');
+                surface.setAttribute('popover', 'manual');
+                document.body.append(surface);
+                surface.append(list);
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                const name = itemOf(2).querySelector('.name');
+
+                swipe(name, -40);
+                tap(name);
+                const markedAfterTap = itemOf(2).hasAttribute('data-swiped');
+                tap(name);
+
+                expect(markedAfterTap).toBe(false);
+                expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
+            });
+
+            it('takes the mark away on a mouse\'s click on the item, opening it on the next click', () => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                const name = itemOf(2).querySelector('.name');
+                const mouseClick = () => {
+                    pointer(name, 'pointerdown', { pointerType: 'mouse' });
+                    pointer(name, 'pointerup', { pointerType: 'mouse' });
+                    name.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+                };
+
+                swipe(name, -40);
+                mouseClick();
+                const markedAfterClick = itemOf(2).hasAttribute('data-swiped');
+                mouseClick();
+
+                expect(markedAfterClick).toBe(false);
+                expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
+            });
+
             it('takes a press travelling up or down first for the page\'s scroll, and one in a right-to-left list toward its start the other way', () => {
                 attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
                 const name = itemOf(2).querySelector('.name');

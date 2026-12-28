@@ -694,7 +694,7 @@ class SelectionInteraction {
         this.#pendingSwipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, item: this.#pressedItem(event), isOnSwipedItem };
     }
 
-    // A finger or a pen lifted from an item showing its actions before it travelled far enough to swipe is a tap, which puts them
+    // A pointer lifted from an item showing its actions before it travelled far enough to swipe is a tap, which puts them
     // away, and the click its release raises is the tap's, so the item opens on the next press.
     #endTap(event) {
         const swipe = this.#pendingSwipe;
@@ -747,12 +747,15 @@ class SelectionInteraction {
         const root = this.#itemRootSelector ? item.closest(this.#itemRootSelector) ?? item : item;
         root.setAttribute(this.#swipedAttribute, '');
         this.#swipedItem = root;
-        // Standing foremost, it takes the presses on the item too, so a finger swiping it back begins its swipe here, and one
-        // tapping it, away from a surface its actions opened, puts the actions away.
+        // Standing foremost, it takes the presses on the item too, so a finger swiping it back begins its swipe here, and any pointer
+        // tapping it, away from a surface inside it that its actions opened, puts the actions away.
         const swipingBack = {
             action: 'selection.swipe-back',
-            bindings: [{ type: 'pointerdown', button: 0, when: event => (event.pointerType === 'touch' || event.pointerType === 'pen') && this.#pressedItem(event) !== null }],
-            handle: event => this.#beginSwipe(event, event.target.closest('[popover]') === null),
+            bindings: [{ type: 'pointerdown', button: 0, when: event => this.#pressedItem(event) !== null }],
+            handle: event => {
+                const surface = event.target.closest('[popover]');
+                this.#beginSwipe(event, surface === null || !root.contains(surface));
+            },
         };
         this.#swipedRegistration = register(root, { routes: [swipingBack], escape: 'dismiss', pressAway: 'pass-through', onDismiss: () => this.#hideActions() });
         this.#swipedRegistration?.activate();
