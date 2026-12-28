@@ -11,6 +11,44 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 95. A consumer's pre-test runs what its take of the candidate reaches
+
+*Open · Unscheduled*
+
+- **Need** — a consumer pre-testing a candidate runs the checks its take of the candidate reaches, and walks the
+  screens the change touches. Today
+  [How a consumer tests a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/requesting.md#how-a-consumer-tests-a-candidate)
+  asks for its whole fast gate. The pre-test the producer runs, `Invoke-PreTest`, already runs the consumer's
+  affected set of the take, and a consumer testing a candidate itself would run the same. With request 94, a take
+  reaches the code that uses what the release changed. A release of fixes alone then goes from landing to
+  publication in about 90 minutes.
+  - The case: Forma's `1.0.0-rc.8` carried two fixes, a text field's Enter pressed before its scripts load and the
+    composer's first history state. Its candidate's gate passed in 18 minutes, and the release then waited about 75
+    minutes on a host's pre-test, which ran the host's whole fast gate.
+- **Current workaround** — a consumer runs its whole fast gate.
+- **Acceptance** — How a consumer tests a candidate asks for the consumer's affected set of its take, computed the
+  way the consumer computes it, and the walk of the screens the change touches.
+
+## 94. A change to a shared build file reaches what its changed lines reach
+
+*Open · Unscheduled*
+
+- **Need** — the check map places a change to a file `everyCheck` names by the lines it changes, wherever their reach
+  is certain, so the change stops reaching every check. Two cases:
+  - **A version advance:** a change to `Directory.Build.props` that sets only `Version`, `VersionPrefix` or
+    `VersionSuffix` reaches the checks that pack, since nothing else reads the version.
+  - **A release's take:** a change to `Directory.Packages.props` that changes only package versions reaches the .NET
+    projects referencing each package whose version changed, and what depends on them. A take's affected set, and the
+    pre-test `Invoke-PreTest` runs from it, are then the checks of the code that uses what the release changed.
+
+  The case: the version advance in Forma's `1.0.0-rc.8` reached every browser check, so its fix landed through an
+  integration branch, whose full gate ran 25 minutes in CI.
+- **Current workaround** — Forma computes its own affected set, which places a version-only change to its build
+  properties itself.
+- **Acceptance** — `Get-AffectedSet` gives a version-only change to `Directory.Build.props` the checks that pack
+  alone, and a change to one package's version in `Directory.Packages.props` the checks of the projects referencing
+  it and what depends on them. Any other change to either file still reaches every check.
+
 ## 93. A file picker's refusals are announced from an element that may take the alert role
 
 *Answered · `1.0.0-rc.7`*
