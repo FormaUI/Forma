@@ -14,10 +14,10 @@ using System.Text.Json;
 /// names its process, and the browser's process list gives the processor time the process took while the frames were counted, so a
 /// renderer busy on a held script reads apart from one that stopped drawing while idle. WebKit names no page's process, so on Windows
 /// the processor time each of WebKit's processes this run started took meanwhile is read from Windows, the busiest named: a web process
-/// spinning on a script or a layout reads apart from processes all idle while the page draws nothing. A page that answers and draws no
-/// frame over the window is waited on for its next frame for <see cref="NextFrameTimeout"/>, so a page whose frames each wait out a
-/// timeout reads apart from one whose drawing stopped: WebKit on Windows waits up to 15 seconds on the GPU process for each frame it
-/// draws, and holds every frame after one whose drawing the GPU process or the UI process never acknowledged.
+/// spinning on a script or a layout reads apart from processes all idle while the page draws nothing. A page that answers with its
+/// document visible and draws no frame over the window is waited on for its next frame for <see cref="NextFrameTimeout"/>, so a page
+/// whose frames each wait out a timeout reads apart from one whose drawing stopped: WebKit on Windows waits up to 15 seconds on the GPU
+/// process for each frame it draws, and holds every frame after one whose drawing the GPU process or the UI process never acknowledged.
 /// </remarks>
 internal static class PageAnswers
 {
@@ -94,20 +94,22 @@ internal static class PageAnswers
             "webkit" when OperatingSystem.IsWindows() => await CountFramesBesideWebKitAsync(page).ConfigureAwait(false),
             _ => (await CountFramesAsync(page).ConfigureAwait(false), null),
         };
+        var (answered, isHidden) = await answer.ConfigureAwait(false);
         var drawn = frames switch
         {
             null => "drew no frame",
+            0 when isHidden => $"drew no frame in {FrameWindow.TotalSeconds} s",
             0 => $"drew no frame in {FrameWindow.TotalSeconds} s{await TimeNextFrameAsync(page).ConfigureAwait(false)}",
             1 => $"drew 1 frame in {FrameWindow.TotalSeconds} s",
             _ => $"drew {frames} frames in {FrameWindow.TotalSeconds} s",
         };
 
-        return $"As the check's wait timed out, its page at {address} {await answer.ConfigureAwait(false)} and {drawn}{(load is null ? string.Empty : $"; {load}")}.";
+        return $"As the check's wait timed out, its page at {address} {answered} and {drawn}{(load is null ? string.Empty : $"; {load}")}.";
     }
 
     // How long the page took to answer a script and whether its document stood visible, since a hidden one draws no frame; or that it
     // didn't answer within the timeout.
-    private static async Task<string> ReadAnswerAsync(IPage page)
+    private static async Task<(string Sentence, bool IsHidden)> ReadAnswerAsync(IPage page)
     {
         var watch = Stopwatch.StartNew();
         var answer = page.EvaluateAsync<string>("() => document.visibilityState");
@@ -116,17 +118,17 @@ internal static class PageAnswers
         {
             var visibility = await answer.WaitAsync(AnswerTimeout).ConfigureAwait(false);
 
-            return $"answered a script in {watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms, its document {visibility}";
+            return ($"answered a script in {watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms, its document {visibility}", visibility == "hidden");
         }
         catch (TimeoutException)
         {
             Observe(answer);
 
-            return $"didn't answer a script within {AnswerTimeout.TotalSeconds} s";
+            return ($"didn't answer a script within {AnswerTimeout.TotalSeconds} s", false);
         }
         catch (PlaywrightException exception)
         {
-            return $"couldn't be asked a script: {FirstLine(exception)}";
+            return ($"couldn't be asked a script: {FirstLine(exception)}", false);
         }
     }
 

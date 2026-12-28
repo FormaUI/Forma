@@ -28,8 +28,9 @@ public static class CheckLifetime
     // How long ending one thing a check opened may take, once the check passed its limit.
     private static readonly TimeSpan EndTimeout = TimeSpan.FromMinutes(1);
 
-    // How long what a check opened waits for the reading of its pages before it ends, past the reading's own timeouts.
-    private static readonly TimeSpan ReadingTimeout = TimeSpan.FromMinutes(1);
+    // How long what a check opened waits for the reading of its pages before it ends, past the reading's own timeouts: a Chromium page
+    // whose every reading times out takes about 80 seconds, and a second one's trace waits for the first's.
+    private static readonly TimeSpan ReadingTimeout = TimeSpan.FromMinutes(2);
 
     private static readonly ConcurrentDictionary<string, RunningCheck> RunningChecks = new(StringComparer.Ordinal);
 
@@ -261,7 +262,7 @@ public static class CheckLifetime
                 }
                 else
                 {
-                    _failures.Enqueue($"As the check's wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minute"}.");
+                    _failures.Enqueue($"As the check's wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minutes"}.");
                 }
             }
 

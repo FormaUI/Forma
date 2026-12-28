@@ -126,13 +126,13 @@ nothing about why it failed on the first.
   step that didn't happen and what the page held. A check that fails after a Playwright action or expectation timed
   out, or after a wait of the checks' own found a page stopped, also says how each page it held open answered then:
   whether it answered a script within five seconds and whether its document stood visible, how many animation frames
-  it drew in two and, where it drew none, how long its next frame took, up to 20 seconds, in Chromium how much of a
-  core its renderer ran, and in WebKit on Windows how much each of WebKit's processes ran, so a page that stopped reads
-  apart from a held script, a page whose frames each wait out a timeout reads apart from one whose drawing stopped, and
-  both read apart from a check waiting on a state that never came. Any check that fails also says what Forma logged
-  while it ran, on the host it held, in the web view application whose turn it took and in the consoles of its pages.
-  Every check host logs Forma's categories at `Debug`, so the failures the library absorbs by design, a command the
-  composer dropped among them, are named where they happened.
+  it drew in two and, where it drew none while visible, how long its next frame took, up to 20 seconds, in Chromium
+  how much of a core its renderer ran, and in WebKit on Windows how much each of WebKit's processes ran, so a page that
+  stopped reads apart from a held script, a page whose frames each wait out a timeout reads apart from one whose
+  drawing stopped, and both read apart from a check waiting on a state that never came. Any check that fails also says
+  what Forma logged while it ran, on the host it held, in the web view application whose turn it took and in the
+  consoles of its pages. Every check host logs Forma's categories at `Debug`, so the failures the library absorbs by
+  design, a command the composer dropped among them, are named where they happened.
 - **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's
   disposal, and a cleanup that fails is reported beside the test's own failure, never in its place. What tests share
   for speed, a host, a browser, an application, is checked before each use and restarted where it isn't healthy, and
