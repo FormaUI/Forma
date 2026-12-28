@@ -312,6 +312,7 @@ formaui-net.Framework.Browser.Interop
     staticwebassets/scripts/text/TextSelectionObserver.js
     staticwebassets/scripts/text/TextSources.js
     staticwebassets/scripts/text/TextSuggestions.js
+    staticwebassets/scripts/text/UnheardChanges.js
 
 formaui-net.Framework.Browser.Maui
     lib/net11.0/Forma.Framework.Browser.Maui.dll
