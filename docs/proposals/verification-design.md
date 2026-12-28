@@ -223,8 +223,9 @@ reach nothing else, and their reach is read from the change itself:
 
 A release's version advance then lands with the checks of the change it opens, rather than every browser check. The
 examples' smoke checks, the locale file format checks and the MAUI example's check build from the packages too, and
-run in the full gate, as they do for a change to an example. A file the root build files import, as the localization
-targets are imported, reaches every check, since every project's build reads it.
+run in the full gate, as they do for a change to an example. A file the root build files import, as they import the
+localization targets, and a file such an import reads beside it, as the targets read their build tasks' code, reach
+every check, since every project's build reads them.
 
 **A change that can change a package's files checks them before it lands.** A package of the solution's can change
 its files where a change set changes its project's file or a properties or targets file in its folder, adds, removes

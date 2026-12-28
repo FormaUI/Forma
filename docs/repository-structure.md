@@ -891,7 +891,8 @@ host's code naming a type reached reaches the checks opening that page or host. 
 a check page the checks opening it, and a file declaring no type the types of its folder, or every check opening a
 host built from its project where its folder holds none; the root build properties file changed in its version alone,
 and `eng/package-files.txt`, reach the checks opening the example hosts; a support project, a file the root build files
-import and any other build file outside the projects reach every check, and the documents, the workflows, the script
+import or one such an import reads beside it, and any other build file outside the projects reach every check, and the
+documents, the workflows, the script
 tests, the build's own scripts and the task scripts none, but for a file a check reads, naming each segment of its
 path in a string literal, as the inventory reads the component catalog, which reaches that check.
 What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its

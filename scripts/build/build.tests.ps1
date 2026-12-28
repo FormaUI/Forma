@@ -1261,9 +1261,10 @@ catch {
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
 # a check's file, a check page, a component, a document, a document a check reads, the automation's file, the build's own
-# scripts, a build properties file, and one changed in its version alone beside the package file list; and whether checks
-# run on one machine, at the limit of facts and theories, past it and for every check.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
+# scripts, a build properties file, a file every project's build reads, and the root properties changed in their version
+# alone beside the package file list; and whether checks run on one machine, at the limit of facts and theories, past it
+# and for every check.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file and a file every project's build reads, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1294,6 +1295,7 @@ try {
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props     = $props
             Packages  = @(Get-AffectedCheck -Context $context -ChangedPath @('Directory.Build.props', 'eng/package-files.txt') -VersionOnlyPath @('Directory.Build.props'))
+            Shared    = & $names @('src/Framework/Forma.Framework.Localization/build/LocaleBuildTasks.cs')
         }
     } $repositoryRoot
 
@@ -1306,6 +1308,7 @@ try {
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
+        if (@($reached.Shared).Count -eq 0 -or -not @($reached.Shared)[0].Everything) { "the build tasks' code the localization targets read reached $(@($reached.Shared).Count) checks rather than every check" }
         if (@($reached.Packages | Where-Object Everything).Count -gt 0 -or @($reached.Packages).Name -notcontains 'ExampleHostTests' -or @($reached.Packages | Where-Object { $_.Reasons[0] -notmatch '^Directory\.Build\.props changed the version alone' }).Count -gt 0) { "a version-only change beside the package file list reached $(@($reached.Packages).Count) checks, $(@($reached.Packages.Name | Select-Object -First 5) -join ', '), rather than the example hosts' alone: $(@($reached.Packages | Select-Object -First 1 | ForEach-Object Reasons) -join '; ')" }
         if (-not $reached.AtLimit) { "checks holding as many facts and theories as the limit didn't run on one machine" }
         if ($reached.PastLimit) { 'checks holding one fact past the limit, across two classes, ran on one machine' }
@@ -1784,19 +1787,21 @@ finally {
     Remove-Item -LiteralPath $changeFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# A file the root build files import is read off the repository's own, where the localization targets are imported.
-$rootImportsName = 'the files the root build files import are read by their paths in the repository, the localization targets among them'
+# The files every project's build reads are read off the repository's own, where the root build files import the
+# localization targets, which read their build tasks' code and the locale packs' template beside them.
+$sharedBuildName = 'the files every project''s build reads are the root build files'' imports and what each reads beside it, by their paths in the repository'
 
 try {
-    $imports = @(& (Get-Module Forma.Build) { param($Root) Get-RootImportPath -RepositoryRoot $Root } $repositoryRoot)
+    $sharedPaths = @(& (Get-Module Forma.Build) { param($Root) Get-SharedBuildPath -RepositoryRoot $Root } $repositoryRoot)
+    $localization = 'src/Framework/Forma.Framework.Localization/build'
+    $expectedShared = @("$localization/Forma.Framework.Localization.targets", "$localization/LocaleBuildTasks.cs", "$localization/LocalePack.targets")
     $wrong = @(
-        if ($imports -notcontains 'src/Framework/Forma.Framework.Localization/build/Forma.Framework.Localization.targets') { "the root build files' imports were read as '$($imports -join ', ')', without the localization targets" }
-        if (@($imports | Where-Object { $_ -match '\$|\\' }).Count -gt 0) { "an import was read as a path it doesn't name: $($imports -join ', ')" }
+        if (($sharedPaths -join ', ') -ne ($expectedShared -join ', ')) { "the files every project's build reads were read as '$($sharedPaths -join ', ')' rather than '$($expectedShared -join ', ')'" }
     )
-    $rootImports = [pscustomobject]@{ Name = $rootImportsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+    $sharedBuild = [pscustomobject]@{ Name = $sharedBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
-    $rootImports = [pscustomobject]@{ Name = $rootImportsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+    $sharedBuild = [pscustomobject]@{ Name = $sharedBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
@@ -2388,7 +2393,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $rootImports, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

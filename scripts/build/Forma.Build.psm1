@@ -4329,33 +4329,49 @@ function Get-VersionOnlyChangePath {
 
 <#
 .SYNOPSIS
-Lists the files the root build files import from the repository, which every project's build reads.
+Lists the files of the repository's that every project's build reads: those the root build files import, and those an
+import reads beside it.
 
 .DESCRIPTION
 Reads the root Directory.Build.props and Directory.Build.targets for each Import whose project is a path under the
-repository, named from $(MSBuildThisFileDirectory); an import a property names in whole is left out, since it names no
-file of the repository's.
+repository, named from $(MSBuildThisFileDirectory), and each imported file for every file it names from its own
+$(MSBuildThisFileDirectory), as a task's code or a template it reads. An import a property names in whole is left out,
+since it names no file of the repository's.
 
 .PARAMETER RepositoryRoot
 The repository's root.
 
 .OUTPUTS
-Each imported file's path, relative to the repository's root with forward slashes.
+Each file's path, relative to the repository's root with forward slashes.
 #>
-function Get-RootImportPath {
+function Get-SharedBuildPath {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)] [string] $RepositoryRoot)
 
-    foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
+    $relativeTo = { param($Path) [System.IO.Path]::GetRelativePath($RepositoryRoot, $Path) -replace '\\', '/' }
+
+    $imports = foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
         $file = Join-Path $RepositoryRoot $name
 
         if (Test-Path -LiteralPath $file -PathType Leaf) {
             foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($file), '<Import\s+Project="\$\(MSBuildThisFileDirectory\)(?<path>[^"$]+)"')) {
-                $match.Groups['path'].Value -replace '\\', '/'
+                [System.IO.Path]::GetFullPath((Join-Path $RepositoryRoot ($match.Groups['path'].Value -replace '\\', '/')))
             }
         }
     }
+
+    @(foreach ($import in @($imports)) {
+            & $relativeTo $import
+
+            if (Test-Path -LiteralPath $import -PathType Leaf) {
+                $folder = Split-Path -Parent $import
+
+                foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($import), '\$\(MSBuildThisFileDirectory\)(?<path>[^"''$<>()\s]+)')) {
+                    & $relativeTo ([System.IO.Path]::GetFullPath((Join-Path $folder ($match.Groups['path'].Value -replace '\\', '/'))))
+                }
+            }
+        }) | Sort-Object -Unique
 }
 
 <#
@@ -4429,7 +4445,7 @@ function Get-ChangedPackage {
         $inProject = $item.Path.Substring($owner.Folder.Length)
         $projectName = [System.IO.Path]::GetFileNameWithoutExtension($owner.Project)
         $isBuildFile = $inProject -match '\.(csproj|props|targets)$'
-        $isCompiledCode = $inProject -match '\.(cs|razor)$' -and $inProject -notmatch '(^|/)build[^/]*/'
+        $isCompiledCode = $inProject -match '\.(cs|razor)$' -and $inProject -cnotmatch '(^|/)build[^/]*/'
 
         if ($isBuildFile) {
             $chosen[$owner.PackageId] = [pscustomobject]@{ PackageId = $owner.PackageId; Project = $owner.Project; Reason = "$($item.Path), which says what $projectName packs, changed" }
@@ -5109,7 +5125,7 @@ A change reaches more where what it changed declares no type:
   reach alone;
 - the root build properties file where its change is the version alone, which only the packages carry, and
   eng/package-files.txt, which only the examples' pack reads, reach every check opening the example hosts;
-- a support project of the tests, a file the root build files import, which every project's build reads, any other
+- a support project of the tests, a file every project's build reads, as Get-SharedBuildPath lists them, any other
   file outside every project that the build reads, and a file declaring no type in a product project that the browser
   checks are built from and no host is reach every check;
 - the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none,
@@ -5339,10 +5355,10 @@ function Get-AffectedCheck {
 
     # The scripts importing each of the product's scripts, where a script changed.
     $importers = if (@($built | Where-Object { $_ -match '^src/.+\.(js|mjs)$' }).Count -gt 0) { Get-ScriptImporter -Context $Context -Graph $graph } else { @{} }
-    $rootImports = @(Get-RootImportPath -RepositoryRoot $root)
+    $sharedBuildPaths = @(Get-SharedBuildPath -RepositoryRoot $root)
     foreach ($path in $built) {
-        if ($rootImports -contains $path) {
-            if (-not $everything) { $everything = "$path, which every project's build imports, changed" }
+        if ($sharedBuildPaths -contains $path) {
+            if (-not $everything) { $everything = "$path, which every project's build reads, changed" }
             continue
         }
 
