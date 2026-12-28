@@ -4,7 +4,7 @@
 
 ## `1.0.0-rc.7`
 
-*Unreleased*
+*December 28, 2026*
 
 ### Breaking changes
 
