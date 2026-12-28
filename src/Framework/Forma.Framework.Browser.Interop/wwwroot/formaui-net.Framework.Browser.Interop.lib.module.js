@@ -1,13 +1,17 @@
 // Brings to life, on a statically rendered page, what a component draws for a script to run or measure: a share menu's
-// commands and a stepper's compact form; and shows a control's tooltip on every page, in a web view's too. Once they are
-// installed, the document's root says so, for a check to wait on.
+// commands and a stepper's compact form; shows a control's tooltip on every page, in a web view's too; and hears, from Blazor's
+// start, the change a text field makes before its edits listen, as an Enter does, which the edits commit as they attach. Once
+// they are installed, the document's root says so, for a check to wait on.
 import { install as installShareMenus } from './scripts/components/ShareMenu.js';
 import { install as installSteppers } from './scripts/components/Stepper.js';
+import { UnheardChanges } from './scripts/text/UnheardChanges.js';
 
 // The attribute the document's root carries once the scripts are installed; a reader never sees it.
 const InstalledAttribute = 'data-forma-installed';
 
 export function beforeWebStart() {
+    UnheardChanges.install();
+
     return tooltipsSettled;
 }
 
@@ -24,6 +28,8 @@ export function afterWebStarted(blazor) {
 
 // A web view starts Blazor through the initializers that came before the Web App's, and renders every page interactively.
 export function beforeStart() {
+    UnheardChanges.install();
+
     return tooltipsSettled;
 }
 

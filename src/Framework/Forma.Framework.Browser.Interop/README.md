@@ -106,7 +106,9 @@ first input began, in the offsets of the text before it. An element whose script
 text, as a rich text editor's canvas, follows the same edits: the script provides the text they read and
 write, and the selection it holds where it has one, through `TextSources.provide`, and commits it at its
 own pace. A form's submission waits in the browser while an edit of a field in it is still on its way, and is made again, by the same submitter, once the edit has
-reached .NET. The field takes no Blazor event, since Blazor
+reached .NET. A field the reader typed into before its edits attached sends what it holds as they attach, as a
+commit where the reader has left it or pressed Enter in it, which the assembly's JavaScript initializer hears from
+Blazor's start. The field takes no Blazor event, since Blazor
 sends the field's whole text with every event a .NET handler takes on it or on an element the event
 reaches, and neither does an element around a text field: a surface follows the focus within it
 through `Focus.WatchAsync`, and a field's selection through `Text.WatchSelectionAsync`.
@@ -235,4 +237,4 @@ no renderer handles too. A host needs nothing to set it up.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.7/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.8/LICENSE).

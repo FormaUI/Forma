@@ -96,7 +96,9 @@ stands at another revision, so an edit lost while the connection was down is rep
 Revisions number a field's edits across every registration of it. A field whose element is drawn anew, or whose
 options change, goes on from the revision and the text its previous registration left, and an element drawn in
 place of another takes the text the reader left there. A field the reader typed into before its edits attached
-keeps what it holds, and sends what it holds beyond the copy as its first edit.
+keeps what it holds, and sends what it holds beyond the copy as its first edit. That edit is a commit where the
+reader has left the field, or where the field made a `change` before then, as an Enter does, which Forma's
+initializer hears from Blazor's start.
 
 A field updating as each character is typed sends an edit on each input; a field updating on change sends the
 edits since its last commit as it commits, so in either mode a message's size follows the edit, not the text.

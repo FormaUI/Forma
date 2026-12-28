@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TextEdits } from '#browser/text/TextEdits.js';
 import { TextSources } from '#browser/text/TextSources.js';
+import { UnheardChanges } from '#browser/text/UnheardChanges.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 const edits = [];
@@ -71,6 +72,7 @@ beforeEach(() => {
 
 afterEach(() => cleanUp(
     () => disposeEach(edits.splice(0).reverse()),
+    () => UnheardChanges.uninstall(),
     () => vi.restoreAllMocks(),
 ));
 
@@ -326,6 +328,17 @@ describe('TextEdits', () => {
             follow({ text: 'Ada', revision: 4 }, { report, predecessor });
 
             expect(sent(report)).toEqual([{ revision: 6, start: 5, removed: 0, inserted: 'o', isCommit: false }]);
+        });
+
+        it('commits what the reader typed before it attached where the field made a change no edits heard, as an Enter does', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            UnheardChanges.install();
+            type('Ada L');
+            commit();
+
+            follow({ text: 'Ada' }, { report });
+
+            expect(sent(report)).toEqual([{ revision: 1, start: 3, removed: 0, inserted: ' L', isCommit: true }]);
         });
 
         it('commits what the reader typed before it attached where the reader has left the field', () => {

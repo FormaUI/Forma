@@ -6,6 +6,7 @@ import { Transfer } from '../../../core/scripts/Transfer.js';
 import { CharacterCount } from './CharacterCount.js';
 import { SubmissionHold } from './SubmissionHold.js';
 import { TextSources } from './TextSources.js';
+import { UnheardChanges } from './UnheardChanges.js';
 
 /** @typedef {(method: string, ...args: unknown[]) => Promise<unknown>} Report */
 /** @typedef {{ name: string, report: Report, predecessor: TextEdits | null }} Owner */
@@ -96,16 +97,17 @@ export class TextEdits {
         field.addEventListener('drop', event => this.#announceInput(event), { capture: true, signal });
         field.addEventListener('input', event => this.#takeAnnouncedInput(event), { capture: true, signal });
 
-        // What the reader typed before the edits listened is sent at once, as a commit where the reader has left the field, since its
-        // change went unheard; a field still holding the focus updating on change commits as it is left.
+        // What the reader typed before the edits listened is sent at once, as a commit where the field made a change no edits heard, as an
+        // Enter does, or the reader has left it; a field still holding the focus updating on change commits as it is left.
         const heldText = this.#source.read();
+        const hasUnheardChange = UnheardChanges.take(field);
 
         // A field holds each line break as one line feed, however the text it was given wrote it.
         if (heldText !== this.#text && heldText !== this.#text.replace(/\r\n?/g, '\n')) {
-            const isLeft = !this.#source.holdsFocus();
+            const isCommit = hasUnheardChange || !this.#source.holdsFocus();
 
-            if (isLeft || this.#sendsOnInput) {
-                this.#send(isLeft);
+            if (isCommit || this.#sendsOnInput) {
+                this.#send(isCommit);
             }
         }
     }

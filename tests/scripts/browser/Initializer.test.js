@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { uninstall as uninstallShareMenus } from '#browser/components/ShareMenu.js';
 import { uninstall as uninstallSteppers } from '#browser/components/Stepper.js';
 import { uninstall as uninstallTooltips } from '#browser/components/Tooltip.js';
+import { UnheardChanges } from '#browser/text/UnheardChanges.js';
 import { cleanUp } from '#support/cleanup.js';
 import { stubResizeObserver } from '#support/platform.js';
 
@@ -41,6 +42,8 @@ describe('The browser initializer', () => {
         () => uninstallShareMenus(),
         () => uninstallSteppers(),
         () => uninstallTooltips(),
+        () => UnheardChanges.uninstall(),
+        () => document.body.replaceChildren(),
         () => root.removeAttribute('data-forma-installed'),
         () => resizes.restore(),
     ));
@@ -87,5 +90,19 @@ describe('The browser initializer', () => {
 
         // Assert
         expect(root.hasAttribute('data-forma-installed')).toBe(true);
+    });
+
+    it.each(['beforeWebStart', 'beforeStart'])('hears a field\'s change from Blazor\'s start, before its edits listen, in %s', async start => {
+        // Arrange
+        const initializer = await loadInitializer();
+        document.body.innerHTML = '<input id="field">';
+        const field = document.querySelector('#field');
+
+        // Act — Blazor starts, and the reader presses Enter in the field
+        await initializer[start]();
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+
+        // Assert
+        expect(UnheardChanges.take(field)).toBe(true);
     });
 });

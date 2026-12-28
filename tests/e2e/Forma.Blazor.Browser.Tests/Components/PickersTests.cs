@@ -538,6 +538,27 @@ public sealed class PickersTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_choose_the_option_its_text_names_on_an_enter_pressed_before_its_scripts_load(string runtime)
+        {
+            // Arrange — an early run's scripts held past the typing, so the Enter lands before the field's edits listen, and an option's name
+            // typed
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            var field = page.Locator("#check");
+            ComponentChecks.HoldScriptsUntilReleased(page);
+            await field.FillAsync("(utc+01:00) berlin");
+
+            // Act — Enter, and then the scripts
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
+            await ComponentChecks.ReleaseScriptsAsync(page);
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("4");
+            await Assertions.Expect(field).ToHaveValueAsync("(UTC+01:00) Berlin");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_list_beside_its_field_as_the_page_and_a_scrolling_region_scroll(string runtime)
         {
             // Arrange — the list open from the field in the scrolling region

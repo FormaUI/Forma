@@ -2,9 +2,9 @@
 
 ## Progress
 
-**Latest release** [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+**Latest release** [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7) · **[On dev](#on-dev)** `1.0.0-rc.8` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** The release after `1.0.0-rc.7`, carrying items 69 and 71, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
+**Current focus** `1.0.0-rc.8`, carrying items 69 and 71, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
 
 ### In progress
 
@@ -14,7 +14,6 @@
 
 | # | Work | Target | Expected outcome |
 | ---: | --- | --- | --- |
-| 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | After `1.0.0-rc.7` | An Enter pressed before Forma's scripts load commits the field's text, the edits taking the `change` Blazor brings before they listen |
 | 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | After `1.0.0-rc.7` | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
 
 ### Blocked
@@ -32,7 +31,9 @@
 
 ## On dev
 
-*None.*
+| # | Change | Target | Model time |
+| ---: | --- | --- | ---: |
+| 69 | A text field committing an Enter pressed before Forma's scripts load once they load, so a combo box chooses the option its text names, as [the decision](decisions.md#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened) holds | — | — |
 
 ## Outstanding work
 
@@ -72,32 +73,6 @@ waits on a Mac to run the checks.
 
 **References** [The WebView design](proposals/webview-design.md#native-operations) · [the theme design](proposals/theme-design.md) · [the theme plan](proposals/theme-implementation-plan.md)
 
-<a id="work-69"></a>
-
-### 69. A text field taking an Enter pressed before Forma's scripts load
-
-**Goal** An Enter pressed in a text field before Forma's scripts load commits the field's text, as one pressed after
-does, so a combo box chooses the option its text names and a form posts what was typed.
-
-**Scope** `DomTextEdits` and the 11 fields its edits drive. The approach, worked out from `DomTextEdits` and
-`TextEdits.js` and not yet built:
-
-- **`DomTextEdits` takes Blazor's `change`** while it hasn't heard from the field: until the attach answers or an edit
-  arrives, a change's text becomes the edits' text and is handed to the handler as a commit. A value that isn't a
-  text, or is longer than the field takes, is refused and logged at `Debug`. Two early changes are handed over in turn.
-- **The edits keep the text the field's edits stand at** as the base of the first edit after an early change, since the
-  attach request carries the text from before it: the attach sends that base, the first edit applies to it, and a write
-  of .NET's own or a whole text drops it. A write in its place would revert what the reader typed after the Enter.
-- **Each field's control takes `@onchange`** into its edits. A handler placed after the host's attributes replaces an
-  `onchange` a host passes through them, which the fix weighs before it lands.
-
-**Done when**
-
-- A browser check in the early runtimes types an option's name into the combo box, presses Enter before the edits
-  attach, and finds the option chosen.
-- bUnit tests show an early change committed, and the first edit after it applied to the text before it.
-
-**References** [The decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
 <a id="work-42"></a>
 
 ### 42. The DOM watcher and engine's steps 5 to 11

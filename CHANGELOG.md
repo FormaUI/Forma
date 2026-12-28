@@ -2,6 +2,18 @@
 
 [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions.md) · [Feature history](FEATURE-HISTORY.md)
 
+## `1.0.0-rc.8`
+
+*Unreleased*
+
+### Fixed issues
+
+- **An Enter pressed in a text field before Forma's scripts load** commits the field's text once they load, as one
+  pressed after does, so `FormaComboBox` chooses the option its text names exactly. The field's edits heard its
+  `change` only once they attached, so the Enter went unheard, and the combo box opened its list on the option with
+  nothing chosen. Forma's initializer now hears the change from Blazor's start, and the edits commit it as they
+  attach, as [the browser transfer design](docs/proposals/browser-transfer-design.md#edits) sets out.
+
 ## `1.0.0-rc.7`
 
 *December 28, 2026*

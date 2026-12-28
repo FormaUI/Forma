@@ -27,6 +27,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A text field's edits commit a change the field made before they listened
+
+*December 28, 2026 · Decided by a session, under the maintainer's word to do as it recommends · Accepted · In force*
+
+- **Decision:** Forma's initializer hears, from Blazor's start, each `change` a field makes before edits listen to it.
+  The edits, as they attach, send what the field holds as a commit where it made such a change, as an Enter does. An
+  Enter pressed before Forma's scripts load then commits the field's text once they load, and `FormaComboBox` chooses
+  the option the text names exactly. No field takes Blazor's `change`, and the edits alone report a field's changes.
+- **Why:** Blazor sends a field's whole text with every event a .NET handler takes on it. A field taking Blazor's
+  `change` would send that text beside the transfer at each Enter and each time the reader left it, past the hub's
+  limit for a long text, which [the browser transfer design](proposals/browser-transfer-design.md#the-transfer) rules
+  out. A change heard in the page reaches .NET through the edits, within the transfer. It serves every field the edits
+  drive, with nothing in any component's markup.
+- **Alternatives:** taking Blazor's `change` until the edits listen, as the decision this supersedes held, which a
+  browser check showed working but which sends the field's whole text outside the transfer; and an event of Forma's
+  own over `change`, carrying the text only within the transfer's budget, which adds an event and its arguments to
+  the public surface. Either would commit before the scripts load, so a form an early Enter submits would post the
+  field's text. Under this decision, that form posts what .NET held, as it does when submitted from its button
+  before the scripts load.
+- **Supersedes:** [A text field takes an Enter pressed before Forma's scripts load through Blazor's change](#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
+
 ## `1.0.0-rc.7`'s candidate takes the fixes its pre-test found
 
 *December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -157,7 +178,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A text field takes an Enter pressed before Forma's scripts load through Blazor's change
 
-*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded on December 28, 2026, by [A text field's edits commit a change the field made before they listened](#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened)*
 
 - **Decision:** a text field the edits script drives takes a `change` that Blazor's own event brings before the edits
   listen as the commit they would have sent, so an Enter pressed before Forma's scripts load commits the field's text,
@@ -2900,7 +2921,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Text and suggestions
 
-- [A text field takes an Enter pressed before Forma's scripts load through Blazor's change](#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
+- [A text field's edits commit a change the field made before they listened](#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened)
 - [Suggestions wait for a keyboard seen composing as it types](#suggestions-wait-for-a-keyboard-seen-composing-as-it-types)
 - [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)
 - [`1.0.0-rc.5` ships a field naming its suggestion list before a desktop screen reader's editing is checked](#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked)
