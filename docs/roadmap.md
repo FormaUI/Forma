@@ -63,6 +63,7 @@
 | 62 | Each WebAssembly check starts its runtime anew, interactive about 2 seconds after its page opens | The build and its checks | A check starts in less |
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 | 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | The composer | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
+| 73 | `FormaToastContainer` stands at the viewport's block-start alone, so a toast covers a header that grows taller than its offset, a control focused there among them, as [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) sets out | Components and services | A host sets the container at the block-end, its toasts entering and stacking from that edge |
 
 ## Work details
 

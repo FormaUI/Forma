@@ -32,6 +32,21 @@ project that answers it.
   executable, a Windows executable and an Android application each marked and recording its formats, and a MAUI
   library neither.
 
+## 89. A toast container can stand at the viewport's block-end
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaToastContainer` placed at the viewport's block-end where the host sets it so, offset from
+  that edge as `--forma-toast-container-inset-block-start` offsets it from the block-start, each new toast entering and
+  stacking from that edge. The container stands at the block-start and the inline-end, and its stylesheet leaves every
+  other inset `auto`, so a host can't move it. A header that grows past a fixed offset, as one whose controls wrap onto
+  rows of their own at a narrow width with large text, has its lower rows covered by a toast until the toast closes,
+  a control focused there among them.
+- **Current workaround** — the host keeps its toasts beneath its header's one-row height, which covers the header's
+  lower rows at such a width.
+- **Acceptance** — a toast container a host sets at the block-end stands there, its toasts entering and stacking from
+  that edge, proven by a test. At 320 px wide with text at 200%, a toast stands clear of the host's header.
+
 ## 88. A data view keeps its items when its provider is the same method again
 
 *Answered · `1.0.0-rc.7`*
