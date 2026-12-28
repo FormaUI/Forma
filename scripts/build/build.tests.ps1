@@ -625,6 +625,12 @@ try {
     $module = Get-Module Forma.Build
     $differences = @(& $module { param($Directory, $List, $Found) Test-PackageFile -Directory $Directory -ListPath $List -FoundPath $Found } $packageFolder $list $found)
     $written = if (Test-Path -LiteralPath $found) { [System.IO.File]::ReadAllText($found) } else { '' }
+    $namedDifferences = @(& $module { param($Directory, $List, $Found) Test-PackageFile -Directory $Directory -ListPath $List -FoundPath $Found -PackageId 'Forma.B', 'Forma.D' } $packageFolder $list (Join-Path $packageFolder 'named' 'package-files.txt'))
+    $namedExpected = @(
+        'Forma.B lacks README.md'
+        "Forma.B holds lib/net11.0/Forma.B.stray.dll, which the list doesn't name"
+        'Forma.D is in the list, and the pack made no such package'
+    )
     $expected = @(
         'Forma.B lacks README.md'
         "Forma.B holds lib/net11.0/Forma.B.stray.dll, which the list doesn't name"
@@ -642,11 +648,12 @@ try {
         }
 
         if ($written -notmatch '(?m)^Forma\.C$' -or $written -notmatch '(?m)^    staticwebassets/Forma\.A\.\{fingerprint\}\.bundle\.scp\.css$') { 'the files the pack made weren''t written in the list''s form' }
+        if (($namedDifferences -join ' | ') -cne ($namedExpected -join ' | ')) { "the packages named alone differed as '$($namedDifferences -join ' | ')' rather than '$($namedExpected -join ' | ')'" }
         if ($written -match 'nuspec|_rels|psmdcp|Content_Types') { 'the parts every package carries were written as its files' }
     )
 
     $packageFiles = [pscustomobject]@{
-        Name     = 'the packages'' files are compared with the list kept of them'
+        Name     = 'the packages'' files are compared with the list kept of them, every package or the ones named'
         Passed   = $wrong.Count -eq 0
         Problems = $wrong
         Output   = ''
@@ -654,7 +661,7 @@ try {
 }
 catch {
     $packageFiles = [pscustomobject]@{
-        Name     = 'the packages'' files are compared with the list kept of them'
+        Name     = 'the packages'' files are compared with the list kept of them, every package or the ones named'
         Passed   = $false
         Problems = @("the check could not be made: $($_.Exception.Message)")
         Output   = ''
@@ -1254,9 +1261,9 @@ catch {
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
 # a check's file, a check page, a component, a document, a document a check reads, the automation's file, the build's own
-# scripts and a build properties file; and whether checks run on one machine, at the limit of facts and theories, past it
-# and for every check.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, and every check for a build file, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
+# scripts, a build properties file, and one changed in its version alone beside the package file list; and whether checks
+# run on one machine, at the limit of facts and theories, past it and for every check.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1286,6 +1293,7 @@ try {
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props     = $props
+            Packages  = @(Get-AffectedCheck -Context $context -ChangedPath @('Directory.Build.props', 'eng/package-files.txt') -VersionOnlyPath @('Directory.Build.props'))
         }
     } $repositoryRoot
 
@@ -1298,6 +1306,7 @@ try {
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
+        if (@($reached.Packages | Where-Object Everything).Count -gt 0 -or @($reached.Packages).Name -notcontains 'ExampleHostTests' -or @($reached.Packages | Where-Object { $_.Reasons[0] -notmatch '^Directory\.Build\.props changed the version alone' }).Count -gt 0) { "a version-only change beside the package file list reached $(@($reached.Packages).Count) checks, $(@($reached.Packages.Name | Select-Object -First 5) -join ', '), rather than the example hosts' alone: $(@($reached.Packages | Select-Object -First 1 | ForEach-Object Reasons) -join '; ')" }
         if (-not $reached.AtLimit) { "checks holding as many facts and theories as the limit didn't run on one machine" }
         if ($reached.PastLimit) { 'checks holding one fact past the limit, across two classes, ran on one machine' }
         if ($reached.PropsRunLocally) { 'the checks of a change reaching every check ran on one machine' }
@@ -1689,6 +1698,71 @@ try {
 }
 catch {
     $stableReasons = [pscustomobject]@{ Name = $stableReasonsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# What a change set changes in the packages is read from git, so it runs for real against a repository made for the
+# purpose: a version advanced and another property changed, a script added to a package's project and C# to another's,
+# a stylesheet to a project that doesn't pack, and a package's files changed in the list.
+$changeFolder = Join-Path $temporaryFolder "forma-changes-$([guid]::NewGuid().ToString('N'))"
+$changeName = 'a change set changes a build properties file in its version alone where every line it changes sets the version, and a package''s files where it adds, removes or renames a file of its project other than code, or changes its files in the list'
+
+try {
+    $null = New-Item -ItemType Directory -Path $changeFolder -Force
+    git -C $changeFolder init -q
+    $writeFile = {
+        param($Name, [string[]] $Lines)
+
+        $full = Join-Path $changeFolder $Name
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force
+        [System.IO.File]::WriteAllText($full, (($Lines -join "`n") + "`n"))
+    }
+    $properties = { param($Suffix, $Nullable) @('<Project>', '    <PropertyGroup>', '        <VersionPrefix>1.0.0</VersionPrefix>', "        <VersionSuffix>$Suffix</VersionSuffix>", "        <Nullable>$Nullable</Nullable>", '    </PropertyGroup>', '</Project>') }
+
+    & $writeFile 'Directory.Build.props' (& $properties 'rc.1' 'enable')
+    & $writeFile 'src/Version/Directory.Build.props' (& $properties 'rc.1' 'enable')
+    & $writeFile 'src/Forma.A/Forma.A.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
+    & $writeFile 'src/Forma.A/wwwroot/a.js' @('a')
+    & $writeFile 'src/Forma.B/Forma.B.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
+    & $writeFile 'src/Forma.C/Forma.C.csproj' @('<Project Sdk="Microsoft.NET.Sdk" />')
+    & $writeFile 'src/Forma.Site/Forma.Site.csproj' @('<Project Sdk="Microsoft.NET.Sdk">', '    <PropertyGroup>', '        <IsPackable>false</IsPackable>', '    </PropertyGroup>', '</Project>')
+    & $writeFile 'eng/package-files.txt' @('# The list.', '', 'formaui-net.A', '    staticwebassets/a.js', '', 'formaui-net.B', '    lib/net11.0/Forma.B.dll', '', 'formaui-net.C', '    lib/net11.0/Forma.C.dll')
+    git -C $changeFolder add -A
+    git -C $changeFolder -c user.name=check -c user.email=check@localhost commit -q -m 'the base'
+    $base = "$(git -C $changeFolder rev-parse HEAD)".Trim()
+
+    & $writeFile 'Directory.Build.props' (& $properties 'rc.2' 'enable')
+    & $writeFile 'src/Version/Directory.Build.props' (& $properties 'rc.2' 'disable')
+    & $writeFile 'src/Forma.A/wwwroot/b.js' @('b')
+    & $writeFile 'src/Forma.B/Added.cs' @('class Added { }')
+    & $writeFile 'src/Forma.Site/wwwroot/site.css' @('a { }')
+    & $writeFile 'eng/package-files.txt' @('# The list, its comment changed.', '', 'formaui-net.A', '    staticwebassets/a.js', '', 'formaui-net.B', '    lib/net11.0/Forma.B.dll', '', 'formaui-net.C', '    lib/net11.0/Forma.C.dll', '    lib/net11.0/Forma.C.xml')
+
+    $read = & (Get-Module Forma.Build) {
+        param($Root, $Base)
+
+        $context = [pscustomobject]@{ RepositoryRoot = $Root }
+        $paths = @(Get-ChangeSetPath -Context $context -Base $Base)
+
+        @{
+            VersionOnly = @(Get-VersionOnlyChangePath -Context $context -Base $Base -ChangedPath $paths)
+            Packages    = @(Get-ChangedPackage -Context $context -Base $Base)
+        }
+    } $changeFolder $base
+
+    $packageIds = @($read.Packages | ForEach-Object PackageId)
+    $wrong = @(
+        if (($read.VersionOnly -join ', ') -ne 'Directory.Build.props') { "the files changed in their version alone were '$($read.VersionOnly -join ', ')' rather than 'Directory.Build.props'" }
+        if (($packageIds -join ', ') -ne 'formaui-net.A, formaui-net.C') { "the packages whose files can change were '$($packageIds -join ', ')' rather than 'formaui-net.A, formaui-net.C'" }
+        if (@($read.Packages | Where-Object { $_.PackageId -eq 'formaui-net.A' -and $_.Reason -match 'src/Forma\.A/wwwroot/b\.js' }).Count -ne 1) { "formaui-net.A was chosen for '$(@($read.Packages | Where-Object PackageId -EQ 'formaui-net.A' | ForEach-Object Reason) -join '')' rather than its added script" }
+        if (@($read.Packages | Where-Object { $_.PackageId -eq 'formaui-net.C' -and [System.IO.Path]::GetFileName($_.Project) -eq 'Forma.C.csproj' }).Count -ne 1) { 'formaui-net.C was not given its project' }
+    )
+    $changeReach = [pscustomobject]@{ Name = $changeName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $changeReach = [pscustomobject]@{ Name = $changeName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $changeFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
@@ -2280,7 +2354,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

@@ -828,7 +828,7 @@ needs one project's tests doesn't wait for the whole gate:
 | `tasks.ps1` | Builds the task programs written in C# |
 | `browser.ps1` | Builds the browser checks and their hosts once and drives them in a browser; `-Visible` in a window a person can watch, and `-Android` on the Android check host's web view too, on the Android environment's emulator |
 | `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
-| `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and `-Run` runs them through the loop with their early runs |
+| `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and the packages whose files it can change, and `-Run` checks those packages' files, then runs the checks through the loop with their early runs |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
 | `linux.ps1` | Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
@@ -889,15 +889,20 @@ declaring it, and a script by the code naming its file, an interop wrapper's amo
 whose code names it, and a service reaches the code naming an interface it implements, outward; a check page or a
 host's code naming a type reached reaches the checks opening that page or host. A check's own file reaches its checks,
 a check page the checks opening it, and a file declaring no type the types of its folder, or every check opening a
-host built from its project where its folder holds none; a support project and a build file outside the projects reach
-every check, and the documents, the workflows, the script tests, the build's own scripts and the task scripts none, but
-for a file a check reads, naming each segment of its path in a string literal, as the inventory reads the component
-catalog, which reaches that check.
+host built from its project where its folder holds none; a build properties file changed in its version alone, and
+`eng/package-files.txt`, reach the checks opening the example hosts; a support project and any other build file
+outside the projects reach every check, and the documents, the workflows, the script tests, the build's own scripts and
+the task scripts none, but for a file a check reads, naming each segment of its path in a string literal, as the
+inventory reads the component catalog, which reaches that check.
 What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the checks the loop doesn't serve, and the web view's rows of the checks that have them,
 with the `browser.ps1` command that runs them. A change set whose checks hold more than 50 facts and theories, or that
 reaches every check, is told that it lands through an integration branch, and `-Run` runs none of them.
+It also names each package whose files the change set can change: one whose project gained, lost or renamed a file
+other than its C# or Razor code, or whose files in `eng/package-files.txt` changed. `-Run` packs each such package
+alone, with no package validation, into `artifacts/browser/affected-packages/`, and compares its files with the list
+before any browser check runs.
 
 **`linux.ps1` runs the Linux tier,** which [the verification design](proposals/verification-design.md#the-linux-tier) sets out,
 in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of

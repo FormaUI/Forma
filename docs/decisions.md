@@ -27,6 +27,28 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands
+
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** Forma's affected set reads two changes to what the build reads by what they change, and checks a
+  package's files on the machine, as [the verification design](proposals/verification-design.md#what-a-change-runs)
+  sets out:
+  - a build properties file changed in its version alone, and `eng/package-files.txt`, reach the checks opening the
+    example hosts alone, rather than every check;
+  - a change that adds, removes or renames a file of a packed project, other than its C# or Razor code, or changes the
+    project's files in that list, packs that package alone, with no package validation, and compares its files with
+    the list, when `affected.ps1 -Run` runs.
+- **Why:** a release's first change advances the version, and that edit sent the fix it came with through every
+  browser check, so `1.0.0-rc.8`'s two fixes landed through an integration branch. Only the packages carry the
+  version, and only the examples' pack reads the list. A script added to `formaui-net.Framework.Browser.Interop`
+  without its line in the list failed in the full gate's examples on two runners, after the change had landed on the
+  integration branch. The pack of one package and its comparison take about a minute.
+- **Alternatives:** keeping every check for any change to a build file, which costs a fix that opens a release a full
+  gate in CI; giving the version its own file, which every project would import and which keeps a change to it a
+  build file's change; and running the examples' whole step on the machine for a package's files, which packs every
+  package and takes about ten minutes.
+
 ## A text field's edits commit a change the field made before they listened
 
 *December 28, 2026 · Decided by a session, under the maintainer's word to do as it recommends · Accepted · In force*
@@ -2851,6 +2873,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands](#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
 - [Each script's heavy part runs through `Invoke-HeavyRun`](#each-scripts-heavy-part-runs-through-invoke-heavyrun)
 - [Forma's documents check pins each document a package ships, by its own path](#formas-documents-check-pins-each-document-a-package-ships-by-its-own-path)
 - [The Android JDK's checksums are pinned in the repository](#the-android-jdks-checksums-are-pinned-in-the-repository)

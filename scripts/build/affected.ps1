@@ -3,23 +3,29 @@
 
 <#
 .SYNOPSIS
-List the browser checks a change set reaches, each with why, and run them through the check loop where asked.
+List the browser checks a change set reaches, each with why, and the packages whose files it can change, and check
+those packages' files and run the checks through the check loop where asked.
 
 .DESCRIPTION
 Inner-loop wrapper that works out a change set's browser checks by delegating to the Forma.Build module. The change set
 is what HEAD and the working tree hold since their common ancestor with the base. A change to a component reaches the
 components naming it and each check opening a page that uses any of them; a change that is no one component's reaches
-every check opening a host built from it; a change to what every check reads, or to what the build reads, reaches every
-check; and a change to the build's own scripts reaches none.
+every check opening a host built from it; a build properties file changed in its version alone, and the list of each
+package's files, reach the checks opening the example hosts; a change to what every check reads, or to anything else
+the build reads, reaches every check; and a change to the build's own scripts reaches none.
 The checks the loop doesn't serve, the web view's rows among them, are named with the browser.ps1 command that runs them.
 A change set whose checks hold more than 50 facts and theories, or that reaches every check, lands through an
 integration branch, whose full gate in CI runs them, and -Run runs none of them.
+A package whose project gained, lost or renamed a file other than its C# or Razor code, or whose files in
+eng/package-files.txt changed, is named too, and -Run packs it alone and checks its files against that list first,
+whether or not the checks run on one machine.
 
 .PARAMETER Base
 The commit or branch the change set left, dev by default.
 
 .PARAMETER Run
-Runs the checks chosen through the check loop, loop.ps1, with the component checks' early runs.
+Checks the files of the packages named, then runs the checks chosen through the check loop, loop.ps1, with the
+component checks' early runs.
 
 .PARAMETER Visible
 Opens a visible browser window rather than a headless one, for the checks run.
