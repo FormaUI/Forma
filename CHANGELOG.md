@@ -74,6 +74,10 @@
   toast. On a phone with its text enlarged, such a word ran past the toast's edge and pushed its dismiss control out of
   view. This answers
   [a host's request 92](docs/requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line).
+- **`FormaFilePicker`** announces the files it refuses from an alert standing around their list, which a screen reader
+  reads as a list. The list carried the `alert` role itself, which ARIA doesn't allow on a list, so axe reported
+  `aria-allowed-role` on every file picker. This answers
+  [a host's request 93](docs/requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role).
 
 ## `1.0.0-rc.6`
 

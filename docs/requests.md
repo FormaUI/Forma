@@ -11,6 +11,20 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 93. A file picker's refusals are announced from an element that may take the alert role
+
+*Answered · `1.0.0-rc.7`*
+
+- **Need** — for a host: `FormaFilePicker` announces the files it refuses from an element ARIA allows the `alert` role
+  on, the refusals still a list. They're a `ul` carrying `role="alert"`, which ARIA in HTML doesn't allow on a list,
+  and the role takes the list's semantics from a screen reader.
+- **Acceptance** — the refusals are announced from an element that may take the role, and are still a list, proven by a
+  test.
+- **Evidence** — in the `1.0.0-rc.7` candidate, axe reported `aria-allowed-role` on a host's page holding a file
+  picker, its one violation there.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): an alert stands around the refusals' list, which takes no
+  role of its own. A component test finds the alert there before a refusal, and the refusal inside the list it holds.
+
 ## 92. A toast's message breaks a word longer than its line
 
 *Answered · `1.0.0-rc.7`*

@@ -17,10 +17,13 @@
         <p class="forma-file-picker-prompt forma-file-picker-prompt-coarse">@EffectiveTouchPrompt</p>
     </label>
 
-    <ul class="forma-file-picker-rejections" role="alert">
-        @foreach (var rejection in _rejections)
-        {
-            <li>@GetRejectionText(rejection)</li>
-        }
-    </ul>
+    @* The alert stands around the list of refusals, since a list can't take a live role itself. *@
+    <div role="alert">
+        <ul class="forma-file-picker-rejections">
+            @foreach (var rejection in _rejections)
+            {
+                <li>@GetRejectionText(rejection)</li>
+            }
+        </ul>
+    </div>
 </div>

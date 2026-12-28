@@ -153,6 +153,25 @@
         }
 
         [Fact]
+        public void Should_announce_its_refusals_from_an_alert_standing_around_their_list()
+        {
+            // Arrange
+            using var ctx = new FormaFilePickerTests();
+            var cut = ctx.Render(@<FormaFilePicker Options="@(new FilePickerOptions { Accept = "image/*" })" OnFilesSelected="@(_ => Task.CompletedTask)" />);
+            var alert = cut.Find("[role=alert]");
+
+            // Act
+            cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("notes", "notes.txt", contentType: "text/plain"));
+
+            // Assert — the alert there before the refusal, a list holding it, which takes no role of its own
+            var list = cut.Find("[role=alert] > ul");
+            Assert.Multiple(
+                () => Assert.Equal("DIV", alert.TagName),
+                () => Assert.Null(list.GetAttribute("role")),
+                () => Assert.Contains("notes.txt", Assert.Single(list.QuerySelectorAll("li")).TextContent, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void Should_reject_a_file_larger_than_the_limit()
         {
             // Arrange

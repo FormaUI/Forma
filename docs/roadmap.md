@@ -42,6 +42,7 @@
 | 73 | A toast container standing at the viewport's block-end where a host sets its block-start inset to `auto`, the newest toast nearest that edge, as [the decision](decisions.md#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto) holds and [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | — | — |
 | 74 | A narrow row's or list item's swipe put away by a tap on it and as the menu its actions opened closes, by Escape or otherwise, and its actions shown while a mouse rests on it, as [the decision](decisions.md#a-narrow-items-actions-stand-for-a-mouse-while-it-rests-on-the-item-or-the-focus-is-inside-it) holds and [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asked | — | — |
 | 75 | A toast breaking a word longer than its line, and wrapping its action and dismiss control beneath its message where they don't fit beside it, as [a host's request 92](requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line) asked | — | — |
+| 76 | A file picker announcing its refusals from an alert standing around their list, as [a host's request 93](requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role) asked | — | — |
 | 77 | A click from the keyboard or a script after a finger swiped or held a data view's item reaching what it activates, where the gesture's release raised no click of its own | — | — |
 
 ## Outstanding work
