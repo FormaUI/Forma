@@ -52,6 +52,12 @@
   Such an application had recorded no format, and on Android, whose host names no entry assembly, every string stayed
   in English. This answers
   [a host's request 90](docs/requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings).
+- **`FormaToastContainer`** stands at the viewport's block-end where a host sets
+  `--forma-toast-container-inset-block-end` to its offset and `--forma-toast-container-inset-block-start` to `auto`,
+  the newest toast nearest that edge, as [the README](README.md#styling-and-theming) shows. The container stood at
+  the block-start alone, so a header growing taller than its offset, as one wrapping onto more rows on a narrow screen
+  does, had its lower rows covered by a toast, a control focused there among them. This answers
+  [a host's request 89](docs/requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end).
 
 ## `1.0.0-rc.6`
 

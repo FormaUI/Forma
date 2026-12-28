@@ -192,7 +192,10 @@
     "Request sent.": "הבקשה נשלחה.",
     "View Request": "הצגת הבקשה",
     "Draft archived.": "הטיוטה הועברה לארכיון.",
-    "Open the Explorer": "פתיחת הסייר"
+    "Open the Explorer": "פתיחת הסייר",
+    "At the Bottom": "בתחתית",
+    "A page whose header grows taller on a narrow screen stands the toasts at the bottom, setting the container's block-start inset to auto and its block-end inset to their offset, the newest toast nearest that edge.": "עמוד שהכותרת שלו גדלה במסך צר מציב את ההתראות בתחתית: הוא קובע את ההיסט של המכל מתחילת הבלוק ל־auto ואת ההיסט מסוף הבלוק למרחק הרצוי, וההתראה החדשה ביותר עומדת הכי קרוב לקצה הזה.",
+    "Toasts at the Bottom": "התראות בתחתית"
   },
   "FormaTooltipPage": {
     "A short text describing a control, shown beside it on hover, focus and tap. The control names the tooltip in its aria-describedby, so a screen reader hears the text as the control's description.": "טקסט קצר שמתאר פקד, ומוצג לצידו בריחוף, במיקוד ובהקשה. הפקד מציין את תיאור הכלי ב־aria-describedby שלו, כך שקורא מסך שומע את הטקסט כתיאור של הפקד.",

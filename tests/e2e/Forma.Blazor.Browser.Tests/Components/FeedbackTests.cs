@@ -357,6 +357,52 @@ public sealed class FeedbackTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_at_the_block_end_with_the_newest_toast_nearest_it_where_the_host_sets_it_there(string runtime)
+        {
+            // Arrange — on the page's clock, held so the second toast stays, the host's hooks setting the container 24 pixels from the block-end
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await HoldClockAsync(page);
+            await page.EvaluateAsync("""
+                () => {
+                    document.documentElement.style.setProperty('--forma-toast-container-inset-block-start', 'auto');
+                    document.documentElement.style.setProperty('--forma-toast-container-inset-block-end', '24px');
+                }
+                """);
+
+            // Act — two toasts raised, one after the other
+            await page.Locator("#save").ClickAsync();
+            await page.Locator("#publish").ClickAsync();
+
+            // Assert — the container 24 pixels above the viewport's block-end, the newer toast at its foot beneath the older
+            await PageStates.WaitUntilAsync(
+                page,
+                """
+                () => {
+                    const container = document.querySelector('.forma-toast-container').getBoundingClientRect();
+                    const toasts = [...document.querySelectorAll('.forma-toast')];
+                    if (toasts.length !== 2 || toasts[1].querySelector('.forma-toast-message').textContent !== 'Published.') {
+                        return false;
+                    }
+                    const [older, newer] = toasts.map(toast => toast.getBoundingClientRect());
+                    return Math.abs(document.documentElement.clientHeight - 24 - container.bottom) < 1
+                        && Math.abs(newer.bottom - container.bottom) < 1
+                        && older.bottom <= newer.top;
+                }
+                """,
+                """
+                () => {
+                    const container = document.querySelector('.forma-toast-container').getBoundingClientRect();
+                    const toasts = [...document.querySelectorAll('.forma-toast')].map(toast => `${toast.querySelector('.forma-toast-message').textContent} ${toast.getBoundingClientRect().top}–${toast.getBoundingClientRect().bottom}`);
+                    return `viewport ${document.documentElement.clientHeight}, container ${container.top}–${container.bottom}, toasts: ${toasts.join('; ') || 'none'}`;
+                }
+                """,
+                null,
+                "the container at the block-end with the newer toast nearest it");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_show_a_raised_toast_until_it_is_dismissed(string runtime)
         {
             // Arrange — a toast raised through the toast service

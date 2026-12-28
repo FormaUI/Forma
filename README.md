@@ -531,6 +531,18 @@ sets one where it differs. A page with a sticky header moves the toasts below it
 }
 ```
 
+A page whose header grows taller on a narrow screen stands the toasts at the bottom there instead, each new toast
+entering nearest that edge:
+
+```css
+@media (max-width: 40rem) {
+    :root {
+        --forma-toast-container-inset-block-start: auto;
+        --forma-toast-container-inset-block-end: 1rem;
+    }
+}
+```
+
 ## Localization
 
 Components localize themselves in the culture in force. With a locale pack installed and `AddFormaLocalization()`

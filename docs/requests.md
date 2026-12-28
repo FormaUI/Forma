@@ -34,7 +34,7 @@ project that answers it.
 
 ## 89. A toast container can stand at the viewport's block-end
 
-*Open · Unscheduled*
+*Answered · `1.0.0-rc.7`*
 
 - **Need** — for a host: `FormaToastContainer` placed at the viewport's block-end where the host sets it so, offset from
   that edge as `--forma-toast-container-inset-block-start` offsets it from the block-start, each new toast entering and
@@ -46,6 +46,10 @@ project that answers it.
   lower rows at such a width.
 - **Acceptance** — a toast container a host sets at the block-end stands there, its toasts entering and stacking from
   that edge, proven by a test. At 320 px wide with text at 200%, a toast stands clear of the host's header.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): the container takes its block-end inset from
+  `--forma-toast-container-inset-block-end`, so a host that sets it and sets the block-start inset to `auto` stands the
+  container at the block-end, the newest toast nearest that edge. A browser check in every runtime finds the container
+  at its offset from the block-end and the newest of two toasts beneath the other.
 
 ## 88. A data view keeps its items when its provider is the same method again
 

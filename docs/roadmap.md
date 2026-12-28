@@ -4,13 +4,11 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: a toast container standing at the viewport's block-end, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
+**Current focus** `1.0.0-rc.7`, carrying every fix on `dev`, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
 
 ### In progress
 
-| # | Work | Target | Stage | Next step |
-| ---: | --- | --- | --- | --- |
-| 73 | A toast container standing at the viewport's block-end, as [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asks | `1.0.0-rc.7` | Implementing | The container takes a block-end inset from a custom property, beside its block-start one |
+*None.*
 
 ### Next
 
@@ -41,6 +39,7 @@
 | 68 | The composer's plain text drag and drop checks skipping their early runs, as [the verification design](proposals/verification-design.md#early-runs) sets out for a gesture, since an early run's drag lands before the edits listen and loses where it began | — | — |
 | 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
 | 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, its build marking it as the application, as [a host's request 90](requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | — | — |
+| 73 | A toast container standing at the viewport's block-end where a host sets its block-end inset, the newest toast nearest that edge, as [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | — | — |
 
 ## Outstanding work
 

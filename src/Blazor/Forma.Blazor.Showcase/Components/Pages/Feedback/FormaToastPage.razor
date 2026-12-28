@@ -2,6 +2,7 @@
 @attribute [ShowcasePage("FormaToast")]
 @rendermode InteractiveServer
 @using Forma.Blazor.Components.Feedback
+@using Forma.Blazor.Components.Inputs
 @using Forma.Framework.Culture.Router
 @inject IToastService ToastService
 @inject CultureRouter Router
@@ -48,10 +49,19 @@
     }
 </div>
 
-<FormaToastContainer />
+<div class="demo-section">
+    <h2>@L["At the Bottom"]</h2>
+    <p class="description">@L["A page whose header grows taller on a narrow screen stands the toasts at the bottom, setting the container's block-start inset to auto and its block-end inset to their offset, the newest toast nearest that edge."]</p>
+    <div class="demo-box">
+        <FormaCheckBox @bind-Value="_isAtBottom">@L["Toasts at the Bottom"]</FormaCheckBox>
+    </div>
+</div>
+
+<FormaToastContainer Style="@(_isAtBottom ? "--forma-toast-container-inset-block-start: auto; --forma-toast-container-inset-block-end: var(--space-5)" : null)" />
 
 @code {
     private bool _isRequestOpened;
+    private bool _isAtBottom;
 
     private Task ShowSuccess() => ToastService.ShowAsync(L["Record saved successfully."], ToastType.Success);
     private Task ShowError() => ToastService.ShowAsync(L["Something went wrong."], ToastType.Error);
