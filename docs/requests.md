@@ -11,6 +11,21 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 92. A toast's message breaks a word longer than its line
+
+*Answered · `1.0.0-rc.7`*
+
+- **Need** — for a host: a `FormaToastContainer` toast whose message holds a word longer than its line, such as a
+  file's name or an address, breaks the word, its action and its dismiss control in view. At 320 px wide with text at
+  200%, such a word runs past the toast's edge and pushes the dismiss control out of view, since the message, a flex
+  item, grows no narrower than its longest word.
+- **Acceptance** — the message breaks the word, its dismiss control and action in view, proven by a test.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): a toast's message breaks a word longer than its line
+  anywhere in it, and the toast's action and dismiss control wrap beneath the message where they don't fit beside
+  it. Browser checks in every runtime raise a toast whose message is one word longer than its line, at
+  320 px with text at 200%, and find the word broken inside the message, and the message, the action and the dismiss
+  control inside the toast.
+
 ## 91. A narrow row's actions are put away by Escape and reached by a mouse
 
 *Answered · `1.0.0-rc.7`*

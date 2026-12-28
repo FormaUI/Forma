@@ -398,6 +398,53 @@ public sealed class FeedbackTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_break_a_word_longer_than_its_message_s_line_its_action_and_its_dismiss_control_inside_it_on_a_phone_with_its_text_enlarged(string runtime)
+        {
+            // Arrange — a phone's width, the text at twice its size
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await page.SetViewportSizeAsync(320, page.ViewportSize!.Height);
+            await page.EvaluateAsync("() => document.documentElement.style.fontSize = '200%'");
+
+            // Act — a toast whose message is one word, a file's name, longer than its line
+            await page.Locator("#upload").ClickAsync();
+
+            // Assert — the word broken inside the message, and the message, the action and the dismiss control inside the toast, itself inside the viewport
+            await PageStates.WaitUntilAsync(
+                page,
+                """
+                () => {
+                    const toast = [...document.querySelectorAll('.forma-toast')].find(toast => toast.textContent.includes('.pdf'));
+                    if (!toast) {
+                        return false;
+                    }
+                    const box = toast.getBoundingClientRect();
+                    const message = toast.querySelector('.forma-toast-message');
+                    const parts = [message, ...toast.querySelectorAll('button, a')];
+                    return parts.length === 3
+                        && box.left >= 0 && box.right <= document.documentElement.clientWidth
+                        && message.scrollWidth <= message.clientWidth
+                        && parts.every(part => { const area = part.getBoundingClientRect(); return area.width > 0 && area.left >= box.left - 0.5 && area.right <= box.right + 0.5; });
+                }
+                """,
+                """
+                () => {
+                    const toast = [...document.querySelectorAll('.forma-toast')].find(toast => toast.textContent.includes('.pdf'));
+                    if (!toast) {
+                        return 'no toast';
+                    }
+                    const box = toast.getBoundingClientRect();
+                    const message = toast.querySelector('.forma-toast-message');
+                    const parts = [message, ...toast.querySelectorAll('button, a')].map(part => { const area = part.getBoundingClientRect(); return `${part.className || part.tagName} ${area.left}–${area.right}`; });
+                    return `viewport ${document.documentElement.clientWidth}, toast ${box.left}–${box.right}, message ${message.scrollWidth} of ${message.clientWidth} wide, parts: ${parts.join('; ')}`;
+                }
+                """,
+                null,
+                "the toast's long word broken, its parts inside it");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_show_a_raised_toast_until_it_is_dismissed(string runtime)
         {
             // Arrange — a toast raised through the toast service

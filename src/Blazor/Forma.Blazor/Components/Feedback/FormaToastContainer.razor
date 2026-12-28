@@ -14,8 +14,10 @@
     {
         <div class="forma-toast forma-toast-@toast.Type.ToString().ToLowerInvariant()"
              @key="toast.Id">
-            <span class="forma-toast-marker" aria-hidden="true"><FormaIcon Icon="GetMarker(toast.Type)" Size="IconSize.Small" /></span>
-            <span class="forma-toast-message">@toast.Message</span>
+            <span class="forma-toast-body">
+                <span class="forma-toast-marker" aria-hidden="true"><FormaIcon Icon="GetMarker(toast.Type)" Size="IconSize.Small" /></span>
+                <span class="forma-toast-message">@toast.Message</span>
+            </span>
             @if (toast.Action is { } action)
             {
                 <FormaButton @ref="_actionButtons[toast.Id]"
@@ -26,6 +28,7 @@
                              OnClick="() => UseAsync(toast, action)">@action.Label</FormaButton>
             }
             <FormaCloseButton @ref="_closeButtons[toast.Id]"
+                              Class="forma-toast-close"
                               Size="ButtonSize.Mini"
                               Label="@L["Dismiss"]"
                               OnClick="() => DismissAsync(toast)" />

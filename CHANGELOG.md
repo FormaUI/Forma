@@ -69,6 +69,11 @@
 - **A click from the keyboard or a script after a finger swiped or held a `FormaDataGrid` row or a `FormaDataList`
   item** reaches what it activates. The click a gesture's release raises is the gesture's, and where the release raised
   none, as a swipe's doesn't, the next click went in its place until the next press, however it was raised.
+- **`FormaToastContainer`** breaks a word longer than a toast's line, such as a file's name or an address, and wraps
+  the toast's action and dismiss control beneath its message where they don't fit beside it, so both stay inside the
+  toast. On a phone with its text enlarged, such a word ran past the toast's edge and pushed its dismiss control out of
+  view. This answers
+  [a host's request 92](docs/requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line).
 
 ## `1.0.0-rc.6`
 

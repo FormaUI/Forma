@@ -2,10 +2,11 @@
 @using Forma.Framework.Feedback
 @inject IToastService ToastService
 
-@* Toasts raised through the toast service from buttons, one held until dismissed, one leaving on its own, two offering an action, one that runs and one that goes to the tooltip's page, and one raised from a modal dialog, drawn by the container the page places after them; Archive Draft is the last button before it. *@
+@* Toasts raised through the toast service from buttons, one held until dismissed, one leaving on its own, three offering an action, one that runs, one whose message is one word longer than its line and one that goes to the tooltip's page, and one raised from a modal dialog, drawn by the container the page places after them; Archive Draft is the last button before it. *@
 <FormaButton Id="save" OnClick="SaveAsync">Save Draft</FormaButton>
 <FormaButton Id="publish" OnClick="PublishAsync">Publish</FormaButton>
 <FormaButton Id="request" OnClick="RequestAsync">Send Request</FormaButton>
+<FormaButton Id="upload" OnClick="UploadAsync">Upload Report</FormaButton>
 <FormaButton Id="open-dialog" OnClick="() => _isDialogOpen = true">Open Settings</FormaButton>
 <FormaDialog Opened="_isDialogOpen" OnClose="() => _isDialogOpen = false" Title="Settings">
     <Body>
@@ -39,6 +40,13 @@
                 _opened = "opened";
                 StateHasChanged();
             }),
+        });
+
+    // A toast whose message is one word longer than its line, as a file's name can be, with an action beside it.
+    private Task UploadAsync()
+        => ToastService.ShowAsync("quarterly-financial-results-for-the-northern-region-2026-final.pdf", ToastType.Info, action: new ToastAction("Open File")
+        {
+            Run = () => Task.CompletedTask,
         });
 
     // A toast raised while the dialog stays open, which stands above it.

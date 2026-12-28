@@ -5,7 +5,8 @@
     and --forma-toast-container-inset-inline-end set, or at the bottom-end corner, as far from the
     block-end as --forma-toast-container-inset-block-end sets, where a host sets the block-start inset
     to auto, a toast never wider than the viewport between its inline offsets, each with its message,
-    the action it offers and its dismiss control in one row.
+    the action it offers and its dismiss control in one row where they fit, the action and the dismiss
+    control wrapping beneath the message where they don't.
 */
 
 /* A manual popover, its own frame and the browser's popover look set aside; it stays drawn where a script never shows it. */
@@ -34,8 +35,9 @@
 
 .forma-toast {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
     /* The room between the inline-end offset and as much again at the start, so a toast stays on a narrow screen. */
     --forma-toast-room: calc(100vw - 2 * var(--forma-toast-container-inset-inline-end, var(--space-5)));
     min-inline-size: min(17.5rem, var(--forma-toast-room));
@@ -50,8 +52,20 @@
     box-shadow: var(--shadow-medium);
 }
 
+/* The marker and the message, which keep a line of their own once the controls no longer fit beside them. */
+.forma-toast-body {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 1 1 0;
+    min-inline-size: min(8em, 100%);
+}
+
+/* A word longer than the message's line, such as a file's name or an address, breaks inside it. */
 .forma-toast-message {
     flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
 }
 
 .forma-toast-marker {
@@ -67,6 +81,12 @@
 }
 
 /* ── Close button ── */
+
+/* The dismiss control stands at the toast's inline-end, on the message's line or beneath it. */
+.forma-toast ::deep .forma-toast-close {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+}
 
 /* Custom properties reach into the nested button's scope, where plain selectors cannot. */
 .forma-toast {
