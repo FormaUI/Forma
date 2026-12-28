@@ -720,6 +720,9 @@ touch screen, the menu is how a reader selects and acts on items.
 stand at its end only while it shows them; a card keeps its actions bar. A swipe toward the
 row's inline start, leftward in a left-to-right page, slides the row aside to show them, and a
 swipe back, a press elsewhere or Escape slides it home, as one row at a time shows its actions.
+A menu the actions opened takes Escape and a press away for itself while it stands open, so its
+closing slides the row home too. A pointer that hovers, as a mouse does, shows a row's actions
+while it rests on the row or the focus is inside it, a menu they opened holding it.
 The keyboard reaches them as it does today, Shift+F10 and the Menu key opening the item's
 actions, and a row holding the keyboard's focus shows its actions' button at its end, which Tab
 reaches, so a keyboard and a screen reader meet the same command a swipe shows.

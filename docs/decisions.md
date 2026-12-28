@@ -27,6 +27,26 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A narrow item's actions stand for a mouse while it rests on the item or the focus is inside it
+
+*December 28, 2026 · Decided by a session, on the maintainer's standing word to act on its recommendations, building a host's request 91 · Accepted · In force*
+
+- **Decision:** under a pointer that hovers, a narrow `FormaDataGrid` row's or `FormaDataList` item's own actions
+  stand at its end while the pointer rests on it, the focus is inside it or a swipe has shown them. Under a pointer
+  that can't hover, they stand while a swipe has shown them or the keyboard's focus is on the item. A swiped item puts
+  its swipe away as a control inside it that `aria-expanded` marks open closes, as a menu its actions opened does,
+  however it closed.
+- **Why:** a mouse can't swipe, and a narrow item keeps the room its actions would take for its text until the reader
+  reaches for them. The hover is one way among the swipe, the keyboard's focus and Shift+F10, never the only way to
+  the actions. The focus inside the item keeps them standing while their menu is open and the mouse moves away, so the
+  menu's anchor stays put. The input router hands Escape and a press away to the open menu alone, as the foremost
+  registration, so the item learns the menu closed from its opener's `aria-expanded`.
+- **Alternatives:** the actions standing at all times under a pointer that hovers, which costs every narrow item's
+  text that room, and which only Chromium's touch emulation could check against the swipe, since every desktop engine
+  hovers; a menu's `toggle`, which a tooltip's popover raises too; the input router dismissing every registration a
+  dismissed one stands inside, which would close a dialog with the menu opened in it.
+- **Applies to:** [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
+
 ## `1.0.0-rc.7` waits for a host's request 91
 
 *December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -2906,6 +2926,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Data views and virtualization
 
+- [A narrow item's actions stand for a mouse while it rests on the item or the focus is inside it](#a-narrow-items-actions-stand-for-a-mouse-while-it-rests-on-the-item-or-the-focus-is-inside-it)
 - [A data view orders only the drawn items a selection changes](#a-data-view-orders-only-the-drawn-items-a-selection-changes)
 - [A data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members)
 - [A virtualizer takes no measured item smaller than a quarter of its size](#a-virtualizer-takes-no-measured-item-smaller-than-a-quarter-of-its-size)

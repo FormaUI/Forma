@@ -47,8 +47,8 @@
  * farther than a tap may, checks the item, which starts a selection on a phone; the press it rests in still scrolls,
  * and the click its release raises is the hold's, never an activation. Where the list swipes to its items' actions, a
  * finger or a pen travelling across an item toward its inline start marks the item as showing its actions, and one
- * travelling back, a press elsewhere or Escape takes the mark away; a press that travels up or down first is the page's
- * scroll.
+ * travelling back, a press elsewhere, Escape or a menu its actions opened closing takes the mark away; a press that travels
+ * up or down first is the page's scroll.
  *
  * An item that draws no marker of its own can be its own marker, so a list with no selection still
  * stands as one tab stop the keys move through. Where the marker holding the focus stops being one
@@ -242,6 +242,8 @@ class SelectionInteraction {
     #swipedItem = null;
     /** The registration an item showing its actions holds on the input router, which takes Escape and a press away for it. */
     #swipedRegistration = null;
+    /** What sees a menu the item's actions opened close, which takes the mark away with it. */
+    #swipedClosing = null;
 
     constructor(target, { owner, keyAttribute = 'data-row-key', itemSelector = 'tr', itemKeyAttribute = null, controlSelector = null, selects = true, moves = selects, checksOnPress = false, positionAttribute = null, seeks = false, itemRootSelector = null, actionsSelector = null, gathersControls = false, emptyStateSelector = null, checksOnHold = false, swipedAttribute = null }) {
         this.#target = target;
@@ -739,15 +741,27 @@ class SelectionInteraction {
         };
         this.#swipedRegistration = register(root, { routes: [swipingBack], escape: 'dismiss', pressAway: 'pass-through', onDismiss: () => this.#hideActions() });
         this.#swipedRegistration?.activate();
+
+        // A menu its actions opened takes Escape and a press away for itself while it stands open, so its closing, however it
+        // closed, takes the mark away too.
+        this.#swipedClosing = new MutationObserver(records => {
+            if (records.some(record => record.oldValue === 'true' && record.target.getAttribute('aria-expanded') !== 'true')) {
+                this.#hideActions();
+            }
+        });
+        this.#swipedClosing.observe(root, { subtree: true, attributeFilter: ['aria-expanded'], attributeOldValue: true });
     }
 
     #hideActions() {
         const item = this.#swipedItem;
         const registration = this.#swipedRegistration;
+        const closing = this.#swipedClosing;
         this.#swipedItem = null;
         this.#swipedRegistration = null;
+        this.#swipedClosing = null;
         item?.removeAttribute(this.#swipedAttribute);
         registration?.dispose();
+        closing?.disconnect();
     }
 
     // The marker holding the focus can stop being one while its item stays; the focus moves to the marker the item draws now.

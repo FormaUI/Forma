@@ -4,13 +4,11 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: a narrow row's actions put away by Escape and reached by a mouse, as [the decision](decisions.md#100-rc7-waits-for-a-hosts-request-91) holds.
+**Current focus** `1.0.0-rc.7`, carrying every fix on dev, as [the decision](decisions.md#100-rc7-waits-for-a-hosts-request-91) holds.
 
 ### In progress
 
-| # | Work | Target | Stage | Next step |
-| ---: | --- | --- | --- | --- |
-| 74 | A narrow row's actions put away by Escape and reached by a mouse, as [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asks | `1.0.0-rc.7` | Implementing | Escape closing a swiped row's menu takes the row's mark away, and a pointer that hovers shows a narrow row's actions |
+*None.*
 
 ### Next
 
@@ -42,6 +40,7 @@
 | 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
 | 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, its build marking it as the application, as [a host's request 90](requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | — | — |
 | 73 | A toast container standing at the viewport's block-end where a host sets its block-start inset to `auto`, the newest toast nearest that edge, as [the decision](decisions.md#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto) holds and [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | — | — |
+| 74 | A narrow row's or list item's swipe put away as the menu its actions opened closes, by Escape or otherwise, and its actions shown while a mouse rests on it, as [the decision](decisions.md#a-narrow-items-actions-stand-for-a-mouse-while-it-rests-on-the-item-or-the-focus-is-inside-it) holds and [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asked | — | — |
 
 ## Outstanding work
 

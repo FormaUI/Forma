@@ -115,7 +115,8 @@ holds them:
 ```
 
 At a narrow width a data view draws no standing boxes and no actions column. A swipe toward a row's
-inline start shows the row's own `ActionsTemplate`, as the keyboard's focus on the row does. A long
+inline start shows the row's own `ActionsTemplate`, as the keyboard's focus on the row and a mouse
+resting on it do. A long
 press on an item checks it and starts selecting, `Selecting`, which draws every item's box. A menu
 of three dots at the view's head offers Select, Stop Selecting and Select All, and the commands the
 host gives in `SelectionCommands`. Each command is enabled where it can act on every selected item,

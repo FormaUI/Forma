@@ -308,6 +308,56 @@ public sealed class DataViewTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_a_swiped_row_s_mark_away_as_escape_closes_the_menu_its_actions_opened(string runtime)
+        {
+            // Arrange — the second row swiped to its actions
+            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            var rows = await OpenSelectingAsync(page);
+            var row = page.Locator("#selecting-grid tbody tr").Nth(1);
+            var name = rows.Nth(1).Locator(".forma-data-grid-narrow-name");
+            var opener = page.GetByRole(AriaRole.Button, new() { Name = "Actions for document 2", Exact = true });
+            await TouchAsync(name, "pointerdown");
+            await TouchAsync(name, "pointermove", across: -60);
+            await TouchAsync(name, "pointerup", across: -60);
+            await Assertions.Expect(row).ToHaveAttributeAsync("data-swiped", string.Empty);
+
+            // Act — the actions' menu opened from their opener, then closed by Escape
+            await opener.ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = page.GetByRole(AriaRole.Menu) }));
+            await page.Keyboard.PressAsync("Escape");
+
+            // Assert
+            await Assertions.Expect(opener).ToHaveAttributeAsync("aria-expanded", "false");
+            await Assertions.Expect(row).Not.ToHaveAttributeAsync("data-swiped", string.Empty);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_a_narrow_row_s_and_a_list_item_s_own_actions_while_a_mouse_rests_on_them(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            var rows = await OpenSelectingAsync(page);
+            await WaitForDataViewAsync(page, "#narrow-list");
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
+            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: false);
+
+            // Act — the mouse rests on the grid's second row, then moves on to the list's first item
+            await rows.Nth(1).Locator(".forma-data-grid-narrow-name").HoverAsync();
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: true);
+            await page.Locator("#narrow-list .forma-data-list-item-name").First.HoverAsync();
+
+            // Assert — the item's actions shown, and the row's out of sight again
+            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: true);
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_take_Tab_from_a_row_on_to_the_row_s_own_actions_and_show_them(string runtime)
         {
             // Arrange

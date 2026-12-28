@@ -13,7 +13,7 @@ project that answers it.
 
 ## 91. A narrow row's actions are put away by Escape and reached by a mouse
 
-*Open · Unscheduled*
+*Answered · `1.0.0-rc.7`*
 
 - **Need** — for a host: two things a narrow `FormaDataGrid` row's actions do.
   - **Escape takes the swipe's mark away.** A row swiped open under touch, its actions' menu opened from its trigger and
@@ -31,6 +31,12 @@ project that answers it.
   `TabOrder="DataViewTabOrder.ActiveItem"` and `OnItemClick` at 390 px under touch emulation: after the swipe, the
   trigger's tap and Escape, two taps on the row's detail line each raised `pointerdown`, `touchstart`, `pointerup`,
   `touchend` and `click`, none prevented, and the page stayed on the list with the row's `data-swiped` standing.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): a swiped row or list item puts its swipe away as a menu
+  its actions opened closes, however it closed, so the next press opens the item; and under a pointer that hovers, its
+  actions stand while the pointer rests on it or the focus is inside it. A script test closes a swiped item's menu by
+  Escape and opens the item with the next press, and browser checks in every runtime close a swiped row's menu by
+  Escape and rest a mouse on a narrow row and on a narrow list's item. The swipe at 390 px under touch is the host's
+  pre-test.
 
 ## 90. A .NET MAUI application without a web view reads its strings
 

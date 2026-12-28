@@ -881,6 +881,39 @@ describe('SelectionInteraction', () => {
                 expect(itemOf(2).hasAttribute('data-swiped')).toBe(false);
             });
 
+            it('takes the mark away as Escape closes a menu the item\'s actions opened, so the next press opens the item', () => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                itemOf(2).insertAdjacentHTML('beforeend', '<button aria-expanded="false">Actions</button><div class="menu"></div>');
+                const name = itemOf(2).querySelector('.name');
+                const opener = itemOf(2).querySelector('button');
+
+                swipe(name, -40);
+                // The menu stands foremost while open, taking Escape for itself, as a drop-down menu does.
+                const menu = register(itemOf(2).querySelector('.menu'), {
+                    routes: [],
+                    escape: 'dismiss',
+                    onDismiss: () => {
+                        opener.setAttribute('aria-expanded', 'false');
+                        menu.dispose();
+                    },
+                });
+                handles.push(menu);
+                opener.setAttribute('aria-expanded', 'true');
+                menu.activate();
+                finishRender();
+                const markedWhileOpen = itemOf(2).hasAttribute('data-swiped');
+                press(opener, 'Escape');
+                finishRender();
+                const markedOnceClosed = itemOf(2).hasAttribute('data-swiped');
+                pointer(name, 'pointerdown', { pointerType: 'touch' });
+                pointer(name, 'pointerup', { pointerType: 'touch' });
+                name.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+                expect(markedWhileOpen).toBe(true);
+                expect(markedOnceClosed).toBe(false);
+                expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
+            });
+
             it('takes a press travelling up or down first for the page\'s scroll, and one in a right-to-left list toward its start the other way', () => {
                 attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
                 const name = itemOf(2).querySelector('.name');

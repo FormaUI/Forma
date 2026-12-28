@@ -59,6 +59,13 @@
   the block-start alone, so a header growing taller than its offset, as one wrapping onto more rows on a narrow screen
   does, had its lower rows covered by a toast, a control focused there among them. This answers
   [a host's request 89](docs/requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end).
+- **A narrow `FormaDataGrid` row and `FormaDataList` item** put a swipe away as the menu their actions opened closes,
+  by Escape or otherwise, so the next press opens the item, and show their actions while a mouse rests on them, as
+  [the data view design](docs/proposals/data-view-design.md#at-a-narrow-width) sets out. The open menu took Escape for
+  itself, so the swipe stayed, and every later press on the item went to the swipe, which neither opened the item nor
+  put the swipe away. A mouse had no way to show the actions, which stood out of sight until a swipe or the keyboard's
+  focus showed them. This answers
+  [a host's request 91](docs/requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse).
 
 ## `1.0.0-rc.6`
 
