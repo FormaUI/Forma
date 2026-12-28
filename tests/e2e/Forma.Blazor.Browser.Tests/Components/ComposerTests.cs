@@ -872,8 +872,9 @@ public sealed class ComposerTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_typing_its_undo_and_its_redo_on_the_canvas_while_the_host_s_handler_runs(string runtime)
         {
-            // Arrange — the host's answers held, which its handler awaits after a render that binds the document it holds
-            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-answer");
+            // Arrange — the host's answers held, which its handler awaits after a render that binds the document it holds, and the canvas's
+            // pause held, so its typing commits once, as one state
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-answer", page => TimerHold.InstallAsync(page, "RichTextEditor"));
             await using var _ = context;
             var result = page.Locator("#result");
             var received = page.Locator("#received");
@@ -886,6 +887,7 @@ public sealed class ComposerTests
             await PressWhenEnabledAsync(canvas, "End");
             await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
             await page.Keyboard.TypeAsync(" more");
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(received).ToHaveTextAsync("<p>Draft text more</p>");
             await SettleAsync(page);
             var typed = (await canvas.TextContentAsync(), await result.TextContentAsync());
@@ -2623,14 +2625,17 @@ public sealed class ComposerTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_the_labels_of_the_text_an_undo_and_a_redo_restore(string runtime)
         {
-            // Arrange — a handle typed and labeled, then a word typed at the start of the text
-            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            // Arrange — the canvas's pause held, so each typing commits once, as one state; a handle typed and labeled, then a word typed
+            // at the start of the text
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels", page => TimerHold.InstallAsync(page, "RichTextEditor"));
             await using var _ = context;
             await WaitForInputRouteAsync(page, "#check .forma-composer-rich-text-canvas", "composer.undo");
             await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
             await PressWhenEnabledAsync(canvas, "Home");
             await page.Keyboard.TypeAsync("Hi ");
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Hi Draft text @ana.levi</p>");
 
             // Act
