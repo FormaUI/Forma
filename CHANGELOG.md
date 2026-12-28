@@ -79,6 +79,25 @@
   `aria-allowed-role` on every file picker. This answers
   [a host's request 93](docs/requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role).
 
+### Work
+
+| # | Work | Proposal | Model time |
+| ---: | --- | --- | ---: |
+| 48 | [Forma's records in Dev-Workflows `1.0.0-rc.7`'s form](docs/decisions.md#dev-workflows-100-rc7s-record-form-lands-with-formas-take-of-that-release), with the decision record and the requests under `docs/` and every proposal in `docs/proposals/` | [Readable records](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/proposals/readable-records-design.md) | 2.6 h |
+| 63 | Four general practices Dev-Workflows `1.0.0-rc.7` carries, as [requests 72 to 75](docs/requests.md#75-a-follow-up-goes-to-the-agent-that-did-the-work) asked | | — |
+| 64 | A watchdog finding work that stopped, `Watch-Work`, as [request 80](docs/requests.md#80-a-watchdog-finds-work-that-stopped-progressing) asked | | — |
+| 66 | A required select, multi-select or date picker telling it's required through its trigger's description, as [a host's request 86](docs/requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it) asked | | 0.8 h |
+| 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](docs/requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | | 0.3 h |
+| 68 | The composer's plain text drag and drop checks skipping their early runs | [Verification](docs/proposals/verification-design.md#early-runs) | 0.3 h |
+| 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | [Data view](docs/proposals/data-view-design.md) | 0.9 h |
+| 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, as [a host's request 90](docs/requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | [Localization](docs/proposals/localization-design.md) | 0.3 h |
+| 73 | A toast container standing at the viewport's block-end where a host sets its block-start inset to `auto`, as [a host's request 89](docs/requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | | 0.6 h |
+| 74 | A narrow row's or list item's swipe put away by a tap on it and as the menu its actions opened closes, and its actions shown while a mouse rests on it, as [a host's request 91](docs/requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asked | [Data view](docs/proposals/data-view-design.md) | 1.5 h |
+| 75 | A toast breaking a word longer than its line, as [a host's request 92](docs/requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line) asked | | — |
+| 76 | A file picker announcing its refusals from an alert standing around their list, as [a host's request 93](docs/requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role) asked | | — |
+| 77 | A click from the keyboard or a script after a finger swiped or held a data view's item reaching what it activates | [Data view](docs/proposals/data-view-design.md) | 0.3 h |
+| | **Total** | | **7.6 h** |
+
 ## `1.0.0-rc.6`
 
 *December 26, 2026*

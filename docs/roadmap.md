@@ -2,9 +2,9 @@
 
 ## Progress
 
-**Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+**Latest release** [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** `1.0.0-rc.7`, carrying every fix on dev, as [the decision](decisions.md#100-rc7s-candidate-takes-the-fixes-its-pre-test-found) holds.
+**Current focus** The release after `1.0.0-rc.7`, carrying items 69 and 71, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
 
 ### In progress
 
@@ -12,7 +12,10 @@
 
 ### Next
 
-*None.*
+| # | Work | Target | Expected outcome |
+| ---: | --- | --- | --- |
+| 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | After `1.0.0-rc.7` | An Enter pressed before Forma's scripts load commits the field's text, the edits taking the `change` Blazor brings before they listen |
+| 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | After `1.0.0-rc.7` | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
 
 ### Blocked
 
@@ -29,21 +32,7 @@
 
 ## On dev
 
-| # | Change | Target | Model time |
-| ---: | --- | --- | ---: |
-| 48 | [Forma's records in Dev-Workflows `1.0.0-rc.7`'s form](#work-48), with the decision record and the requests under `docs/` and every proposal in `docs/proposals/` | — | 2.6 h |
-| 63 | Four general practices Dev-Workflows `1.0.0-rc.7` carries: a batch of fixes proven in two builds, a build outside CI stamping nothing, a filtered run building once, and a follow-up going to the agent that did the work, as [requests 72 to 75](requests.md#75-a-follow-up-goes-to-the-agent-that-did-the-work) asked | — | — |
-| 64 | A watchdog finding work that stopped, `Watch-Work`, which Dev-Workflows `1.0.0-rc.7` carries, as [request 80](requests.md#80-a-watchdog-finds-work-that-stopped-progressing) asked | — | — |
-| 66 | A required select, multi-select or date picker telling it's required through its trigger's description, as [a host's request 86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it) asked | — | — |
-| 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | — | — |
-| 68 | The composer's plain text drag and drop checks skipping their early runs, as [the verification design](proposals/verification-design.md#early-runs) sets out for a gesture, since an early run's drag lands before the edits listen and loses where it began | — | — |
-| 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
-| 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, its build marking it as the application, as [a host's request 90](requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | — | — |
-| 73 | A toast container standing at the viewport's block-end where a host sets its block-start inset to `auto`, the newest toast nearest that edge, as [the decision](decisions.md#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto) holds and [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | — | — |
-| 74 | A narrow row's or list item's swipe put away by a tap on it and as the menu its actions opened closes, by Escape or otherwise, and its actions shown while a mouse rests on it, as [the decision](decisions.md#a-narrow-items-actions-stand-for-a-mouse-while-it-rests-on-the-item-or-the-focus-is-inside-it) holds and [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asked | — | — |
-| 75 | A toast breaking a word longer than its line, and wrapping its action and dismiss control beneath its message where they don't fit beside it, as [a host's request 92](requests.md#92-a-toasts-message-breaks-a-word-longer-than-its-line) asked | — | — |
-| 76 | A file picker announcing its refusals from an alert standing around their list, as [a host's request 93](requests.md#93-a-file-pickers-refusals-are-announced-from-an-element-that-may-take-the-alert-role) asked | — | — |
-| 77 | A click from the keyboard or a script after a finger swiped or held a data view's item reaching what it activates, where the gesture's release raised no click of its own | — | — |
+*None.*
 
 ## Outstanding work
 
@@ -63,9 +52,6 @@
 | 61 | The components host builds in about 25 seconds after a change to a component | The build and its checks | The build takes less |
 | 62 | Each WebAssembly check starts its runtime anew, interactive about 2 seconds after its page opens | The build and its checks | A check starts in less |
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
-| 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | The composer | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
-| 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | Text and suggestions | An Enter pressed before Forma's scripts load commits the field's text, the edits taking the `change` Blazor brings before they listen |
-| 78 | A finger's tap on a swiped row's actions trigger raised no click once in 14, in a host's walk under Chrome's touch emulation through CDP, its listener on the document after Forma's, so a click Forma took for a gesture's would have been hidden from it; a script test keeps a primary tap's click on such a control, and 23 later taps opened the menu | Data views | The host's next walk records each tap on the window from before the page loads, which tells a click the browser never raised from one Forma took, and a cause in Forma is fixed |
 
 ## Work details
 
@@ -112,12 +98,6 @@ does, so a combo box chooses the option its text names and a form posts what was
 - bUnit tests show an early change committed, and the first edit after it applied to the text before it.
 
 **References** [The decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change)
-<a id="work-48"></a>
-
-### 48. Forma's records in Dev-Workflows `1.0.0-rc.7`'s form
-
-**References** [The decision](decisions.md#dev-workflows-100-rc7s-record-form-lands-with-formas-take-of-that-release) · [every proposal in `docs/proposals/`](decisions.md#every-proposal-stands-in-docsproposals-and-the-records-trace-it)
-
 <a id="work-42"></a>
 
 ### 42. The DOM watcher and engine's steps 5 to 11
