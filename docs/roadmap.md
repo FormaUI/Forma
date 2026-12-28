@@ -4,11 +4,13 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.7` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** `1.0.0-rc.7`, carrying every fix on `dev`, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
+**Current focus** Fixes alone, ahead of `1.0.0-rc.7`: a narrow row's actions put away by Escape and reached by a mouse, as [the decision](decisions.md#100-rc7-waits-for-a-hosts-request-91) holds.
 
 ### In progress
 
-*None.*
+| # | Work | Target | Stage | Next step |
+| ---: | --- | --- | --- | --- |
+| 74 | A narrow row's actions put away by Escape and reached by a mouse, as [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asks | `1.0.0-rc.7` | Implementing | Escape closing a swiped row's menu takes the row's mark away, and a pointer that hovers shows a narrow row's actions |
 
 ### Next
 

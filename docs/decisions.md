@@ -27,6 +27,31 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.7` waits for a host's request 91
+
+*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.7` starts once
+  [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) is on
+  `dev` too: Escape, closing the menu a swiped row's trigger opened, takes the row's mark away, and a mouse at a narrow
+  width shows a row's actions. Both are built as fixes.
+- **Why:** a swiped row that never opens again and actions a mouse can't reach are faults in what the data view
+  offers, and the host wants every known item fixed in the release it takes.
+- **Alternatives:** cutting the candidate once request 89 landed, as the decision it supersedes held, and request 91
+  in the release after it.
+- **Supersedes:** in part, [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release):
+  when `1.0.0-rc.7` starts.
+
+## A toast container's stack stays unbounded
+
+*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** `FormaToastContainer` grows with its toasts, at either edge, however many stand at once, so several
+  toasts at a narrow width with large text can reach past a host's header.
+- **Why:** several toasts at once at that size are rare, and a bound would put away a toast before the reader read it.
+- **Alternatives:** a block size bounded by the viewport less both insets, the oldest toasts giving way.
+- **Applies to:** [A toast container stands at the block-end where a host sets its block-start inset to `auto`](#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto)
+
 ## A toast container stands at the block-end where a host sets its block-start inset to `auto`
 
 *December 28, 2026 · Decided by a session, on the maintainer's standing word to act on its recommendations, fixing its reviewer's findings on a host's request 89 · Accepted · In force*
@@ -48,7 +73,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## `1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release
 
-*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded in part on December 28, 2026, by [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91): when `1.0.0-rc.7` starts*
 
 - **Decision:** `1.0.0-rc.7` starts once
   [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) is on `dev`, and
@@ -2729,6 +2754,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
 - [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release)
 - [`1.0.0-rc.7` starts once the composer's failures are fixed or recorded](#100-rc7-starts-once-the-composers-failures-are-fixed-or-recorded)
 - [Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses](#requests-86-and-87-are-built-now-and-100-rc7-waits-for-what-a-consumer-uses)
@@ -2900,6 +2926,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A toast container's stack stays unbounded](#a-toast-containers-stack-stays-unbounded)
 - [A toast container stands at the block-end where a host sets its block-start inset to `auto`](#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto)
 - [The theme switch endpoint takes a switch at one address](#the-theme-switch-endpoint-takes-a-switch-at-one-address)
 - [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)

@@ -11,6 +11,27 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 91. A narrow row's actions are put away by Escape and reached by a mouse
+
+*Open · Unscheduled*
+
+- **Need** — for a host: two things a narrow `FormaDataGrid` row's actions do.
+  - **Escape takes the swipe's mark away.** A row swiped open under touch, its actions' menu opened from its trigger and
+    closed by Escape, keeps `data-swiped`, and every later press on the row neither opens the item nor takes the mark
+    away. `SelectionInteraction.js` says a press elsewhere or Escape takes the mark away, and a swipe put away by
+    swiping back or by a press elsewhere leaves the row opening on its next press.
+  - **A mouse reaches a row's actions.** A narrow row's actions stand clipped until a swipe or the keyboard's focus
+    shows them, so a mouse at a narrow width, as in a narrow window, has no way to show them. `FormaDataList` clips a
+    narrow item's actions the same way.
+- **Current workaround** — none; the host adds no handling over the grid's script, since the script owns the mark.
+- **Acceptance** — Escape, closing the menu a swiped row's trigger opened, takes the row's mark away, so the next press
+  opens the item; and a mouse at a narrow width shows a row's actions; each proven by a test. The host then swipes a
+  row at 390 px, closes its menu by Escape and opens the item with the next press.
+- **Evidence** — in `1.0.0-rc.6`, a `FormaDataGrid` with `ActionsTemplate`, `EnableItemFocus="true"`,
+  `TabOrder="DataViewTabOrder.ActiveItem"` and `OnItemClick` at 390 px under touch emulation: after the swipe, the
+  trigger's tap and Escape, two taps on the row's detail line each raised `pointerdown`, `touchstart`, `pointerup`,
+  `touchend` and `click`, none prevented, and the page stayed on the list with the row's `data-swiped` standing.
+
 ## 90. A .NET MAUI application without a web view reads its strings
 
 *Answered · `1.0.0-rc.7`*
