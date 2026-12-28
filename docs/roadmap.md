@@ -41,6 +41,7 @@
 | 72 | A .NET MAUI application that references no web view reading its strings through `AddFormaLocalization()`, its build marking it as the application, as [a host's request 90](requests.md#90-a-net-maui-application-without-a-web-view-reads-its-strings) asked | — | — |
 | 73 | A toast container standing at the viewport's block-end where a host sets its block-start inset to `auto`, the newest toast nearest that edge, as [the decision](decisions.md#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto) holds and [a host's request 89](requests.md#89-a-toast-container-can-stand-at-the-viewports-block-end) asked | — | — |
 | 74 | A narrow row's or list item's swipe put away by a tap on it and as the menu its actions opened closes, by Escape or otherwise, and its actions shown while a mouse rests on it, as [the decision](decisions.md#a-narrow-items-actions-stand-for-a-mouse-while-it-rests-on-the-item-or-the-focus-is-inside-it) holds and [a host's request 91](requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse) asked | — | — |
+| 77 | A click from the keyboard or a script after a finger swiped or held a data view's item reaching what it activates, where the gesture's release raised no click of its own | — | — |
 
 ## Outstanding work
 
@@ -62,6 +63,7 @@
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 | 71 | The composer records its first history state with an empty selection that was never reported, so an undo reaching that state with no selection of its own gives the editor the focus at its start, as an edit made before the edits listened does | The composer | The first state records no selection, and an undo reaching it leaves the focus where it was, as [the suggestions design's history](proposals/suggestions-design.md#history) restores a state |
 | 69 | [A text field taking an Enter pressed before Forma's scripts load](#work-69), as [the decision](decisions.md#a-text-field-takes-an-enter-pressed-before-formas-scripts-load-through-blazors-change) sets out | Text and suggestions | An Enter pressed before Forma's scripts load commits the field's text, the edits taking the `change` Blazor brings before they listen |
+| 78 | A finger's tap on a swiped row's actions trigger raised no click once in 14, in a host's walk under Chrome's touch emulation through CDP, its listener on the document after Forma's, so a click Forma took for a gesture's would have been hidden from it; a script test keeps a primary tap's click on such a control, and 23 later taps opened the menu | Data views | The host's next walk records each tap on the window from before the page loads, which tells a click the browser never raised from one Forma took, and a cause in Forma is fixed |
 
 ## Work details
 

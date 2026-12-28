@@ -990,6 +990,41 @@ describe('SelectionInteraction', () => {
                 expect(itemOf(2).hasAttribute('data-swiped')).toBe(true);
             });
 
+            it.each([
+                ['a swipe', { swipedAttribute: 'data-swiped' }],
+                ['a swipe where a hold checks', { swipedAttribute: 'data-swiped', checksOnHold: true }],
+            ])('keeps the click a finger\'s tap on a control its actions hold raises, %s before it raising none', (_, swiping) => {
+                attachSelection(list, options(swiping));
+                itemOf(2).insertAdjacentHTML('beforeend', '<button aria-expanded="false"><svg><path d="M0 0h1"></path></svg></button>');
+                const icon = itemOf(2).querySelector('path');
+                const clicks = [];
+                itemOf(2).querySelector('button').addEventListener('click', event => clicks.push(event.defaultPrevented));
+
+                swipe(itemOf(2).querySelector('.name'), -40);
+                pointer(icon, 'pointerdown', { pointerType: 'touch', pointerId: 2 });
+                vi.advanceTimersByTime(1000);
+                pointer(icon, 'pointerup', { pointerType: 'touch', pointerId: 2 });
+                icon.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerId: 2, pointerType: 'touch' }));
+
+                expect(itemOf(2).hasAttribute('data-swiped')).toBe(true);
+                expect(clicks).toEqual([false]);
+                expect(owner.invokeMethodAsync).not.toHaveBeenCalled();
+            });
+
+            it('leaves a click from the keyboard to what it activates once a swipe\'s release raised none', () => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                document.body.insertAdjacentHTML('beforeend', '<button id="elsewhere">Save</button>');
+                const button = document.querySelector('#elsewhere');
+                const clicks = [];
+                button.addEventListener('click', event => clicks.push(event.defaultPrevented));
+
+                swipe(itemOf(2).querySelector('.name'), -40);
+                button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+                button.remove();
+
+                expect(clicks).toEqual([false]);
+            });
+
             it('takes the mark away on a tap on the item of a list a surface holds, opening it on the next tap', () => {
                 const surface = document.createElement('div');
                 surface.setAttribute('popover', 'manual');

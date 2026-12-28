@@ -66,6 +66,9 @@
   Escape for itself, so the swipe stayed once Escape closed it. A mouse had no way to show the actions, which stood out
   of sight until a swipe or the keyboard's focus showed them. This answers
   [a host's request 91](docs/requests.md#91-a-narrow-rows-actions-are-put-away-by-escape-and-reached-by-a-mouse).
+- **A click from the keyboard or a script after a finger swiped or held a `FormaDataGrid` row or a `FormaDataList`
+  item** reaches what it activates. The click a gesture's release raises is the gesture's, and where the release raised
+  none, as a swipe's doesn't, the next click went in its place until the next press, however it was raised.
 
 ## `1.0.0-rc.6`
 

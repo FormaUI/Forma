@@ -415,7 +415,7 @@ class SelectionInteraction {
         signal.addEventListener('abort', () => removal.disconnect());
 
         // A hold or a swipe ends as its finger travels, lifts or is taken by the browser, and the click its release raises and the
-        // platform's own menu are the gesture's.
+        // platform's own menu are the gesture's; a click from the keyboard or a script follows no release, so it stays its own.
         ownerDocument.addEventListener('pointermove', event => {
             this.#followHold(event);
             this.#followSwipe(event);
@@ -427,7 +427,7 @@ class SelectionInteraction {
         ownerDocument.addEventListener('pointercancel', () => this.#endGestures(), { capture: true, signal });
         ownerDocument.addEventListener('scroll', () => this.#cancelHold(), { capture: true, passive: true, signal });
         ownerDocument.addEventListener('click', event => {
-            if (this.#suppressesGestureClick) {
+            if (this.#suppressesGestureClick && event.detail > 0) {
                 this.#suppressesGestureClick = false;
                 event.preventDefault();
                 event.stopImmediatePropagation();
