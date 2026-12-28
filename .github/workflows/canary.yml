@@ -78,8 +78,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
 
       # Allowed to fail loudly. A scheduled run is not a required check, so failing here blocks nothing,
-      # and a run that reported itself green would hide the single thing it exists to say.
+      # and a run that reported itself green would hide the single thing it exists to say. The browser check's pack
+      # reads each package's baseline from Forma's GitHub releases, which the job's token reaches.
       - name: Run the gate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: pwsh ./build.ps1
 
       # Reported rather than built against: upgrading a package is the update service's business, one at
