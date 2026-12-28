@@ -11,6 +11,20 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
+
+*Open · Unscheduled*
+
+- **Need** — for a host: a component that tells the reader when the circuit under Forma's components drops, while it
+  retries, and when it can't reconnect, in place of .NET's own notice. It draws from Forma's tokens and reads in the
+  host's language through Forma's localization. A screen reader hears each change of state, the keyboard's focus is
+  held while the page can't be used, and the host sets how the retries run.
+  - The case: a host's workspace on a phone whose network drops shows .NET's notice, in its own look and in English
+    alone, beside the workspace's Spanish.
+- **Current workaround** — the host shows .NET's own notice.
+- **Acceptance** — a Forma release with the notice, proven by tests of each state. The host, having taken it, drops
+  its workspace's connection and sees the notice in Spanish through each state to the reconnection.
+
 ## 95. A consumer's pre-test runs what its take of the candidate reaches
 
 *Open · Unscheduled*
@@ -26,6 +40,7 @@ project that answers it.
     composer's first history state. Its candidate's gate passed in 18 minutes, and the release then waited about 75
     minutes on a host's pre-test, which ran the host's whole fast gate.
 - **Current workaround** — a consumer runs its whole fast gate.
+- **Related record** — Dev-Workflows' request 42
 - **Acceptance** — How a consumer tests a candidate asks for the consumer's affected set of its take, computed the
   way the consumer computes it, and the walk of the screens the change touches.
 
@@ -44,7 +59,9 @@ project that answers it.
   The case: the version advance in Forma's `1.0.0-rc.8` reached every browser check, so its fix landed through an
   integration branch, whose full gate ran 25 minutes in CI.
 - **Current workaround** — Forma computes its own affected set, which places a version-only change to its build
-  properties itself.
+  properties itself, as [the decision](decisions.md#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
+  sets out.
+- **Related record** — Dev-Workflows' request 41
 - **Acceptance** — `Get-AffectedSet` gives a version-only change to `Directory.Build.props` the checks that pack
   alone, and a change to one package's version in `Directory.Packages.props` the checks of the projects referencing
   it and what depends on them. Any other change to either file still reaches every check.

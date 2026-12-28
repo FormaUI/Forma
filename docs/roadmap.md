@@ -25,7 +25,9 @@
 
 ## Needs a decision
 
-*None.*
+| Question | Recommendation | Affects |
+| --- | --- | --- |
+| Does Forma build the reconnect notice a host asks for, a new component, while it takes fixes alone? | Build it once the maintainer resumes new components, since the maintainer's word holds Forma to fixes now; the host keeps .NET's notice meanwhile | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects) |
 
 ## On dev
 
