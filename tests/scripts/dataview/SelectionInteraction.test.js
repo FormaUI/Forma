@@ -914,6 +914,82 @@ describe('SelectionInteraction', () => {
                 expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
             });
 
+            // A finger's tap on the item's name, and the click its release raises.
+            const tap = element => {
+                pointer(element, 'pointerdown', { pointerType: 'touch' });
+                pointer(element, 'pointerup', { pointerType: 'touch' });
+                element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+            };
+
+            it('takes the mark away on a tap on the item, opening it on the next tap', () => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                const name = itemOf(2).querySelector('.name');
+
+                swipe(name, -40);
+                tap(name);
+                const markedAfterTap = itemOf(2).hasAttribute('data-swiped');
+                const callsAfterTap = [...owner.invokeMethodAsync.mock.calls];
+                tap(name);
+
+                expect(markedAfterTap).toBe(false);
+                expect(callsAfterTap).toEqual([]);
+                expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
+            });
+
+            it.each([
+                ['before the finger lifts', true],
+                ['after the tap\'s click', false],
+            ])('takes the mark away on a tap on the item while its menu is open, the menu\'s closing drawn %s, opening it on the next tap', (_, isDrawnFirst) => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                itemOf(2).insertAdjacentHTML('beforeend', '<button aria-expanded="false">Actions</button><div class="menu" popover="manual"></div>');
+                const name = itemOf(2).querySelector('.name');
+                const opener = itemOf(2).querySelector('button');
+                const drawClosing = () => {
+                    opener.setAttribute('aria-expanded', 'false');
+                    finishRender();
+                };
+
+                swipe(name, -40);
+                // The menu stands foremost while open, a press away passing through to what was pressed, as a drop-down menu's does;
+                // the owner draws it closed once the press has reached it.
+                const menu = register(itemOf(2).querySelector('.menu'), { routes: [], pressAway: 'pass-through', onDismiss: () => menu.dispose() });
+                handles.push(menu);
+                opener.setAttribute('aria-expanded', 'true');
+                menu.activate();
+                finishRender();
+                pointer(name, 'pointerdown', { pointerType: 'touch' });
+
+                if (isDrawnFirst) {
+                    drawClosing();
+                }
+
+                pointer(name, 'pointerup', { pointerType: 'touch' });
+                name.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+                if (!isDrawnFirst) {
+                    drawClosing();
+                }
+
+                const markedAfterTap = itemOf(2).hasAttribute('data-swiped');
+                const callsAfterTap = [...owner.invokeMethodAsync.mock.calls];
+                tap(name);
+
+                expect(markedAfterTap).toBe(false);
+                expect(callsAfterTap).toEqual([]);
+                expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2]]);
+            });
+
+            it('leaves the mark on a press inside a surface its actions opened', () => {
+                attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
+                itemOf(2).insertAdjacentHTML('beforeend', '<div class="menu" popover="manual"><span class="header">Actions</span></div>');
+                const name = itemOf(2).querySelector('.name');
+
+                swipe(name, -40);
+                tap(itemOf(2).querySelector('.header'));
+
+                expect(itemOf(2).hasAttribute('data-swiped')).toBe(true);
+            });
+
             it('takes a press travelling up or down first for the page\'s scroll, and one in a right-to-left list toward its start the other way', () => {
                 attachSelection(list, options({ swipedAttribute: 'data-swiped' }));
                 const name = itemOf(2).querySelector('.name');

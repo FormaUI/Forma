@@ -719,8 +719,9 @@ touch screen, the menu is how a reader selects and acts on items.
 **A row's own actions by a swipe.** A narrow row's own actions, the view's `ActionsTemplate`,
 stand at its end only while it shows them; a card keeps its actions bar. A swipe toward the
 row's inline start, leftward in a left-to-right page, slides the row aside to show them, and a
-swipe back, a press elsewhere or Escape slides it home, as one row at a time shows its actions.
-A menu the actions opened takes Escape and a press away for itself while it stands open, so its
+swipe back, a tap on the row, a press elsewhere or Escape slides it home, as one row at a time
+shows its actions. A tap on the row slides it home alone, so the next press opens the item. A
+menu the actions opened takes Escape and a press away for itself while it stands open, so its
 closing slides the row home too. A pointer that hovers, as a mouse does, shows a row's actions
 while it rests on the row or the focus is inside it, a menu they opened holding it.
 The keyboard reaches them as it does today, Shift+F10 and the Menu key opening the item's

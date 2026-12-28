@@ -47,8 +47,8 @@
  * farther than a tap may, checks the item, which starts a selection on a phone; the press it rests in still scrolls,
  * and the click its release raises is the hold's, never an activation. Where the list swipes to its items' actions, a
  * finger or a pen travelling across an item toward its inline start marks the item as showing its actions, and one
- * travelling back, a press elsewhere, Escape or a menu its actions opened closing takes the mark away; a press that travels
- * up or down first is the page's scroll.
+ * travelling back, a tap on it, a press elsewhere, Escape or a menu its actions opened closing takes the mark away; a press that
+ * travels up or down first is the page's scroll.
  *
  * An item that draws no marker of its own can be its own marker, so a list with no selection still
  * stands as one tab stop the keys move through. Where the marker holding the focus stops being one
@@ -237,7 +237,7 @@ class SelectionInteraction {
     #pendingHold = null;
     #suppressesGestureClick = false;
     #swipedAttribute;
-    /** The press travelling across an item until it is a swipe: its pointer, where it began and the item. */
+    /** The press travelling across an item until it is a swipe: its pointer, where it began, the item and whether the item showed its actions. */
     #pendingSwipe = null;
     #swipedItem = null;
     /** The registration an item showing its actions holds on the input router, which takes Escape and a press away for it. */
@@ -420,7 +420,10 @@ class SelectionInteraction {
             this.#followHold(event);
             this.#followSwipe(event);
         }, { capture: true, passive: true, signal });
-        ownerDocument.addEventListener('pointerup', () => this.#endGestures(), { capture: true, signal });
+        ownerDocument.addEventListener('pointerup', event => {
+            this.#endTap(event);
+            this.#endGestures();
+        }, { capture: true, signal });
         ownerDocument.addEventListener('pointercancel', () => this.#endGestures(), { capture: true, signal });
         ownerDocument.addEventListener('scroll', () => this.#cancelHold(), { capture: true, passive: true, signal });
         ownerDocument.addEventListener('click', event => {
@@ -687,8 +690,19 @@ class SelectionInteraction {
         this.#pendingSwipe = null;
     }
 
-    #beginSwipe(event) {
-        this.#pendingSwipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, item: this.#pressedItem(event) };
+    #beginSwipe(event, isOnSwipedItem = false) {
+        this.#pendingSwipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, item: this.#pressedItem(event), isOnSwipedItem };
+    }
+
+    // A finger or a pen lifted from an item showing its actions before it travelled far enough to swipe is a tap, which puts them
+    // away, and the click its release raises is the tap's, so the item opens on the next press.
+    #endTap(event) {
+        const swipe = this.#pendingSwipe;
+
+        if (swipe?.isOnSwipedItem && event.pointerId === swipe.pointerId) {
+            this.#hideActions();
+            this.#suppressesGestureClick = true;
+        }
     }
 
     // A press travelling across its item farther than a tap may is a swipe, toward the item's inline start showing its actions and
@@ -733,11 +747,12 @@ class SelectionInteraction {
         const root = this.#itemRootSelector ? item.closest(this.#itemRootSelector) ?? item : item;
         root.setAttribute(this.#swipedAttribute, '');
         this.#swipedItem = root;
-        // Standing foremost, it takes the presses on the item too, so a finger swiping it back begins its swipe here.
+        // Standing foremost, it takes the presses on the item too, so a finger swiping it back begins its swipe here, and one
+        // tapping it, away from a surface its actions opened, puts the actions away.
         const swipingBack = {
             action: 'selection.swipe-back',
             bindings: [{ type: 'pointerdown', button: 0, when: event => (event.pointerType === 'touch' || event.pointerType === 'pen') && this.#pressedItem(event) !== null }],
-            handle: event => this.#beginSwipe(event),
+            handle: event => this.#beginSwipe(event, event.target.closest('[popover]') === null),
         };
         this.#swipedRegistration = register(root, { routes: [swipingBack], escape: 'dismiss', pressAway: 'pass-through', onDismiss: () => this.#hideActions() });
         this.#swipedRegistration?.activate();

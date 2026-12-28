@@ -35,15 +35,24 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   stand at its end while the pointer rests on it, the focus is inside it or a swipe has shown them. Under a pointer
   that can't hover, they stand while a swipe has shown them or the keyboard's focus is on the item. A swiped item puts
   its swipe away as a control inside it that `aria-expanded` marks open closes, as a menu its actions opened does,
-  however it closed.
+  however it closed. A tap on a swiped item, away from a surface its actions opened, puts the swipe away and opens
+  nothing, decided as the finger lifts, so the next press opens the item.
 - **Why:** a mouse can't swipe, and a narrow item keeps the room its actions would take for its text until the reader
   reaches for them. The hover is one way among the swipe, the keyboard's focus and Shift+F10, never the only way to
   the actions. The focus inside the item keeps them standing while their menu is open and the mouse moves away, so the
   menu's anchor stays put. The input router hands Escape and a press away to the open menu alone, as the foremost
-  registration, so the item learns the menu closed from its opener's `aria-expanded`.
+  registration, so the item learns the menu closed from its opener's `aria-expanded`. A tap putting a swipe away alone
+  is how a swiped row answers a tap on a phone, and deciding it as the finger lifts gives one result whether the menu's
+  closing is drawn before the tap's click or after it. Its costs: the actions take their room from the item's text as
+  they stand, under the hover as under a swipe or the focus, so a detail that fit one line can wrap onto its second
+  while the mouse rests on its item. A touch-first device with a mouse attached, as a tablet with a trackpad, can't
+  hover by its first pointer, so its reader reaches the actions by a swipe, the keyboard's focus or Shift+F10. A
+  mouse-first device with a touch screen keeps a tapped item's actions standing until the pointer rests elsewhere.
 - **Alternatives:** the actions standing at all times under a pointer that hovers, which costs every narrow item's
   text that room, and which only Chromium's touch emulation could check against the swipe, since every desktop engine
-  hovers; a menu's `toggle`, which a tooltip's popover raises too; the input router dismissing every registration a
+  hovers; `(any-hover: hover)`, which turns the hover on for every touch-first tablet with a pointer attached; a tap
+  that puts the swipe away and opens the item at once, which a reader tapping the row to put the swipe away doesn't
+  expect; a menu's `toggle`, which a tooltip's popover raises too; the input router dismissing every registration a
   dismissed one stands inside, which would close a dialog with the menu opened in it.
 - **Applies to:** [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
 
