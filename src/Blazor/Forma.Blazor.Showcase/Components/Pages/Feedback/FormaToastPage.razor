@@ -51,13 +51,13 @@
 
 <div class="demo-section">
     <h2>@L["At the Bottom"]</h2>
-    <p class="description">@L["A page whose header grows taller on a narrow screen stands the toasts at the bottom, setting the container's block-start inset to auto and its block-end inset to their offset, the newest toast nearest that edge."]</p>
+    <p class="description">@L["A page whose header grows taller on a narrow screen stands the toasts at the bottom by setting the container's block-start inset to auto, the newest toast nearest that edge."]</p>
     <div class="demo-box">
         <FormaCheckBox @bind-Value="_isAtBottom">@L["Toasts at the Bottom"]</FormaCheckBox>
     </div>
 </div>
 
-<FormaToastContainer Style="@(_isAtBottom ? "--forma-toast-container-inset-block-start: auto; --forma-toast-container-inset-block-end: var(--space-5)" : null)" />
+<FormaToastContainer Style="@(_isAtBottom ? "--forma-toast-container-inset-block-start: auto" : null)" />
 
 @code {
     private bool _isRequestOpened;

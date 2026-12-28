@@ -531,8 +531,9 @@ sets one where it differs. A page with a sticky header moves the toasts below it
 }
 ```
 
-A page whose header grows taller on a narrow screen stands the toasts at the bottom there instead, each new toast
-entering nearest that edge:
+A page whose header grows taller on a narrow screen stands the toasts at the bottom there instead. A block-start inset of
+`auto` moves them to the block-end, as far from it as `--forma-toast-container-inset-block-end` sets, the newest toast
+nearest that edge:
 
 ```css
 @media (max-width: 40rem) {
@@ -542,6 +543,10 @@ entering nearest that edge:
     }
 }
 ```
+
+A phone's on-screen keyboard covers the bottom of the page in Chrome on Android and in Safari on iOS, so a toast raised
+there while a field holds the focus stands behind the keyboard. In Chrome, a viewport tag setting
+`interactive-widget=resizes-content` lays the page out above the keyboard.
 
 ## Localization
 

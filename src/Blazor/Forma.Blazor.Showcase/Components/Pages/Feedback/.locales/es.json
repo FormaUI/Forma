@@ -195,7 +195,7 @@
     "Draft archived.": "Borrador archivado.",
     "Open the Explorer": "Abrir el Explorador",
     "At the Bottom": "En la Parte Inferior",
-    "A page whose header grows taller on a narrow screen stands the toasts at the bottom, setting the container's block-start inset to auto and its block-end inset to their offset, the newest toast nearest that edge.": "Una página cuya cabecera crece en una pantalla estrecha coloca los toasts en la parte inferior: fija en auto el desplazamiento del contenedor desde el inicio del bloque y en la distancia que quiere su desplazamiento desde el final, y el toast más reciente queda más cerca de ese borde.",
+    "A page whose header grows taller on a narrow screen stands the toasts at the bottom by setting the container's block-start inset to auto, the newest toast nearest that edge.": "Una página cuya cabecera crece en una pantalla estrecha coloca los toasts en la parte inferior fijando en auto el desplazamiento del contenedor desde el inicio del bloque, y el toast más reciente queda más cerca de ese borde.",
     "Toasts at the Bottom": "Toasts en la Parte Inferior"
   },
   "FormaTooltipPage": {

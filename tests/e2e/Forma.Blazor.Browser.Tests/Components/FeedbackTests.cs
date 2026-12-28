@@ -357,16 +357,34 @@ public sealed class FeedbackTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_stand_at_the_block_end_with_the_newest_toast_nearest_it_where_the_host_sets_it_there(string runtime)
+        public async Task Should_stand_at_the_block_end_as_far_from_it_as_from_the_inline_end_where_the_host_sets_its_block_start_inset_to_auto(string runtime)
         {
-            // Arrange — on the page's clock, held so the second toast stays, the host's hooks setting the container 24 pixels from the block-end
+            // Arrange — on the page's clock, held so the second toast stays, the host's hook setting the block-start inset to auto alone
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await HoldClockAsync(page);
+            await page.EvaluateAsync("() => document.documentElement.style.setProperty('--forma-toast-container-inset-block-start', 'auto')");
+
+            // Act — two toasts raised, one after the other
+            await page.Locator("#save").ClickAsync();
+            await page.Locator("#publish").ClickAsync();
+
+            // Assert — the container as far above the viewport's block-end as from its inline-end, both insets the default, the newer toast at its foot
+            await WaitUntilAtTheBlockEndAsync(page, null);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_as_far_from_the_block_end_as_the_host_sets_with_the_newest_toast_nearest_it(string runtime)
+        {
+            // Arrange — on the page's clock, held so the second toast stays, the host's hooks setting the container 40 pixels from the block-end
             var (context, page) = await OpenAsync(host, runtime, "toast-container");
             await using var _ = context;
             await HoldClockAsync(page);
             await page.EvaluateAsync("""
                 () => {
                     document.documentElement.style.setProperty('--forma-toast-container-inset-block-start', 'auto');
-                    document.documentElement.style.setProperty('--forma-toast-container-inset-block-end', '24px');
+                    document.documentElement.style.setProperty('--forma-toast-container-inset-block-end', '40px');
                 }
                 """);
 
@@ -374,31 +392,8 @@ public sealed class FeedbackTests
             await page.Locator("#save").ClickAsync();
             await page.Locator("#publish").ClickAsync();
 
-            // Assert — the container 24 pixels above the viewport's block-end, the newer toast at its foot beneath the older
-            await PageStates.WaitUntilAsync(
-                page,
-                """
-                () => {
-                    const container = document.querySelector('.forma-toast-container').getBoundingClientRect();
-                    const toasts = [...document.querySelectorAll('.forma-toast')];
-                    if (toasts.length !== 2 || toasts[1].querySelector('.forma-toast-message').textContent !== 'Published.') {
-                        return false;
-                    }
-                    const [older, newer] = toasts.map(toast => toast.getBoundingClientRect());
-                    return Math.abs(document.documentElement.clientHeight - 24 - container.bottom) < 1
-                        && Math.abs(newer.bottom - container.bottom) < 1
-                        && older.bottom <= newer.top;
-                }
-                """,
-                """
-                () => {
-                    const container = document.querySelector('.forma-toast-container').getBoundingClientRect();
-                    const toasts = [...document.querySelectorAll('.forma-toast')].map(toast => `${toast.querySelector('.forma-toast-message').textContent} ${toast.getBoundingClientRect().top}–${toast.getBoundingClientRect().bottom}`);
-                    return `viewport ${document.documentElement.clientHeight}, container ${container.top}–${container.bottom}, toasts: ${toasts.join('; ') || 'none'}`;
-                }
-                """,
-                null,
-                "the container at the block-end with the newer toast nearest it");
+            // Assert — the container 40 pixels above the viewport's block-end, the newer toast at its foot beneath the older
+            await WaitUntilAtTheBlockEndAsync(page, 40);
         }
 
         [Theory]
@@ -484,6 +479,41 @@ public sealed class FeedbackTests
             await Assertions.Expect(page.Locator("#save-tip")).ToBeAttachedAsync();
             Assert.Equal(tooltips, new Uri(page.Url).AbsolutePath);
         }
+
+        /// <summary>Waits until the toast container stands at the viewport's block-end with two toasts, the newer at its foot beneath the older.</summary>
+        /// <param name="page">The page.</param>
+        /// <param name="blockEndInset">The container's distance from the block-end, in pixels, or null for its distance from the inline-end.</param>
+        /// <returns>A task that completes once the container stands there.</returns>
+        private static Task WaitUntilAtTheBlockEndAsync(IPage page, double? blockEndInset)
+            => PageStates.WaitUntilAsync(
+                page,
+                """
+                ({ blockEndInset }) => {
+                    const element = document.querySelector('.forma-toast-container');
+                    const container = element.getBoundingClientRect();
+                    const toasts = [...element.querySelectorAll('.forma-toast')];
+                    if (toasts.length !== 2 || toasts[1].querySelector('.forma-toast-message').textContent !== 'Published.') {
+                        return false;
+                    }
+                    const blockEndGap = document.documentElement.clientHeight - container.bottom;
+                    const inlineEndGap = getComputedStyle(element).direction === 'rtl' ? container.left : document.documentElement.clientWidth - container.right;
+                    const [older, newer] = toasts.map(toast => toast.getBoundingClientRect());
+                    return blockEndGap > 0
+                        && Math.abs(blockEndGap - (blockEndInset ?? inlineEndGap)) < 1
+                        && Math.abs(newer.bottom - container.bottom) < 1
+                        && older.bottom <= newer.top;
+                }
+                """,
+                """
+                () => {
+                    const element = document.querySelector('.forma-toast-container');
+                    const container = element.getBoundingClientRect();
+                    const toasts = [...element.querySelectorAll('.forma-toast')].map(toast => `${toast.querySelector('.forma-toast-message').textContent} ${toast.getBoundingClientRect().top}–${toast.getBoundingClientRect().bottom}`);
+                    return `viewport ${document.documentElement.clientWidth}×${document.documentElement.clientHeight}, container ${container.left}–${container.right} by ${container.top}–${container.bottom}, toasts: ${toasts.join('; ') || 'none'}`;
+                }
+                """,
+                new { blockEndInset },
+                "the container at the block-end with the newer toast nearest it");
     }
 
     public sealed class Tooltip(BrowserHost host)

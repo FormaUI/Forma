@@ -194,7 +194,7 @@
     "Draft archived.": "הטיוטה הועברה לארכיון.",
     "Open the Explorer": "פתיחת הסייר",
     "At the Bottom": "בתחתית",
-    "A page whose header grows taller on a narrow screen stands the toasts at the bottom, setting the container's block-start inset to auto and its block-end inset to their offset, the newest toast nearest that edge.": "עמוד שהכותרת שלו גדלה במסך צר מציב את ההתראות בתחתית: הוא קובע את ההיסט של המכל מתחילת הבלוק ל־auto ואת ההיסט מסוף הבלוק למרחק הרצוי, וההתראה החדשה ביותר עומדת הכי קרוב לקצה הזה.",
+    "A page whose header grows taller on a narrow screen stands the toasts at the bottom by setting the container's block-start inset to auto, the newest toast nearest that edge.": "עמוד שהכותרת שלו גדלה במסך צר מציב את ההתראות בתחתית כשהוא קובע את ההיסט של המיכל מתחילת הבלוק ל־auto, וההתראה החדשה ביותר עומדת הכי קרוב לקצה הזה.",
     "Toasts at the Bottom": "התראות בתחתית"
   },
   "FormaTooltipPage": {

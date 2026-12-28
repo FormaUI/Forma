@@ -27,6 +27,25 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A toast container stands at the block-end where a host sets its block-start inset to `auto`
+
+*December 28, 2026 · Decided by a session, on the maintainer's standing word to act on its recommendations, fixing its reviewer's findings on a host's request 89 · Accepted · In force*
+
+- **Decision:** `FormaToastContainer` is sized to its toasts, and its block-end inset falls back to `--space-5` as its
+  other insets do, so a block-start inset of `auto`, set through `--forma-toast-container-inset-block-start`, stands it
+  at the viewport's block-end, and `--forma-toast-container-inset-block-end` sets how far. Toasts stay in the order
+  they arrive, so at the block-end the newest stands nearest the edge, and reading and focus go from the oldest to the
+  newest as they show.
+- **Why:** one hook moves the container and the other only tunes its offset, as the block-start hook does at the
+  top, and a host's media query switches it with one line. A block-end inset falling back to `auto` left a container
+  given only one of the two hooks at the viewport's edge or at the top, and one relying on the browser's popover
+  sheet for its size. The newest toast nearest the edge is what the request asks for, at the cost of moving the older
+  toasts each time one arrives, where at the top they move only as one leaves.
+- **Alternatives:** a placement parameter on the container, which a host can't switch from a media query; a
+  placement hook of its own, beside the insets that already place it; the oldest toast nearest the block-end, which
+  keeps the older toasts still but shows them in the reverse of their reading order.
+- **Applies to:** [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release)
+
 ## `1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release
 
 *December 28, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -2881,6 +2900,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A toast container stands at the block-end where a host sets its block-start inset to `auto`](#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto)
 - [The theme switch endpoint takes a switch at one address](#the-theme-switch-endpoint-takes-a-switch-at-one-address)
 - [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)
 - [The authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states)
