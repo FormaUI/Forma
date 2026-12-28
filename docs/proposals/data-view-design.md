@@ -154,9 +154,10 @@ reference alone, since a comparison of two queries that missed a changed capture
 would show stale items; a page that builds its query from its own inputs builds it again
 when they change. It tells two providers apart as delegates compare, by their method and
 target, so a provider given as a method, a new delegate at each render, stays one source
-across the page's renders. A lambda stays one source only where the compiler makes the page
-its target, as it does for a lambda that reads only the page's members when nothing else in
-its scope captures a local; otherwise each render's lambda is a new source. A page whose
+across the page's renders. A lambda stays one source where each render's lambda has the same
+target, as one that reads only the page's members has when nothing else in its scope captures
+a local, or where the compiler caches it, as it does one that captures nothing; otherwise each
+render's lambda is a new source. A page whose
 provider reads its own inputs, a method or a lambda alike, asks it again through
 `RefreshDataAsync` when they change.
 
