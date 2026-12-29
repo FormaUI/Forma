@@ -25,9 +25,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| Does Forma build the reconnect notice a host asks for, a new component, while it takes fixes alone? | Build it once the maintainer resumes new components, since the maintainer's word holds Forma to fixes now; the host keeps .NET's notice meanwhile | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects) |
+*None.*
 
 ## On dev
 
@@ -147,6 +145,7 @@ Merging them breaks contracts that hosts' text fields reach, so it's a change of
 | Work | Why it waits | Revisit when |
 | --- | --- | --- |
 | [The components still to build](component-roadmap.md) · [the gallery](proposals/gallery-design.md), [the image editor](proposals/image-editor-design.md) and [the remaining icon buttons](proposals/icon-buttons-design.md) | The maintainer holds every new component, as [the decision](decisions.md#no-new-component-starts-for-now) states, so fixes come first | The maintainer ends the hold |
+| [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects | A new component, which waits with every other, as [the decision](decisions.md#a-hosts-request-96-waits-with-every-new-component) states; the host shows .NET's own notice meanwhile | The maintainer ends the hold |
 | Static rendering as a first-class mode: [the design](proposals/static-rendering-design.md) and [its plan](proposals/static-rendering-implementation-plan.md)'s phases 1 to 14 | The maintainer holds every new feature while Forma takes fixes alone, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) states; the design, its plan and phase 0's probes stand | The maintainer ends the hold |
 | [Observing the document's child list](proposals/dom-watcher-engine-design.md) | No consumer needs it, and its cost is unmeasured | A consumer with a measured cost |
 | [Growing the DOM watcher and engine's design beyond its plan](proposals/dom-watcher-engine-implementation-plan.md#growing-the-design) | Its plan's steps come first | Those steps landed |

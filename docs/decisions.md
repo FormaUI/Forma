@@ -27,6 +27,18 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A host's request 96 waits with every new component
+
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** the reconnect notice a host's
+  [request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects)
+  asks for is built once the maintainer ends the hold
+  [No new component starts for now](#no-new-component-starts-for-now) sets. The host shows .NET's own notice
+  meanwhile.
+- **Why:** the notice is a new component, and the maintainer holds Forma to fixes.
+- **Alternatives:** building it now, as an exception to the hold.
+
 ## A release's package versions are decided in a job of their own
 
 *December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -2915,6 +2927,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Records and the order of work
 
+- [A host's request 96 waits with every new component](#a-hosts-request-96-waits-with-every-new-component)
 - [Static rendering's phases wait, with every new feature, while Forma takes fixes alone](#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone)
 - [The popover is the browser rule's one named exception until it's Widely Available](#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available)
 - [A command form renders into a section of its own, which the form outlet draws](#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws)
