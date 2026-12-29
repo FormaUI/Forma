@@ -5,7 +5,7 @@ description: How to split a piece of work among agents and land it together, and
 
 # Orchestrating
 
-[Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/agents.md) sets out the rules: the
+[Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/agents.md) sets out the rules: the
 shared work done once, each agent's part, the machine's budget, worktree slots, and how several agents' work lands.
 This skill says how to carry them out with the tooling.
 
@@ -29,11 +29,12 @@ This skill says how to carry them out with the tooling.
    third where its benefit justifies its context and its model usage: a review that would otherwise hold the work, an
    unrelated failure to investigate, or another independent task that shortens the work materially. More waits for
    the maintainer's word, as
-   [Capacity](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/agents.md#capacity) sets out.
+   [Capacity](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/agents.md#capacity) sets out.
    Every session's agents share the machine, so start agents only as far as it carries them: more wait for room
-   rather than speeding anything up, and each reads its context afresh. The integration run goes alone.
+   rather than speeding anything up, and each reads its context afresh. The combined result's affected set runs once
+   the agents have finished.
 4. **Start each role through its agent definition,** never by naming a model, so the role decides the model and the
-   effort, as [The roles](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/agents.md#the-roles)
+   effort, as [The roles](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/agents.md#the-roles)
    sets out:
    - a delegated agent through `dev-workflows-delegated-agent`;
    - the independent reviewer through `dev-workflows-independent-reviewer`, started fresh, never as a fork, and only
@@ -74,7 +75,7 @@ Write the brief for a peer: the problem and the files to read, never the conclus
 
 Every heavy run goes through the tooling's `Invoke-HeavyRun`, which starts it once the machine has room, across every
 session of every project, as
-[The machine's budget](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/agents.md#the-machines-budget)
+[The machine's budget](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/agents.md#the-machines-budget)
 sets out. A heavy run nested in another starts at once.
 
 ```powershell
@@ -158,15 +159,23 @@ git -C .sandbox/worktrees/agent-1 switch -C feature/next integration/work      #
 
    A push to the repository itself moves the branch only by fast-forward, so an agent that finds it moved rebases
    again. The integration branch is never checked out, so every agent can move it.
-3. **Pass the combined result's affected set, then push the integration branch once** every agent's branch is on
-   it. Run the affected set on the machine, counted from the commit the batch started from, and fix its failures
-   there. The agents have finished, so the run holds nothing they need. Push once, since a newer push cancels the run
-   in progress. The integration run builds, tests and checks everything at once: the project's full workflow on the
-   branch, in CI, sharded.
+3. **Push the integration branch, and pass the combined result's affected set beside its run,** once every agent's
+   branch is on it. The integration run builds, tests and checks everything at once: the project's full workflow on the
+   branch, in CI, sharded. Meanwhile run the affected set on the machine, counted from the commit the batch started
+   from, in the gate slot at the pushed tip. The agents have finished, so the machine's run holds nothing they need.
+   Where the affected set fails, cancel the integration run at once, or hold the landing where that run already passed,
+   fix the failures, and start both again on the fixed tip. A landing doesn't wait for the affected set to end, and a
+   failure the affected set finds once `dev` moved is fixed on `dev`. Push each tip once, since a newer push cancels the
+   run in progress.
 
    ```powershell
-   Invoke-AffectedSet -Base <the commit the batch started from>
    git push origin integration/preview-28
+   git -C .sandbox/worktrees/gate checkout --detach integration/preview-28
+   Invoke-AffectedSet -Path .sandbox/worktrees/gate -Base <the commit the batch started from>
+   # Where the affected set fails, cancel the run of the pushed tip:
+   $tip = git rev-parse integration/preview-28
+   $run = gh run list --branch integration/preview-28 --commit $tip --event push --workflow full.yml --limit 1 --json databaseId --jq '.[0].databaseId'
+   if ($run) { gh run cancel $run }
    ```
 
 4. **Land it** once that run passes. The command reads from CI the passing run of the full workflow on the branch's

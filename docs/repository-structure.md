@@ -802,7 +802,7 @@ names `dev`'s commit, which the action records, so a night `dev` didn't move che
 
 **`dev-workflows.json` at the root names the Dev-Workflows jobs the repository takes,** which run in the
 maintainer's automation through Dev-Workflows' GitHub App, and how its packages are released and published, in
-[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md#a-projects-dev-workflowsjson):
+[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md#a-projects-dev-workflowsjson):
 
 - **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
   workflow overdue, in an issue labeled `ci-watch`. The file names the scheduled workflows with their periods,
@@ -1102,10 +1102,10 @@ else run from a single file on the machine.
 
 Work lands on `dev`, and a release moves `main` to a tested candidate's exact commit, as
 [the verification design](proposals/verification-design.md#branches-and-releases) sets out after
-[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md).
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md).
 
 **Each package ships at the version of the release that last changed it,** as
-[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md#individual-package-versions)
+[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md#individual-package-versions)
 sets out. The root properties file holds the product version, which a commit on `dev` sets before the candidate's
 final run. A release publishes each package that changed at that version, and carries every other one forward at the
 version of the release that published it. Its release manifest lists each package's version.
@@ -1180,7 +1180,7 @@ A release takes these steps:
    Dev-Workflows' `New-CandidateFeed`, which adds each package the release carries forward, taken from the GitHub
    release that published it and checked by its digests. A consumer upgrades to the feed in a snapshot worktree of its
    own, through `Update-ProductRelease -Feed`, as
-   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md#individual-package-versions)
+   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md#individual-package-versions)
    sets out:
 
    ```powershell
@@ -1189,7 +1189,7 @@ A release takes these steps:
    ```
 
 3. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md#the-release-command),
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md#the-release-command),
    run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.

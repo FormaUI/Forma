@@ -6510,11 +6510,10 @@ function Import-DevWorkflowsModule {
         throw "Dev-Workflows $($release.Tag), the release the repository follows, has no checkout at $($release.Path), which holds its tooling. This makes it: git clone --quiet --depth 1 --branch $($release.Tag) https://github.com/AlonSoft-net/Dev-Workflows $($release.Path)"
     }
 
-    # The manifest can load a script of its own beside the module, which the import answers as a module too.
-    $module = @(Import-Module (Join-Path $release.Path 'modules' 'Dev-Workflows.psd1') -PassThru) | Where-Object Name -EQ 'Dev-Workflows'
+    $module = Import-Module (Join-Path $release.Path 'modules' 'Dev-Workflows.psd1') -PassThru
 
     if (-not $module) {
-        throw "Dev-Workflows $($release.Tag)'s manifest, in $($release.Path), loaded no module named Dev-Workflows."
+        throw "Dev-Workflows $($release.Tag)'s manifest, in $($release.Path), loaded no module."
     }
 
     $module
