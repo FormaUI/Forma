@@ -27,7 +27,7 @@ project that answers it.
 
 ## 95. A consumer's pre-test runs what its take of the candidate reaches
 
-*Open · Unscheduled*
+*Open · Dev-Workflows `1.0.0-rc.10`*
 
 - **Need** — a consumer pre-testing a candidate runs the checks its take of the candidate reaches, and walks the
   screens the change touches. Today
@@ -40,13 +40,13 @@ project that answers it.
     composer's first history state. Its candidate's gate passed in 18 minutes, and the release then waited about 75
     minutes on a host's pre-test, which ran the host's whole fast gate.
 - **Current workaround** — a consumer runs its whole fast gate.
-- **Related record** — Dev-Workflows' request 42
+- **Related record** — Dev-Workflows' request 42, which its `1.0.0-rc.10` answers
 - **Acceptance** — How a consumer tests a candidate asks for the consumer's affected set of its take, computed the
   way the consumer computes it, and the walk of the screens the change touches.
 
 ## 94. A change to a shared build file reaches what its changed lines reach
 
-*Open · Unscheduled*
+*Open · Dev-Workflows `1.0.0-rc.10`*
 
 - **Need** — the check map places a change to a file `everyCheck` names by the lines it changes, wherever their reach
   is certain, so the change stops reaching every check. Two cases:
@@ -61,7 +61,14 @@ project that answers it.
 - **Current workaround** — Forma computes its own affected set, which places a version-only change to its build
   properties itself, as [the decision](decisions.md#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
   sets out.
-- **Related record** — Dev-Workflows' request 41
+- **Related record** — Dev-Workflows' request 41, which its `1.0.0-rc.10` answers in its own terms:
+  - a version-only change to `Directory.Build.props` reaches the checks that always run and those whose paths name
+    the file;
+  - a change to package versions alone in `Directory.Packages.props` reaches the projects whose lock file names a
+    changed package, and what depends on them.
+
+  Forma computes its own affected set, which reads no `.config/checks.json`, so taking the release configures nothing
+  in Forma.
 - **Acceptance** — `Get-AffectedSet` gives a version-only change to `Directory.Build.props` the checks that pack
   alone, and a change to one package's version in `Directory.Packages.props` the checks of the projects referencing
   it and what depends on them. Any other change to either file still reaches every check.
