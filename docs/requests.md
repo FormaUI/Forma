@@ -11,6 +11,21 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 98. `Remove-Leftover`'s help states the window its items are judged by
+
+*Open · Unscheduled*
+
+- **Need** — of Dev-Workflows: `Remove-Leftover`'s help says what its
+  [Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/agents.md#work-items) says, that an
+  item's window counts from the latest of its registration, its last hold's end, its work's completion and anything
+  written in it.
+  - The case: in `1.0.0-rc.10`, the help's description says an item is a leftover once the window has passed since
+    anything in it was written. Forma's first run with the registry kept folders last written twelve days before, each
+    "released, and its window counts from when it was registered", which reads as a fault against the help.
+- **Current workaround** — Forma reads the rule from Agents.
+- **Related record** — Dev-Workflows' request 44
+- **Acceptance** — a Dev-Workflows release whose `Remove-Leftover` help states the window as Agents does.
+
 ## 97. An authorize route view keeps its page when the authentication state carries the same person again
 
 *Open · On `dev`*
