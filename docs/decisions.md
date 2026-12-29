@@ -3,7 +3,7 @@
 [Roadmap](roadmap.md)
 
 The decisions a later session must keep for Forma, newest first, as
-[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/records.md#what-outlives-a-session)
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/records.md#what-outlives-a-session)
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
@@ -349,7 +349,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 - **Decision:** each design and implementation plan that stood in `docs/accepted/` stands in `docs/proposals/`,
   beside the proposals awaiting approval, as
-  [Where each document lives](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/records.md#where-each-document-lives)
+  [Where each document lives](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/records.md#where-each-document-lives)
   sets out. Its approval stays in the decision that approved it, the roadmap links the proposals of its open work, and
   each release's Work table in [the changelog](../CHANGELOG.md) links the designs its entry cites, or for
   `1.0.0-preview.1` those [the feature history](../FEATURE-HISTORY.md) cites, *Unknown* where neither cites one.

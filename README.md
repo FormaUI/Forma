@@ -146,7 +146,7 @@ Update-ProductRelease -Repository FormaUI/Forma -Version <version>
 ```
 
 The command, and `Test-PackageResolution`, which checks what a restore resolved against a release, are in
-[Dev-Workflows' tooling](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/README.md#individual-package-versions).
+[Dev-Workflows' tooling](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md#individual-package-versions).
 
 ## Use the components
 

@@ -3,7 +3,7 @@
 [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Decisions](decisions.md)
 
 The requests between Forma and other projects, as Dev-Workflows'
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.9/docs/requesting.md) sets out. They make one
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/requesting.md) sets out. They make one
 list, newest first, each under Forma's number, one sequence for the requests other projects filed with Forma and those
 Forma filed with other projects.
 
@@ -27,7 +27,7 @@ project that answers it.
 
 ## 95. A consumer's pre-test runs what its take of the candidate reaches
 
-*Open · Dev-Workflows `1.0.0-rc.10`*
+*Answered · Dev-Workflows `1.0.0-rc.10`*
 
 - **Need** — a consumer pre-testing a candidate runs the checks its take of the candidate reaches, and walks the
   screens the change touches. Today
@@ -40,13 +40,16 @@ project that answers it.
     composer's first history state. Its candidate's gate passed in 18 minutes, and the release then waited about 75
     minutes on a host's pre-test, which ran the host's whole fast gate.
 - **Current workaround** — a consumer runs its whole fast gate.
-- **Related record** — Dev-Workflows' request 42, which its `1.0.0-rc.10` answers
+- **Related record** — [Dev-Workflows' request 42](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/requests.md#42-a-consumers-pre-test-runs-what-its-take-of-the-candidate-reaches)
 - **Acceptance** — How a consumer tests a candidate asks for the consumer's affected set of its take, computed the
   way the consumer computes it, and the walk of the screens the change touches.
+- **Answered in** — [Dev-Workflows `1.0.0-rc.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/CHANGELOG.md),
+  whose [How a consumer tests a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/requesting.md#how-a-consumer-tests-a-candidate)
+  asks for the consumer's affected set of its take
 
 ## 94. A change to a shared build file reaches what its changed lines reach
 
-*Open · Dev-Workflows `1.0.0-rc.10`*
+*Answered · Dev-Workflows `1.0.0-rc.10`*
 
 - **Need** — the check map places a change to a file `everyCheck` names by the lines it changes, wherever their reach
   is certain, so the change stops reaching every check. Two cases:
@@ -61,7 +64,13 @@ project that answers it.
 - **Current workaround** — Forma computes its own affected set, which places a version-only change to its build
   properties itself, as [the decision](decisions.md#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
   sets out.
-- **Related record** — Dev-Workflows' request 41, which its `1.0.0-rc.10` answers in its own terms:
+- **Related record** — [Dev-Workflows' request 41](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/requests.md#41-a-change-to-a-shared-build-file-reaches-what-its-changed-lines-reach)
+- **Acceptance** — `Get-AffectedSet` gives a version-only change to `Directory.Build.props` the checks that pack
+  alone, and a change to one package's version in `Directory.Packages.props` the checks of the projects referencing
+  it and what depends on them. Any other change to either file still reaches every check.
+- **Answered in** — [Dev-Workflows `1.0.0-rc.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/CHANGELOG.md),
+  through [a version-only change](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/proposals/affected-set-design.md#a-version-only-change),
+  in its own terms:
   - a version-only change to `Directory.Build.props` reaches the checks that always run and those whose paths name
     the file;
   - a change to package versions alone in `Directory.Packages.props` reaches the projects whose lock file names a
@@ -69,9 +78,6 @@ project that answers it.
 
   Forma computes its own affected set, which reads no `.config/checks.json`, so taking the release configures nothing
   in Forma.
-- **Acceptance** — `Get-AffectedSet` gives a version-only change to `Directory.Build.props` the checks that pack
-  alone, and a change to one package's version in `Directory.Packages.props` the checks of the projects referencing
-  it and what depends on them. Any other change to either file still reaches every check.
 
 ## 93. A file picker's refusals are announced from an element that may take the alert role
 

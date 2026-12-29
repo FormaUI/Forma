@@ -121,7 +121,7 @@ jobs:
       # every check. A change to the checks' own workflow reaches every part, as a change to this file does.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@0c52f3522c308099d5c1507fae18b9002374bf8b # v1.0.0-rc.9
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
         with:
           parts: |
             documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1 .github/workflows/checks.yml
@@ -272,7 +272,7 @@ jobs:
       # The action names the version, and keeps the packages with the run for the publish job.
       - name: Pack the tip build
         id: tip
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@0c52f3522c308099d5c1507fae18b9002374bf8b # v1.0.0-rc.9
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
@@ -296,6 +296,6 @@ jobs:
 
     steps:
       - name: Publish the tip build
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@0c52f3522c308099d5c1507fae18b9002374bf8b # v1.0.0-rc.9
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
         with:
           version: ${{ needs.tip-pack.outputs.version }}
