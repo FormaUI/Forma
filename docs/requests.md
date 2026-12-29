@@ -11,6 +11,22 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 99. A text box and a text area take content inside the box, at its inline end
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
+  the box at its inline end, as `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand inside theirs: at the
+  end of a text box's line, and in a text area's top end corner. The typed text never runs beneath it, the box keeps
+  its full width, the content follows the field in the tab order, and it keeps its touch target under a coarse pointer
+  and its place in a right-to-left page.
+  - The case: a host's workspace offers a field's tags through an @ button beside the box, which narrows the field, so
+    a form's tagged and plain fields don't line up, and the button reads as apart from the field it writes into.
+- **Current workaround** — the host keeps the button beside the field, and lays nothing over Forma's box.
+- **Acceptance** — a Forma release whose tests show the content inside each box, the text kept clear of it, and the
+  tab order going from the field to the content, left to right and right to left. The host, having taken it, draws a
+  tagged field's @ inside its box, and a form's tagged and plain fields line up.
+
 ## 98. `Remove-Leftover`'s help states the window its items are judged by
 
 *Open · Unscheduled*
