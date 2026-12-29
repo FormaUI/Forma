@@ -27,6 +27,28 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## An authorize route view keeps its page for the same person signed in again
+
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation, for a host's request 97 · Accepted · In force*
+
+- **Decision:** `FormaAuthorizeRouteView` takes a new authentication state that has already completed, carrying a
+  principal equal to the current one, as the same authentication context, as
+  [the authorize route view design](proposals/authorize-route-view-design.md#authentication-changes) sets out. It
+  checks the displayed destination again, and the page and its layout keep their instances and their state. A state
+  still pending, another person, a sign-out and a change of claims withdraw what was admitted at once, as before.
+- **Why:** on the Server, a circuit that reconnects after a short drop sets its user again, as a new completed task
+  carrying a new principal of the same claims. The route view took each new task as another person, so a reconnect
+  rebuilt the page and the reader lost what they had typed, as
+  [request 97](requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again)
+  shows. Comparing a completed state alone keeps the design's guarantee that what was admitted leaves at once when
+  the person changes: a pending sign-out still withdraws the page before it resolves.
+- **Alternatives:** awaiting every new state with the page kept and comparing once it resolves, which would also cover
+  a slow provider but leave the previous person's page on screen while a sign-out is pending; comparing claims in any
+  order, which would cover a provider that builds them from an unordered source at the cost of a comparison no host
+  has shown a need for; and keeping every new state a new person.
+- **Supersedes:** in part, [The authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states):
+  what changes the authentication context.
+
 ## A host's request 96 waits with every new component
 
 *December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -1505,7 +1527,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## The authorize route view is built as its design states
 
-*December 22, 2026 · Decided by the maintainer, approving a session's proposal with the amendments of a review and three clarifications of his own, for `1.1.0` · Accepted · Superseded in part on December 22, 2026, by [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): its release*
+*December 22, 2026 · Decided by the maintainer, approving a session's proposal with the amendments of a review and three clarifications of his own, for `1.1.0` · Accepted · Superseded in part on December 22, 2026, by [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): its release · Superseded in part on December 29, 2026, by [An authorize route view keeps its page for the same person signed in again](#an-authorize-route-view-keeps-its-page-for-the-same-person-signed-in-again): what changes the authentication context*
 
 - **Decision:** `FormaAuthorizeRouteView`, in `Forma.Blazor.Authorization`, is built as
   [the authorize route view design](proposals/authorize-route-view-design.md) states, as the first component of `1.1.0`, once
@@ -3065,6 +3087,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [An authorize route view keeps its page for the same person signed in again](#an-authorize-route-view-keeps-its-page-for-the-same-person-signed-in-again)
 - [A toast container's stack stays unbounded](#a-toast-containers-stack-stays-unbounded)
 - [A toast container stands at the block-end where a host sets its block-start inset to `auto`](#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto)
 - [The theme switch endpoint takes a switch at one address](#the-theme-switch-endpoint-takes-a-switch-at-one-address)

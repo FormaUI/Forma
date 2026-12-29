@@ -43,7 +43,7 @@ becomes its `FocusSelector`:
 | `RouteData` | The page the router found, required |
 | `DefaultLayout` | The layout of a page that names none |
 | `NotAuthorized` | What a refused page draws, given the authentication state, in the layout the refused page names; "Not authorized" where it is null |
-| `Authorizing` | What the destination's layout draws while nothing admitted can be shown, before the first page is admitted and after a change of the authentication state; "Authorizing…" where it is null |
+| `Authorizing` | What the destination's layout draws while nothing admitted can be shown, before the first page is admitted and after the person changes; "Authorizing…" where it is null |
 | `Resource` | The resource the page's policy is checked against |
 | `FocusSelector` | The selector of the element the focus moves to once a destination is shown, a refusal included |
 
@@ -75,11 +75,17 @@ operations they protect themselves.
 
 ## When the person changes
 
-A new authentication state, such as a sign-out, an expiry or another person signing in, withdraws the page at once.
-The destination's layout stands with `Authorizing` until the new state is authorized, and the layout and the page are
-built anew, so no component instance built for one person is handed to the next, even where the next is admitted to
-the same page at once. A permission revoked without the authentication state provider reporting a new state stands
-until the next check, as it does under Blazor.
+A new authentication state carrying another person, such as a sign-out, an expiry, another person signing in or a
+change of claims, withdraws the page at once. The destination's layout stands with `Authorizing` until the new state
+is authorized, and the layout and the page are built anew, so no component instance built for one person is handed to
+the next, even where the next is admitted to the same page at once. A state still pending withdraws the page the same
+way, since its person can't be told until it completes. A permission revoked without the authentication state
+provider reporting a new state stands until the next check, as it does under Blazor.
+
+A new state that has already completed with the same person keeps the page and its layout, their instances and their
+state, while the page is checked again. On the Server, a circuit that reconnects after a short drop sets its user
+again this way, so what the reader typed stays. The same person is a principal whose identities, in order, have the
+same authentication type, name and role claim types, and the same claims in the same order.
 
 A scoped service, an application cache or anything else held outside the route view keeps its own user-specific
 state, which the host clears.
@@ -93,9 +99,9 @@ A move keeps the layout's instance under Interactive Server, WebAssembly and Aut
 check, so it writes the page committed. Under streaming rendering, `Authorizing` can stream before the page does.
 The route view refuses to be drawn inside a cached view, which would show one person's admission to every other.
 
-The [authorize route view design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.8/docs/proposals/authorize-route-view-design.md)
+The [authorize route view design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/docs/proposals/authorize-route-view-design.md)
 describes the route view in full.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.8/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/LICENSE).

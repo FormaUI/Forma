@@ -2,6 +2,20 @@
 
 [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions.md) · [Feature history](FEATURE-HISTORY.md)
 
+## `1.0.0-rc.9`
+
+*Unreleased*
+
+### Fixed issues
+
+- **A circuit reconnecting after a short drop** keeps the page `FormaAuthorizeRouteView` shows, and its layout, with
+  their state, so what the reader typed stays. The Server sets the circuit's user again as it reconnects, as a new
+  authentication state of the same claims, and the route view took every new state as another person, building the
+  layout and the page anew. A new state that has already completed with the same person now keeps them while the
+  page is checked again, and another person, a sign-out, a change of claims and a state still pending withdraw the
+  page at once, as [the authorize route view design](docs/proposals/authorize-route-view-design.md#authentication-changes)
+  sets out.
+
 ## `1.0.0-rc.8`
 
 *December 28, 2026*

@@ -11,6 +11,24 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 97. An authorize route view keeps its page when the authentication state carries the same person again
+
+*Open · On `dev`*
+
+- **Need** — for a host: `FormaAuthorizeRouteView` keeps the displayed page and its layout, their component instances
+  and their state, when a new authentication state carries a principal equal to the one before it. It still withdraws
+  them on a sign-in, a sign-out or a change of claims.
+  - The cause: the route view takes every new authentication state task as a new authentication context, as
+    [its design](proposals/authorize-route-view-design.md#authentication-changes) states, and keys the layout's subtree
+    by the generation that advances with it. On the Server, a circuit that reconnects after a short drop sets its user
+    again, as a new completed task carrying a new principal of the same claims.
+  - The case: a reader types into a host's editor, and the network drops for about ten seconds. The circuit
+    reconnects, and the page comes back rebuilt, its typed text gone.
+- **Current workaround** — none: the host's reconnect notice doesn't promise that changes stay.
+- **Acceptance** — a Forma release with tests in which a second authentication state carrying an equal principal keeps
+  the page's instance and its state, and one carrying another principal rebuilds it. The host, having taken it, drops
+  a workspace's connection mid-edit and keeps the typed text after the reconnect.
+
 ## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
 
 *Open · Unscheduled*

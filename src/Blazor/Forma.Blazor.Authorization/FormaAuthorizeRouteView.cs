@@ -20,9 +20,12 @@ using Microsoft.AspNetCore.Components.Routing;
 /// doesn't render while a destination is checked.
 /// </para>
 /// <para>
-/// A new authentication state task advances the authentication generation and withdraws what was committed, so the destination's
-/// layout stands with <see cref="Authorizing"/> until the new state is authorized. The generation keys the layout's subtree, so a
-/// layout and a page built for one authentication context are never handed to the next.
+/// A new authentication state task carrying another person advances the authentication generation and withdraws what was
+/// committed, so the destination's layout stands with <see cref="Authorizing"/> until the new state is authorized. The generation
+/// keys the layout's subtree, so a layout and a page built for one authentication context are never handed to the next. A task
+/// that has already completed with a principal equal to the current one, as a reconnecting circuit sets, keeps the generation and
+/// what was committed while the destination is checked again. A task still pending carries a person that can't be told yet, and
+/// advances the generation as another person does.
 /// </para>
 /// <para>
 /// Where no authentication state cascades, the route view draws a <see cref="CascadingAuthenticationState"/> holding a route view of
@@ -93,10 +96,15 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
 
         if (authenticationStateTask != _authenticationStateTask)
         {
+            var isSamePerson = IsSamePerson(_authenticationStateTask, authenticationStateTask);
             _authenticationStateTask = authenticationStateTask;
-            _authenticationGeneration++;
-            _displayedRoute = null;
-            _refusingAuthenticationState = null;
+
+            if (!isSamePerson)
+            {
+                _authenticationGeneration++;
+                _displayedRoute = null;
+                _refusingAuthenticationState = null;
+            }
         }
 
         // A displayed page and its layout keep what they were given until the destination is committed, while the authorizing
@@ -223,6 +231,30 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
             _isRenderDue = true;
         }
     }
+
+    // Whether both states have completed with equal principals, their identities alike in order.
+    private static bool IsSamePerson(Task<AuthenticationState>? current, Task<AuthenticationState> next)
+    {
+        if (current is not { IsCompletedSuccessfully: true } || !next.IsCompletedSuccessfully)
+        {
+            return false;
+        }
+
+        var currentIdentities = current.Result.User.Identities.ToArray();
+        var nextIdentities = next.Result.User.Identities.ToArray();
+
+        return currentIdentities.Length == nextIdentities.Length
+            && currentIdentities.Zip(nextIdentities).All(pair => IsSameIdentity(pair.First, pair.Second));
+    }
+
+    private static bool IsSameIdentity(ClaimsIdentity current, ClaimsIdentity next)
+        => current.AuthenticationType == next.AuthenticationType
+            && current.NameClaimType == next.NameClaimType
+            && current.RoleClaimType == next.RoleClaimType
+            && current.Claims.Select(ReadClaim).SequenceEqual(next.Claims.Select(ReadClaim));
+
+    private static (string Type, string Value, string ValueType, string Issuer, string OriginalIssuer) ReadClaim(Claim claim)
+        => (claim.Type, claim.Value, claim.ValueType, claim.Issuer, claim.OriginalIssuer);
 
     private bool IsCurrent(AuthorizationAttempt attempt)
         => attempt.RequestGeneration == _requestGeneration

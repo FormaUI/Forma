@@ -597,6 +597,103 @@
                 () => Assert.Same(page, cut.FindComponent<SecondPage>().Instance),
                 () => Assert.Equal("Standings", cut.Find(".section").TextContent));
         }
+
+        [Fact]
+        public void Should_keep_the_layout_and_page_for_the_same_person_in_a_new_completed_state_and_check_the_page_again()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+            var samePerson = People.SeniorStaff.Clone();
+
+            // Act — a new principal of the same claims, as a circuit that reconnects sets its user again
+            SignIn(cut, samePerson);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Same(page, cut.FindComponent<FirstPage>().Instance),
+                () => Assert.Equal("Cleo", cut.Find(".viewer").TextContent),
+                () => Assert.Same(samePerson, checks.Authorizations[^1].User));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_page_on_screen_while_the_same_persons_new_state_is_checked_again()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var page = cut.FindComponent<FirstPage>().Instance;
+            checks.IsHolding = true;
+
+            // Act
+            SignIn(cut, People.SeniorStaff.Clone());
+
+            // Assert
+            Assert.Equal("First Page", ReadShown(cut));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Same(page, cut.FindComponent<FirstPage>().Instance);
+        }
+
+        [Fact]
+        public async Task Should_withdraw_the_page_at_once_for_a_state_still_pending_and_make_it_anew_once_it_completes()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var page = cut.FindComponent<FirstPage>().Instance;
+            var pending = new TaskCompletionSource<AuthenticationState>();
+
+            // Act — the state carries the same person, which can't be told until it completes
+            cut.Render(parameters => parameters.Add(host => host.AuthenticationState, pending.Task));
+
+            // Assert
+            Assert.Equal("Authorizing", ReadShown(cut));
+            await cut.ReleaseAsync(() => pending.SetResult(new AuthenticationState(People.SeniorStaff.Clone())));
+            Assert.Multiple(
+                () => Assert.Equal("First Page", ReadShown(cut)),
+                () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance));
+        }
+
+        [Fact]
+        public void Should_make_the_layout_and_page_anew_for_the_same_name_carrying_other_claims()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+            var promoted = new ClaimsPrincipal(new ClaimsIdentity([.. People.SeniorStaff.Claims, new Claim(ClaimTypes.Role, "auditor")], "Test"));
+
+            // Act
+            SignIn(cut, promoted);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.NotSame(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance),
+                () => Assert.Equal("Cleo", cut.Find(".viewer").TextContent));
+        }
+
+        [Fact]
+        public void Should_make_the_layout_and_page_anew_for_the_same_claims_under_another_authentication_type()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var page = cut.FindComponent<FirstPage>().Instance;
+            var otherScheme = new ClaimsPrincipal(new ClaimsIdentity(People.SeniorStaff.Claims, "Other"));
+
+            // Act
+            SignIn(cut, otherScheme);
+
+            // Assert
+            Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance);
+        }
     }
 
     public sealed class ProviderChanges
@@ -626,6 +723,27 @@
 
             // Act and Assert
             await ExpectRebuiltForNextPersonAsync(cut, provider);
+        }
+
+        [Fact]
+        public async Task Should_keep_the_layout_and_page_when_the_provider_reports_the_same_person_again_through_the_services_cascade()
+        {
+            // Arrange — the provider reports a new principal of the same claims, as a circuit that reconnects sets its user again
+            using var ctx = CreateContext();
+            var provider = new FixedAuthenticationStateProvider { User = People.SeniorStaff };
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(provider);
+            ctx.Services.AddCascadingAuthenticationState();
+            var cut = ctx.Render(@<FormaAuthorizeRouteView RouteData="GetRoute(typeof(FirstPage))" />);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+
+            // Act
+            await cut.ReleaseAsync(() => provider.SignIn(People.SeniorStaff.Clone()));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Same(page, cut.FindComponent<FirstPage>().Instance));
         }
 
         // Signs the next person in through the provider, and expects the layout and the page built anew for them.
@@ -781,6 +899,20 @@
             Assert.Multiple(
                 () => Assert.Equal("Dan", cut.Find(".viewer").TextContent),
                 () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 2));
+        }
+
+        [Fact]
+        public void Should_move_no_focus_for_the_same_person_in_a_new_completed_state()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff, focusSelector: "h1");
+
+            // Act
+            SignIn(cut, People.SeniorStaff.Clone());
+
+            // Assert
+            ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 1);
         }
 
         [Fact]
