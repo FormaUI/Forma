@@ -788,7 +788,7 @@ other case lists a JS initializer twice and stops in its compression.
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
 | `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
-| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. Every run decides each package's version, packs the theme's MAUI part after the examples' pack, and writes the release manifest; on a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
+| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. Every run decides each package's version in a job of its own, packs the theme's MAUI part beside the examples' pack, and writes the release manifest; on a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 **Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
@@ -1113,8 +1113,8 @@ version of the release that published it. Its release manifest lists each packag
 **Every pack validates each package against the package's own previous version,** where that version is a release
 candidate or a stable release, through the file `Write-PackageBaselineFile` writes:
 
-- **A release's pack** reads each package's previous version from the pack job's decisions, as the examples job of
-  every full run packs, the integration run's included.
+- **A release's pack** reads each package's previous version from the versions job's decisions, as the examples job
+  of every full run packs, the integration run's included.
 - **Every other pack of Forma's own,** in CI or on a machine, reads it from the latest release at or below the product
   version, which is the product version's own once it's released: the examples job's other runs, the MAUI part's job
   where its pass decided nothing, the mobile job, the full workflow's tip build, and the browser, mobile and Linux
@@ -1165,15 +1165,16 @@ behavior, so the changelog and the change's review are the record of what breaks
 
 A release takes these steps:
 
-1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its Linux examples job decides
-   each package's version through Dev-Workflows' `actions/comparison-pass`, against the latest release's release
-   manifest, and keeps the packages the release publishes, which the browser step packed at their versions, built the
-   examples from and checked. A Windows job then packs the theme's MAUI part, which targets each platform it reaches,
-   for Android and Windows, deciding its version from the examples job's decisions. The packages job installs the
-   complete set, every package the release manifest lists at its version, into a consumer of its own for Windows, the
-   one platform every package has an asset for, through `Test-PackageSet`, and checks what it resolved through
-   Dev-Workflows' `Test-PackageResolution -Complete`. The run keeps the packages as the artifact
-   `packages`, with the release manifest `actions/release-manifest` writes beside them, and the gate's record, which
+1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its versions job decides each
+   package's version through Dev-Workflows' `actions/comparison-pass`, against the latest release's release manifest.
+   Its Linux examples job then keeps the packages the release publishes, which the browser step packed at those
+   versions, built the examples from and checked. Beside it, a Windows job packs the theme's MAUI part, which targets
+   each platform it reaches, for Android and Windows, deciding its version from the versions job's decisions. The
+   examples' Windows run, which packs none of the release's packages, runs only where the change reaches the checks.
+   The packages job installs the complete set, every package the release manifest lists at its version, into a
+   consumer of its own for Windows, the one platform every package has an asset for, through `Test-PackageSet`, and
+   checks what it resolved through Dev-Workflows' `Test-PackageResolution -Complete`. The run keeps the packages as the
+   artifact `packages`, with the release manifest `actions/release-manifest` writes beside them, and the gate's record, which
    `actions/gate-record` writes: the commit checked, the version it declares, and each file's name and SHA-256 digest.
 2. **Each known consumer that uses what the candidate changes pre-tests it from the candidate's feed.** The feed is
    filled in the main checkout's `.sandbox` from the `packages` artifact of the candidate's full run, through

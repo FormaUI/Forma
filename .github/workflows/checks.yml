@@ -316,13 +316,89 @@ jobs:
 
     steps: *browser-steps
 
+  # The versions of the packages a release carries, which Dev-Workflows' comparison pass decides on Linux, where the
+  # examples' pack makes them: it packs the solution twice at its comparison version, holds the two builds to each other,
+  # and decides each package's version against the latest release's release manifest. The examples' Linux pack and the
+  # MAUI part's job both read its decisions, so they run side by side. It runs wherever the examples job does.
+  versions:
+    name: package versions
+    if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    outputs:
+      # A pass for a released version or an alpha decides nothing, and the packs then take the product version.
+      decided: ${{ steps.pass.outputs.decisions != '' }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: |
+          version=$(jq -er .sdk.version global.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ steps.pin.outputs.version }}
+
+      - name: Decide the packages' versions
+        id: pass
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@0c52f3522c308099d5c1507fae18b9002374bf8b # v1.0.0-rc.9
+        with:
+          commit: ${{ inputs.commit }}
+          # The build reads the product version, a suffix or none.
+          version-command: |
+            Import-Module ./scripts/build/Forma.Build.psd1
+            (Initialize-BuildContext).Version
+          pack-command: |
+            dotnet pack Forma.slnx -c Release -o $env:PACKAGES_DIRECTORY ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
+
+      # The examples' Linux pack reads the decisions and the versions they give the release's packages; the action keeps
+      # the decisions alone, for the MAUI part's job and the release manifest.
+      - name: Keep the decisions and the versions for the examples' pack
+        if: steps.pass.outputs.decisions != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: comparison-pass
+          path: |
+            ${{ steps.pass.outputs.decisions }}
+            ${{ steps.pass.outputs.versions }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/versions-result/job-failed' | Out-Null
+
+      # The job runs no check of its own, so the nightly report reads its failure as one outside its checks.
+      - name: Keep the job's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-versions-linux-1
+          path: artifacts/versions-result
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
   # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
   # runner of its own. Linux's pack makes the release's packages, so a push to candidate or to a long-term line's branch
-  # runs the job whatever the change reaches.
+  # runs the job whatever the change reaches, and its Windows run, which makes none of them, only where the change
+  # reaches the checks.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: [versions]
     if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -330,7 +406,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(fromJSON(inputs.parts).checks && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
         attempt: ${{ fromJSON(inputs.runs) }}
 
     steps:
@@ -354,13 +430,23 @@ jobs:
           dotnet-version: ${{ steps.pin.outputs.version }}
 
       # A pack outside a release validates each package against the latest release's, which the tooling of the Dev-Workflows
-      # release the repository follows finds, so the job holds that release's checkout where a machine does.
+      # release the repository follows finds, and a release's pack writes its packages' versions through that tooling, so
+      # the job holds that release's checkout where a machine does.
       - name: Take the Dev-Workflows release the repository follows
         shell: pwsh
         run: |
           $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
           git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
           if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
+      # Linux's first run packs the packages a release carries, at the versions the versions job decided.
+      - name: Gather the packages' versions
+        id: comparison
+        if: runner.os == 'Linux' && matrix.attempt == 1 && needs.versions.outputs.decided == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: comparison-pass
+          path: ${{ runner.temp }}/comparison-pass
 
       - name: Install the WebView2 runtime
         if: runner.os == 'Windows'
@@ -397,22 +483,6 @@ jobs:
           }
           "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
 
-      # Linux's first run packs the packages a release carries, so Dev-Workflows' comparison pass decides their versions there:
-      # it packs the solution twice at its comparison version, holds the two builds to each other, and decides each package's
-      # version against the latest release's release manifest, for the MAUI part's job to read after it.
-      - name: Decide the packages' versions
-        id: pass
-        if: runner.os == 'Linux' && matrix.attempt == 1
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@0c52f3522c308099d5c1507fae18b9002374bf8b # v1.0.0-rc.9
-        with:
-          commit: ${{ inputs.commit }}
-          # The build reads the product version, a suffix or none.
-          version-command: |
-            Import-Module ./scripts/build/Forma.Build.psd1
-            (Initialize-BuildContext).Version
-          pack-command: |
-            dotnet pack Forma.slnx -c Release -o $env:PACKAGES_DIRECTORY ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
-
       # Where the comparison pass decided, the examples' pack packs each package at its version, validates each one it
       # publishes against its previous version where that is a release candidate or a stable release, and drops the rebuild of
       # each one the release carries forward, which the example hosts restore from nuget.org as published; every other run
@@ -421,16 +491,15 @@ jobs:
       - name: Run the examples' checks
         shell: pwsh
         env:
-          DEV_WORKFLOWS_MODULE: ${{ steps.pass.outputs.module }}
-          PACKAGE_DECISIONS: ${{ steps.pass.outputs.decisions }}
-          PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
+          PACKAGE_DECISIONS: ${{ steps.comparison.outputs.download-path && format('{0}/package-decisions.json', steps.comparison.outputs.download-path) || '' }}
+          PACKAGE_VERSIONS: ${{ steps.comparison.outputs.download-path && format('{0}/package-versions.json', steps.comparison.outputs.download-path) || '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           $release = @{}
           if ($env:PACKAGE_DECISIONS) {
-              Import-Module $env:DEV_WORKFLOWS_MODULE
               Import-Module ./scripts/build/Forma.Build.psd1
-              $release.PackageProperties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
+              $devWorkflows = Import-DevWorkflowsModule -RepositoryRoot .
+              $release.PackageProperties = @(& $devWorkflows.ExportedCommands['Write-PackageVersionFile'] -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
               $release.PackageProperties += @(Write-PackageBaselineFile -Decisions $env:PACKAGE_DECISIONS -Repository $env:GITHUB_REPOSITORY -Path (Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props'))
               $release.PackageVersions = $env:PACKAGE_VERSIONS
           }
@@ -464,11 +533,11 @@ jobs:
           retention-days: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && 90 || 14 }}
 
   # The theme's MAUI part targets each platform it reaches, Android and Windows, which the examples' Linux pack can't build, so a Windows
-  # machine with both MAUI workloads packs it after that pack, whose decisions its comparison pass reads, since it depends on the
-  # solution's packages.
+  # machine with both MAUI workloads packs it beside that pack, once the versions job decided the solution's packages' versions,
+  # which its comparison pass reads, since it depends on the solution's packages.
   maui-package:
     name: package (MAUI)
-    needs: [examples]
+    needs: [versions]
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -496,7 +565,7 @@ jobs:
         run: dotnet workload install maui-android maui-windows
 
       # A pass that decided nothing kept no decisions, which the download by pattern takes in its stride.
-      - name: Gather the examples' pack's decisions
+      - name: Gather the solution's packages' decisions
         uses: actions/download-artifact@v8
         with:
           pattern: package-decisions-*
@@ -997,7 +1066,7 @@ jobs:
   # started it, and its summary says so.
   report:
     name: report
-    needs: [dependencies, gate, browser-linux, browser-windows, examples, maui-package, validation, packages, mobile, android, early]
+    needs: [dependencies, gate, browser-linux, browser-windows, versions, examples, maui-package, validation, packages, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest

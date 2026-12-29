@@ -27,6 +27,29 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A release's package versions are decided in a job of their own
+
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** the full gate's versions job decides each package's version through Dev-Workflows' comparison pass,
+  on Linux, wherever the examples job runs. The examples job and the MAUI part's job follow it, side by side:
+  - the examples' Linux run packs the release's packages at the versions the job decided;
+  - the MAUI part's job decides its own version from the job's decisions;
+  - the examples' Windows run, which packs none of the release's packages, runs only where the change reaches the
+    checks.
+
+  The packages job follows the examples job and the MAUI part's job.
+- **Why:** the MAUI part's job reads the pass's decisions alone, which `1.0.0-rc.8`'s candidate run had after 4
+  minutes. It still waited for both of the examples' runs, which ended after 10. The run took 18 minutes: the
+  examples, then the MAUI part's 5, then the packages' 1.5. With the pass in a job of its own, a candidate run's
+  longest chain is the pass, the examples' Linux run and the packages, about 13 minutes. On a candidate, the Windows
+  run would wait for the pass and then check what the full gate already passed on, making the run about 15 minutes.
+- **Alternatives:** keeping the pass in the examples' Linux run, which holds the MAUI part behind both runs; giving the
+  examples' Linux run a job of its own, which would repeat the job's steps; and keeping the Windows run on every
+  candidate.
+- **Supersedes:** in part, [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches):
+  the jobs that follow the examples job, and its Windows run.
+
 ## A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands
 
 *December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -713,7 +736,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A push to `candidate` packs the release's packages whatever its change reaches
 
-*December 25, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.5` · Accepted · In force*
+*December 25, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.5` · Accepted · Superseded in part on December 29, 2026, by [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own): the jobs that follow the examples job, and its Windows run*
 
 - **Decision:** a push to `candidate` runs the jobs its change reaches, counted by Dev-Workflows' reach, and the
   examples job runs on every push to `candidate` or to a long-term line's branch whatever the change reaches, since its
@@ -2848,6 +2871,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own)
 - [`1.0.0-rc.7`'s candidate takes the fixes its pre-test found](#100-rc7s-candidate-takes-the-fixes-its-pre-test-found)
 - [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
 - [`1.0.0-rc.7` takes a host's request 89, and the early Enter waits for the next release](#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release)
