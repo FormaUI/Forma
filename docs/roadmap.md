@@ -2,9 +2,9 @@
 
 ## Progress
 
-**Latest release** [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7) · **[On dev](#on-dev)** `1.0.0-rc.8` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+**Latest release** [`1.0.0-rc.8`](../CHANGELOG.md#100-rc8) · **[On dev](#on-dev)** `1.0.0-rc.8` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** `1.0.0-rc.8`, carrying items 69 and 71, as [the decision](decisions.md#100-rc7-takes-a-hosts-request-89-and-the-early-enter-waits-for-the-next-release) holds.
+**Current focus** *None.*
 
 ### In progress
 
@@ -31,10 +31,7 @@
 
 ## On dev
 
-| # | Change | Target | Model time |
-| ---: | --- | --- | ---: |
-| 69 | A text field committing an Enter pressed before Forma's scripts load once they load, so a combo box chooses the option its text names, as [the decision](decisions.md#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened) holds | — | — |
-| 71 | An undo in the composer reaching the document it started with leaving the focus where it was, that first state recording no selection, as [the suggestions design's history](proposals/suggestions-design.md#history) sets out | — | — |
+*None.*
 
 ## Outstanding work
 

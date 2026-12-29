@@ -19,6 +19,14 @@
   does, gave the editor the focus at its start. The first state now records no selection, as
   [the suggestions design's history](docs/proposals/suggestions-design.md#history) sets out.
 
+### Work
+
+| # | Work | Proposal | Model time |
+| ---: | --- | --- | ---: |
+| 69 | A text field committing an Enter pressed before Forma's scripts load once they load, so a combo box chooses the option its text names, as [the decision](docs/decisions.md#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened) holds | [Browser transfer](docs/proposals/browser-transfer-design.md#edits) | 1.2 h |
+| 71 | An undo in the composer reaching the document it started with leaving the focus where it was, that first state recording no selection | [Suggestions](docs/proposals/suggestions-design.md#history) | 0.2 h |
+| | **Total** | | **1.4 h** |
+
 ## `1.0.0-rc.7`
 
 *December 28, 2026*
