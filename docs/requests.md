@@ -13,7 +13,7 @@ project that answers it.
 
 ## 99. A text box and a text area take content inside the box, at its inline end
 
-*Open · Unscheduled*
+*In progress · Unscheduled*
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
   the box at its inline end, as `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand inside theirs: at the
@@ -62,7 +62,7 @@ project that answers it.
 
 ## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
 
-*Open · Unscheduled*
+*In progress · Unscheduled*
 
 - **Need** — for a host: a component that tells the reader when the circuit under Forma's components drops, while it
   retries, and when it can't reconnect, in place of .NET's own notice. It draws from Forma's tokens and reads in the

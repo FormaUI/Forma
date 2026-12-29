@@ -4,11 +4,14 @@
 
 **Latest release** [`1.0.0-rc.8`](../CHANGELOG.md#100-rc8) · **[On dev](#on-dev)** `1.0.0-rc.9` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** *None.*
+**Current focus** A host's requests 96 and 99, as [the decision](decisions.md#a-hosts-requests-96-and-99-are-built-now) takes them up.
 
 ### In progress
 
-*None.*
+| # | Work | Target | Stage | Next step |
+| ---: | --- | --- | --- | --- |
+| 79 | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects | — | Designing | The notice's design goes to the maintainer |
+| 80 | [A host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box-at-its-inline-end), content inside a text box or a text area at its inline end | — | Implementing | Both boxes take the content, with their tests and Showcase pages |
 
 ### Next
 
@@ -147,8 +150,6 @@ Merging them breaks contracts that hosts' text fields reach, so it's a change of
 | Work | Why it waits | Revisit when |
 | --- | --- | --- |
 | [The components still to build](component-roadmap.md) · [the gallery](proposals/gallery-design.md), [the image editor](proposals/image-editor-design.md) and [the remaining icon buttons](proposals/icon-buttons-design.md) | The maintainer holds every new component, as [the decision](decisions.md#no-new-component-starts-for-now) states, so fixes come first | The maintainer ends the hold |
-| [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects | A new component, which waits with every other, as [the decision](decisions.md#a-hosts-request-96-waits-with-every-new-component) states; the host shows .NET's own notice meanwhile | The maintainer ends the hold |
-| [A host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box-at-its-inline-end), content inside a text box or a text area at its inline end | A new feature, which waits with every other while Forma takes fixes alone, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) states; the host keeps its button beside the field meanwhile | The maintainer ends the hold |
 | Static rendering as a first-class mode: [the design](proposals/static-rendering-design.md) and [its plan](proposals/static-rendering-implementation-plan.md)'s phases 1 to 14 | The maintainer holds every new feature while Forma takes fixes alone, as [the decision](decisions.md#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone) states; the design, its plan and phase 0's probes stand | The maintainer ends the hold |
 | [Observing the document's child list](proposals/dom-watcher-engine-design.md) | No consumer needs it, and its cost is unmeasured | A consumer with a measured cost |
 | [Growing the DOM watcher and engine's design beyond its plan](proposals/dom-watcher-engine-implementation-plan.md#growing-the-design) | Its plan's steps come first | Those steps landed |

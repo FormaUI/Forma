@@ -27,6 +27,26 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A host's requests 96 and 99 are built now
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** every request recorded open and unscheduled is taken up now. Forma builds the two that ask Forma for
+  something:
+  - the reconnect notice of
+    [request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects);
+  - the content inside a text box and a text area of
+    [request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box-at-its-inline-end).
+
+  Request 98 is Dev-Workflows' to answer. The hold on every other new component and feature stands.
+- **Why:** the maintainer wants the open requests done as soon as they can be.
+- **Alternatives:** keeping both requests waiting with every new component and feature.
+- **Supersedes:** [A host's request 96 waits with every new component](#a-hosts-request-96-waits-with-every-new-component).
+- **Supersedes:** in part, [No new component starts for now](#no-new-component-starts-for-now): for the reconnect
+  notice; and
+  [Static rendering's phases wait, with every new feature, while Forma takes fixes alone](#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone):
+  for request 99.
+
 ## The Linux tier removes, as it starts, what no run uses
 
 *December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -67,7 +87,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A host's request 96 waits with every new component
 
-*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded on December 30, 2026, by [A host's requests 96 and 99 are built now](#a-hosts-requests-96-and-99-are-built-now)*
 
 - **Decision:** the reconnect notice a host's
   [request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects)
@@ -294,7 +314,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## Static rendering's phases wait, with every new feature, while Forma takes fixes alone
 
-*December 27, 2026 · Decided by the maintainer · Accepted · In force*
+*December 27, 2026 · Decided by the maintainer · Accepted · Superseded in part on December 30, 2026, by [A host's requests 96 and 99 are built now](#a-hosts-requests-96-and-99-are-built-now): for request 99*
 
 - **Decision:** static rendering's phases 1 to 14 wait for the maintainer's word, with every other new feature, and
   the work goes to fixes alone, as [no new component starts for now](#no-new-component-starts-for-now) holds for
@@ -2678,7 +2698,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## No new component starts for now
 
-*December 16, 2026 · Decided by the maintainer · Accepted · Superseded in part on December 22, 2026, by [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released): for `FormaAuthorizeRouteView` alone · Superseded in part on December 16, 2026, by [The world map is built as its design states](#the-world-map-is-built-as-its-design-states): for `FormaWorldMap` alone*
+*December 16, 2026 · Decided by the maintainer · Accepted · Superseded in part on December 22, 2026, by [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released): for `FormaAuthorizeRouteView` alone · Superseded in part on December 16, 2026, by [The world map is built as its design states](#the-world-map-is-built-as-its-design-states): for `FormaWorldMap` alone · Superseded in part on December 30, 2026, by [A host's requests 96 and 99 are built now](#a-hosts-requests-96-and-99-are-built-now): for the reconnect notice*
 
 - **Decision:** no component on [the roadmap](component-roadmap.md) starts until the maintainer lifts the hold,
   `FormaWorldMap`, which a host's request 49 asks for, among them. The work goes to fixing what Forma has: its
@@ -2971,7 +2991,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Records and the order of work
 
-- [A host's request 96 waits with every new component](#a-hosts-request-96-waits-with-every-new-component)
+- [A host's requests 96 and 99 are built now](#a-hosts-requests-96-and-99-are-built-now)
 - [Static rendering's phases wait, with every new feature, while Forma takes fixes alone](#static-renderings-phases-wait-with-every-new-feature-while-forma-takes-fixes-alone)
 - [The popover is the browser rule's one named exception until it's Widely Available](#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available)
 - [A command form renders into a section of its own, which the form outlet draws](#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws)
