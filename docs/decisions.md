@@ -27,6 +27,29 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The reconnect notice composes Forma's dialog and leaves the retries to Blazor
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 96 · Accepted · In force*
+
+- **Decision:** `FormaReconnectNotice` is built as [its design](proposals/reconnect-notice-design.md) sets out, in the steps of
+  [its plan](proposals/reconnect-notice-implementation-plan.md):
+  - it lives in `Forma.Blazor.Server`, beside `FormaPageHead`;
+  - it composes `FormaDialog`, `FormaSpinner` and `FormaButton`;
+  - a host sets the retries through Blazor's own reconnection options, and the notice takes no parameter for them;
+  - a rejected circuit reloads the page at once.
+
+  Its script is a component script of `Forma.Framework.Browser.Interop`, installed by that assembly's initializer.
+- **Why:** only a server circuit reconnects, so the notice belongs with the server half. Composing the library's own
+  components gives it their look, focus and targets. Retries set in one place can't disagree with what the reader sees.
+  A rejected circuit can't come back, so a reload takes the reader to a working page at once. The initializer already
+  installs the scripts of statically rendered components, so the script needs no new one.
+- **Alternatives:**
+  - the notice in `Forma.Blazor`, which every host references, WebAssembly's included;
+  - a notice drawn from markup of its own;
+  - retry parameters on the notice, which Blazor wouldn't read;
+  - a reload button on a rejection, which adds a step and saves nothing;
+  - an initializer of `Forma.Blazor.Server`'s own, a second place that installs a component's script.
+
 ## A host's requests 96 and 99 are built now
 
 *December 30, 2026 · Decided by the maintainer · Accepted · In force*
@@ -3127,6 +3150,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [The reconnect notice composes Forma's dialog and leaves the retries to Blazor](#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor)
 - [An authorize route view keeps its page for the same person](#an-authorize-route-view-keeps-its-page-for-the-same-person)
 - [A toast container's stack stays unbounded](#a-toast-containers-stack-stays-unbounded)
 - [A toast container stands at the block-end where a host sets its block-start inset to `auto`](#a-toast-container-stands-at-the-block-end-where-a-host-sets-its-block-start-inset-to-auto)

@@ -1,0 +1,150 @@
+# Forma Reconnect Notice Design
+
+## Scope
+
+`FormaReconnectNotice`, the notice a host renders in place of .NET's own while a page's circuit is down: as it drops,
+while Blazor retries, when Blazor gives up, and when the server pauses or rejects the circuit.
+
+## Purpose
+
+When an interactive server page loses its circuit, Blazor shows its own notice. That notice is drawn in .NET's look and
+written in English alone, whatever the page's language. A host that gives the page Forma's look and a reader's language
+then shows one notice that has neither, at the moment the reader most needs to understand what's happening.
+
+`FormaReconnectNotice` is that notice drawn from Forma's components and tokens, written in the page's language through
+Forma's localization, and announced to a screen reader. It changes nothing about how Blazor reconnects. Blazor still
+decides when to retry and when to give up, and the notice tells the reader what Blazor is doing.
+
+## Where it lives
+
+The notice is a component of `Forma.Blazor.Server`, the library's server half, beside `FormaPageHead`, since only a
+server circuit reconnects.
+
+Its script is a component script of `Forma.Framework.Browser.Interop`, installed by that assembly's initializer as the
+statically rendered share menu's and stepper's are. It needs no wrapper, since nothing in C# calls it. In a page with no
+circuit, the event it listens for never fires, so it costs such a page nothing beyond its load.
+
+## How a host uses it
+
+A host renders the notice once, in `App.razor`, after its routes, where .NET's template renders its own:
+
+```razor
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <FormaReconnectNotice />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+```
+
+The notice is rendered statically, outside every circuit, because it has to work while the circuit is down. Its texts
+are written once, in the culture of the request that rendered the page.
+
+**Blazor's own options set the retries.** A host that wants more attempts, or attempts further apart, sets them where
+Blazor reads them, as the README shows:
+
+```js
+Blazor.start({
+    circuit: {
+        reconnectionOptions: { maxRetries: 8, retryIntervalMilliseconds: attempt => attempt * 1000 }
+    }
+});
+```
+
+The notice takes no parameter for them, so the retries the reader sees and the retries Blazor runs can't disagree.
+
+## What it is made of
+
+- **A `FormaDialog`,** with the id `components-reconnect-modal`, the element Blazor looks for. Finding it, Blazor
+  hands the notice its states in place of drawing its own notice.
+- **A heading,** which names the dialog for a screen reader.
+- **A `FormaSpinner`,** shown while Blazor retries.
+- **A message for each state,** shown alone in the state it belongs to.
+- **Two `FormaButton`s,** Retry, shown once Blazor gives up, and Resume, shown while the server has paused the circuit
+  and once resuming it fails.
+
+The dialog shows no close button and no default actions. Closing the notice by hand would only uncover a page that
+doesn't respond.
+
+## The states
+
+Blazor dispatches each state as a `components-reconnect-state-changed` event on the notice's element. Blazor's states
+map to the notice's as follows.
+
+| Blazor's state | The notice | What it does |
+| --- | --- | --- |
+| `show` | Reconnecting, with the spinner | Opens as a modal dialog |
+| `retrying` | Reconnecting, with the time to the next attempt | Writes the time, each second |
+| `failed` | Couldn't reconnect, with Retry | Moves the focus to Retry, and retries once the page is shown again |
+| `paused` | The server paused the session, with Resume | Moves the focus to Resume |
+| `resume-failed` | Couldn't resume the session, with Resume | Moves the focus to Resume |
+| `rejected` | — | Reloads the page at once |
+| `hide` | — | Closes |
+
+**A rejected circuit reloads the page.** The server reached the circuit and no longer holds it, so nothing the reader
+could press would bring it back. Reloading at once takes the reader back to a working page with no extra step.
+
+**Retry reconnects the circuit, or resumes it where it's gone.** Retry asks Blazor to reconnect. Where the server no
+longer holds the circuit, it asks Blazor to resume it, and reloads the page where that fails too. Where the server
+can't be reached, the notice stays in its failed state.
+
+**Resume asks Blazor to resume the circuit.** Where the server can't resume it, the page reloads. Where the server
+can't be reached, the notice shows its resume-failed state.
+
+**A page hidden while it failed retries once shown.** A phone that sleeps through Blazor's last attempt retries as the
+reader comes back to it, rather than waiting for the reader to press Retry.
+
+## The script
+
+The script handles the states Blazor dispatches, and draws each one into the notice. Three rules keep it right when
+the page changes under it.
+
+- **It hears the element Blazor holds.** Blazor finds the notice's element at the first drop and keeps it for the
+  page's life. The script hears the first state at the document, in the capture phase, then listens on the element
+  that state came from. An element enhanced navigation takes out of the document still hears what Blazor dispatches
+  on it.
+- **It draws into the notice the page holds now.** Each state is drawn into the element the id names when the state
+  arrives, so a notice drawn anew shows what Blazor said to the one before it. Retry, Resume and the dialog's cancel
+  are heard at the document, so a new element's buttons work too.
+- **It ignores a state from a retry loop already let go of.** Every reconnection Blazor starts dispatches `show`
+  first. A reconnect the reader starts with Retry or Resume dispatches `hide` when it succeeds, and Blazor's retry loop
+  can still dispatch `failed` up to a second later. A state that arrives after `hide` and before the next `show` is
+  ignored, so the notice never reopens over a page that works.
+
+## Localization
+
+The notice's texts are written in the page's language, through Forma's localization, from the locale files of
+`Forma.Blazor.Server`'s category in each language pack.
+
+The time to the next attempt is written by the script. It takes a sentence from the server with a hole for the time,
+and fills the hole with the number of seconds formatted by `Intl.NumberFormat` as a unit, in the page's language. Each
+language then says "1 second" and "5 seconds" in its own words and its own plural forms.
+
+## Accessibility
+
+- **The page behind is inert.** The notice opens as a modal dialog, which holds the keyboard's focus inside it and
+  takes the page behind it out of reach of the pointer and of a screen reader.
+- **Escape doesn't close it.** The dialog's cancel is prevented, since the page behind it doesn't respond.
+- **Each change of state is announced once.** A polite status region inside the notice holds the state's message.
+  The time to the next attempt changes each second outside that region, so it isn't announced at every tick.
+- **The focus goes to the action.** Retry takes the focus as Blazor gives up, and Resume as the server pauses the
+  circuit or resuming it fails.
+- **Nothing depends on color.** Each state is told by its words, and the spinner is labeled.
+- **The buttons keep their targets,** and the notice mirrors in a right-to-left page, as `FormaDialog` and `FormaButton`
+  do.
+
+## Render modes
+
+- **Interactive Server and Auto's server phase:** the notice shows each state of the circuit.
+- **WebAssembly, and Auto once it runs in WebAssembly:** the page has no circuit, so the notice never opens.
+- **Static rendering:** the page has no circuit, so the notice never opens.
+- **Blazor Hybrid:** a web view has no circuit, and its host renders no `App.razor` for the notice.
+
+## Verification
+
+- **bUnit** shows the notice's markup: the element's id, each state's message and button, the heading naming the
+  dialog, and the texts in another culture.
+- **The script's tests** drive each state through a dispatched event, and check what the notice shows, where the focus
+  goes, what Retry and Resume call, the reload on a rejection, a stale state ignored after `hide`, and a notice drawn
+  anew.
+- **A browser check** drops a page's circuit and brings it back, and sees the notice open, retry and close, left to
+  right and right to left.
