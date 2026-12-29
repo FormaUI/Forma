@@ -27,6 +27,22 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The Linux tier removes, as it starts, what no run uses
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** a Linux tier run removes, before it starts its container, the build volume of each working tree git no
+  longer lists, and the .NET volume and the image of each Playwright tag the checks no longer name, as
+  [the verification design](proposals/verification-design.md#the-linux-tier) sets out. NuGet's volume, the current
+  tag's volume and image, and every volume the tier doesn't name stay. A volume or an image a container still uses
+  stays, with a warning.
+- **Why:** the tier kept a volume for every working tree it ever ran in, each a full copy of the tree with its build
+  output, and a volume and a 5 GB image for every tag it ran on, and nothing removed them. The machine held about
+  16 GB of Forma's that no run would read again.
+- **Alternatives:** removing them by hand from time to time, which is how they piled up; removing them in the tooling's
+  leftover sweep, which reads no Docker; and keeping one shared build volume for every working tree, which would make
+  each worktree's build start from another's output.
+
 ## An authorize route view keeps its page for the same person signed in again
 
 *December 29, 2026 · Decided by the maintainer, taking a session's recommendation, for a host's request 97 · Accepted · In force*
@@ -2937,6 +2953,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [The Linux tier removes, as it starts, what no run uses](#the-linux-tier-removes-as-it-starts-what-no-run-uses)
 - [A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands](#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
 - [Each script's heavy part runs through `Invoke-HeavyRun`](#each-scripts-heavy-part-runs-through-invoke-heavyrun)
 - [Forma's documents check pins each document a package ships, by its own path](#formas-documents-check-pins-each-document-a-package-ships-by-its-own-path)

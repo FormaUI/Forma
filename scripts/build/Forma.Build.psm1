@@ -6848,16 +6848,79 @@ function Get-LinuxTier {
         throw 'The fast workflow names no Node version, which the Linux tier runs the script tests on.'
     }
 
-    $place = [System.IO.Path]::GetFullPath($Context.RepositoryRoot).TrimEnd('\', '/').ToLowerInvariant()
-    $placeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($place))).Substring(0, 12).ToLowerInvariant()
-
     [pscustomobject]@{
         Image        = "mcr.microsoft.com/playwright/dotnet:$tag"
         SdkVersion   = $sdk
         NodeVersion  = $node
         DotNetVolume = "forma-linux-dotnet-$tag"
         NuGetVolume  = 'forma-linux-nuget'
-        BuildVolume  = "forma-linux-build-$placeHash"
+        BuildVolume  = Get-LinuxBuildVolumeName -Place $Context.RepositoryRoot
+    }
+}
+
+<#
+.SYNOPSIS
+Names the volume the Linux tier keeps a working tree's copy and build output in.
+
+.DESCRIPTION
+The volume is named for where the working tree stands, its full path in lowercase, so each worktree builds on the output
+its last run left.
+
+.PARAMETER Place
+The working tree's folder.
+
+.OUTPUTS
+The volume's name.
+#>
+function Get-LinuxBuildVolumeName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string] $Place)
+
+    $fullPlace = [System.IO.Path]::GetFullPath($Place).TrimEnd('\', '/').ToLowerInvariant()
+    $placeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($fullPlace))).Substring(0, 12).ToLowerInvariant()
+
+    "forma-linux-build-$placeHash"
+}
+
+<#
+.SYNOPSIS
+Tells which of the Linux tier's volumes and images no run uses any more.
+
+.DESCRIPTION
+A build volume stays while git lists the working tree it is named for. A .NET volume stays while its tag is the one the
+checks' Playwright package names, and each other tag's volume goes with that tag's image. A volume the tier doesn't
+name, NuGet's among them, stays.
+
+.PARAMETER Tier
+What the Linux tier runs in, as Get-LinuxTier tells it.
+
+.PARAMETER Place
+The folder of every working tree git lists for the repository.
+
+.PARAMETER Volume
+The volumes Docker holds.
+
+.OUTPUTS
+An object carrying the Volumes and the Images no run uses.
+#>
+function Get-StaleLinuxTierResource {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Tier,
+        [Parameter(Mandatory)] [string[]] $Place,
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $Volume
+    )
+
+    $placedVolumes = @($Place | ForEach-Object { Get-LinuxBuildVolumeName -Place $_ })
+    $staleBuildVolumes = @($Volume | Where-Object { $_ -clike 'forma-linux-build-*' -and $_ -cnotin $placedVolumes })
+    $staleDotNetVolumes = @($Volume | Where-Object { $_ -clike 'forma-linux-dotnet-*' -and $_ -cne $Tier.DotNetVolume })
+    $imageRepository = $Tier.Image.Substring(0, $Tier.Image.LastIndexOf(':'))
+
+    [pscustomobject]@{
+        Volumes = @($staleBuildVolumes) + @($staleDotNetVolumes)
+        Images  = @($staleDotNetVolumes | ForEach-Object { "${imageRepository}:$($_.Substring('forma-linux-dotnet-'.Length))" })
     }
 }
 
@@ -7122,7 +7185,9 @@ which the browser checks drive, is installed for them, and the file of each pack
 validates against is written here, from the latest release, and mounted for them read-only. The run is the one a Windows
 run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes; the
 browser checks' results are copied to where a Windows run writes them. The container is removed however the run ends,
-and the volumes and the image are kept.
+and the volumes and the image are kept. As the run starts, what Get-StaleLinuxTierResource tells no run uses is
+removed: the build volume of each working tree git no longer lists, and the .NET volume and the image of each other
+Playwright tag. A volume or an image a container still uses stays, as Docker refuses it, with a warning.
 
 .PARAMETER Context
 The build context.
@@ -7190,6 +7255,7 @@ function Test-LinuxCheck {
     $writeLatestPackageBaselineFile = ${function:Write-LatestPackageBaselineFile}
     $copyProgressEvent = ${function:Copy-ProgressEvent}
     $writeBuildPhase = ${function:Write-BuildPhase}
+    $getStaleLinuxTierResource = ${function:Get-StaleLinuxTierResource}
     $image = $tier.Image
     $sdkVersion = $tier.SdkVersion
     $nodeVersion = $tier.NodeVersion
@@ -7261,7 +7327,8 @@ rm /tmp/chrome.deb
 google-chrome --version
 '@
 
-    $description = "once the machine has room, start a container of $image, four cores and 16 GB as CI's Linux runner, "
+    $description = 'once the machine has room, remove the build volume of each working tree git no longer lists, and the .NET volume and the image of each Playwright tag the checks no longer name, '
+    $description += "start a container of $image, four cores and 16 GB as CI's Linux runner, "
     $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
@@ -7284,6 +7351,35 @@ google-chrome --version
 
                 if ($LASTEXITCODE -ne 0) {
                     throw 'The Linux tier runs in Docker, which isn''t running here.'
+                }
+
+                & $writeBuildPhase -Name 'removing the volumes and images no run uses'
+                $places = @(git -C $root worktree list --porcelain | Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring('worktree '.Length) })
+
+                if ($LASTEXITCODE -ne 0 -or $places.Count -eq 0) {
+                    throw "git couldn't list the working trees of $root, whose build volumes stay while it lists them."
+                }
+
+                $volumes = @(docker volume ls --quiet --filter 'name=forma-linux-')
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'Docker couldn''t list its volumes.'
+                }
+
+                $stale = & $getStaleLinuxTierResource -Tier $tier -Place $places -Volume $volumes
+
+                foreach ($staleVolume in $stale.Volumes) {
+                    $refusal = docker volume rm $staleVolume 2>&1
+                    if ($LASTEXITCODE -eq 0) { Write-Host "   removed the volume $staleVolume" } else { Write-Warning "Docker kept the volume $staleVolume`: $refusal" }
+                }
+
+                foreach ($staleImage in $stale.Images) {
+                    if (-not (docker image ls --quiet $staleImage)) {
+                        continue
+                    }
+
+                    $refusal = docker image rm $staleImage 2>&1
+                    if ($LASTEXITCODE -eq 0) { Write-Host "   removed the image $staleImage" } else { Write-Warning "Docker kept the image $staleImage`: $refusal" }
                 }
 
                 $progressFolder = Join-Path $runFolder 'progress'

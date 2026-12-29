@@ -171,7 +171,8 @@ $cases = @(
     @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once the machine has room'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', 'once the machine has room', "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
     @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "'-PackageProperties:-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
-    @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
+    @{ Name = 'the Linux tier removes, as it starts, the volumes of working trees git no longer lists and the volumes and images of tags the checks no longer name'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('remove the build volume of each working tree git no longer lists', 'the .NET volume and the image of each Playwright tag the checks no longer name') }
+    @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally';Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results', 'package-baselines') }
     @{ Name = 'the Linux tier runs the fast gate, on the Node the fast workflow sets up'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast', "with Node $linuxNode for the script tests"); Reject = @('Google Chrome') }
@@ -2056,6 +2057,38 @@ finally {
     Remove-Item -LiteralPath $dockerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The Linux tier removes, as a run starts, what no run uses, telling a build volume by the working tree it is named for
+# and a .NET volume by its tag, so the choice is made here from the names alone: the repository's own tree, a worktree
+# git lists, in the form git writes its path, and one it no longer lists, beside another tag and a volume not the tier's.
+$linuxCleanupName = 'the Linux tier takes the build volumes of working trees git no longer lists, and the .NET volumes and images of other tags, alone'
+
+try {
+    $cleanup = & (Get-Module Forma.Build) {
+        param($Root, $Listed, $Gone)
+
+        $tier = Get-LinuxTier -Context (Initialize-BuildContext -RepositoryRoot $Root)
+        $volumes = @(
+            (Get-LinuxBuildVolumeName -Place $Root), (Get-LinuxBuildVolumeName -Place $Listed), (Get-LinuxBuildVolumeName -Place $Gone)
+            $tier.DotNetVolume, 'forma-linux-dotnet-v0.1.0-noble', $tier.NuGetVolume, 'another-project-data'
+        )
+
+        [pscustomobject]@{
+            Expected = @((Get-LinuxBuildVolumeName -Place $Gone), 'forma-linux-dotnet-v0.1.0-noble')
+            Image    = "$($tier.Image.Substring(0, $tier.Image.LastIndexOf(':'))):v0.1.0-noble"
+            Stale    = Get-StaleLinuxTierResource -Tier $tier -Place @($Root, $Listed.Replace('\', '/')) -Volume $volumes
+        }
+    } $repositoryRoot (Join-Path $temporaryFolder 'listed-tree') (Join-Path $temporaryFolder 'gone-tree')
+
+    $wrong = @(
+        if ((@($cleanup.Stale.Volumes) -join ', ') -cne ($cleanup.Expected -join ', ')) { "the volumes no run uses were '$(@($cleanup.Stale.Volumes) -join ', ')', where '$($cleanup.Expected -join ', ')' was expected" }
+        if ((@($cleanup.Stale.Images) -join ', ') -cne $cleanup.Image) { "the images no run uses were '$(@($cleanup.Stale.Images) -join ', ')', where '$($cleanup.Image)' was expected" }
+    )
+    $linuxCleanup = [pscustomobject]@{ Name = $linuxCleanupName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $linuxCleanup = [pscustomobject]@{ Name = $linuxCleanupName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier runs its script in the container through pwsh -File, which reads its words as the command line does, so
 # each run it makes is run here the same way, described rather than made, and seen to bind to its script's parameters.
 $linuxRunsName = "every run the Linux tier makes in its container binds to its script's parameters as pwsh -File reads its words"
@@ -2393,7 +2426,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

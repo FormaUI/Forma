@@ -925,7 +925,9 @@ user's data folder, where Linux builds the task programs, and, for the fast gate
 workflow sets up, installed the first time. A fast run mounts the checkout of the Dev-Workflows release the repository
 follows, read-only, for the documents check. The run's progress is copied
 into the run's feed as it goes, and the browser checks' results are copied to `artifacts/browser/results`. The
-container is removed however the run ends, and the volumes and the image are kept.
+container is removed however the run ends, and the volumes and the image are kept. As a run starts, it removes the
+build volume of each working tree git no longer lists, and the .NET volume and the image of each Playwright tag the
+checks no longer name; a volume or an image a container still uses stays, with a warning.
 
 **Each script is a wrapper.** What an action does lives in `scripts/build/Forma.Build.psm1`, so the gate and a single
 action can't disagree about what a build is.
