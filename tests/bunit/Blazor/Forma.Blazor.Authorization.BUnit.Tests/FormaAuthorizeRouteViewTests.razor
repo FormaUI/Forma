@@ -784,6 +784,28 @@
         }
 
         [Fact]
+        public async Task Should_keep_the_layout_and_page_for_the_same_person_after_a_state_that_was_pending_completed_with_them()
+        {
+            // Arrange — the first state is pending, as a WebAssembly provider's often is
+            using var ctx = CreateContext();
+            var pending = new TaskCompletionSource<AuthenticationState>();
+            var cut = ctx.Render<RouteHost>(parameters => parameters
+                .Add(host => host.AuthenticationState, pending.Task)
+                .Add(host => host.RouteData, GetRoute(typeof(FirstPage))));
+            await cut.ReleaseAsync(() => pending.SetResult(new AuthenticationState(People.Copy(People.SeniorStaff))));
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+
+            // Act
+            SignIn(cut, People.Copy(People.SeniorStaff));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Same(page, cut.FindComponent<FirstPage>().Instance));
+        }
+
+        [Fact]
         public void Should_make_the_layout_and_page_anew_for_the_same_name_carrying_other_claims()
         {
             // Arrange
