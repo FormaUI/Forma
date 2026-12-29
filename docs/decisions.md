@@ -44,7 +44,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 *December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
 
 - **Decision:** the full gate's versions job decides each package's version through Dev-Workflows' comparison pass,
-  on Linux, wherever the examples job runs. The examples job and the MAUI part's job follow it, side by side:
+  on Linux, where the change reaches the checks and on every push to `candidate` or to a long-term line's branch. The
+  examples job and the MAUI part's job follow it, side by side, and run where it runs:
   - the examples' Linux run packs the release's packages at the versions the job decided;
   - the MAUI part's job decides its own version from the job's decisions;
   - the examples' Windows run, which packs none of the release's packages, runs only where the change reaches the
@@ -56,6 +57,10 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   examples, then the MAUI part's 5, then the packages' 1.5. With the pass in a job of its own, a candidate run's
   longest chain is the pass, the examples' Linux run and the packages, about 13 minutes. On a candidate, the Windows
   run would wait for the pass and then check what the full gate already passed on, making the run about 15 minutes.
+  Two costs come with it. Every examples run waits for the pass, about 4 minutes, which lengthens only a run whose
+  browser shares end sooner than the examples' Windows run, such as one dispatched by hand with a narrow filter or
+  with repeats. A failed pass skips both examples runs and the MAUI part: the report names the versions job's failure,
+  and the Windows example hosts go unchecked in that run.
 - **Alternatives:** keeping the pass in the examples' Linux run, which holds the MAUI part behind both runs; giving the
   examples' Linux run a job of its own, which would repeat the job's steps; and keeping the Windows run on every
   candidate.
