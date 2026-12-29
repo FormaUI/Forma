@@ -112,12 +112,19 @@ The authentication context is the person the cascaded authentication state carri
 carrying another person, such as a sign-out, an expiry, another person signing in or a change of claims, invalidates
 it.
 
-- **The same person again keeps the context.** A new state that has already completed, carrying a principal equal to
-  the current one, stays in the current context, as a circuit that reconnects after a short drop sets its user again.
-  The displayed destination is checked again under it, and the page and its layout keep their instances and their
-  state. Two principals are equal where their identities, in order, have the same authentication type, the same name
-  and role claim types, and the same claims in the same order, by type, value, value type, issuer and original
-  issuer.
+- **The same person again keeps the context.** A new state that has already completed, carrying the person the
+  current state carried, stays in the current context. The displayed destination is checked again under it, and the
+  page and its layout keep their instances and their state. A circuit that reconnects after a short drop sets its user
+  again this way, where the host's authentication gives the reconnection the same claims in the same order.
+- **A person is what the state carried as it completed.** The route view reads it as the state completes:
+  - each identity, in order;
+  - its authentication type, and whether it is authenticated;
+  - its name and role claim types;
+  - its claims in order, each by type, value, value type, issuer and original issuer;
+  - its actor, read the same way.
+
+  What was read stays as it was read, so the same principal given a role in place and reported again carries another
+  person.
 - **A state still pending is a new context.** Its person can't be told until it completes, so it invalidates the
   context as another person does.
 - **What was admitted is withdrawn at once.** The displayed page leaves, and the destination's layout stands with
@@ -181,7 +188,7 @@ with the same pages, policies and principal, and admit or refuse alike.
 | A custom `IAuthorizationRequirementData` | Critical |
 | The authentication state changing while a destination is checked | Critical |
 | Another person admitted after a change of the authentication context, synchronously and asynchronously, holding no instance built for the first | Critical |
-| The same person in a new completed state keeping the page's and the layout's instances, its destination checked again; the same person in a pending state, and a change of claims, building them anew | Critical |
+| The same person in a new completed state, a principal built anew from the same identities, keeping the page's and the layout's instances, its destination checked again, a refusal and a move checked meanwhile committed in the kept layout; the same person in a pending state, and each respect a person is read by changed alone, in place among them, building them anew | Critical |
 | The same page type with a different protected resource | Critical |
 | Route A's check suspended, route B arriving with another `Resource`, route A resuming: the resource each attempt evaluated, and the destination committed | Critical |
 | Three overlapping checks completing out of order | High |

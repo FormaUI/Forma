@@ -6,15 +6,17 @@
 
 *Unreleased*
 
-### Fixed issues
+### Changed behavior
 
-- **A circuit reconnecting after a short drop** keeps the page `FormaAuthorizeRouteView` shows, and its layout, with
-  their state, so what the reader typed stays. The Server sets the circuit's user again as it reconnects, as a new
-  authentication state of the same claims, and the route view took every new state as another person, building the
-  layout and the page anew. A new state that has already completed with the same person now keeps them while the
-  page is checked again, and another person, a sign-out, a change of claims and a state still pending withdraw the
-  page at once, as [the authorize route view design](docs/proposals/authorize-route-view-design.md#authentication-changes)
-  sets out.
+- **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
+  layout, with their state, while the page is checked again, where every new state built them anew. A circuit that
+  reconnects after a short drop sets its user again this way, so what the reader typed stays where the host's
+  authentication gives the reconnection the same claims. Another person, a sign-out, a change of claims and a state
+  still pending withdraw the page at once, as
+  [the authorize route view design](docs/proposals/authorize-route-view-design.md#authentication-changes) sets out.
+  A host that reported the same person again to have the page built anew keys what has to be built anew by what
+  changed instead, such as its tenant. This answers
+  [a host's request 97](docs/requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again).
 
 ## `1.0.0-rc.8`
 

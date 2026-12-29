@@ -98,6 +98,82 @@
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Not one of the tests' people."),
         };
 
+    public static TheoryData<string> SamePersonCases { get; } = new()
+    {
+        "one identity",
+        "two identities",
+        "an actor",
+    };
+
+    // One of the staff, signed in as the case names.
+    private static ClaimsPrincipal GetSignedIn(string signedIn)
+        => signedIn switch
+        {
+            "one identity" => People.SeniorStaff,
+            "two identities" => new([GetStaffIdentity(), GetTenantIdentity()]),
+            "an actor" => new(GetStaffIdentity(actor: "Eve")),
+            _ => throw new ArgumentOutOfRangeException(nameof(signedIn), signedIn, "Not one of the tests' sign-ins."),
+        };
+
+    public static TheoryData<string> PersonChangeCases { get; } = new()
+    {
+        "a claim's issuer",
+        "a claim's original issuer",
+        "a claim's value type",
+        "the name claim type",
+        "the role claim type",
+        "the order of the claims",
+        "another identity",
+        "the order of the identities",
+        "an actor",
+        "another actor",
+        "not being authenticated",
+        "a claim added to the same principal",
+        "a claim removed from the same identity under a new principal",
+    };
+
+    // The person first signed in, and the person the change makes of them, read once they are signed in.
+    private static (ClaimsPrincipal Person, Func<ClaimsPrincipal, ClaimsPrincipal> Change) GetPersonChange(string change)
+        => change switch
+        {
+            "a claim's issuer" => (People.SeniorStaff, _ => new(GetStaffIdentity(level: new Claim(People.LevelClaim, "3", ClaimValueTypes.String, "Elsewhere")))),
+            "a claim's original issuer" => (People.SeniorStaff, _ => new(GetStaffIdentity(level: new Claim(People.LevelClaim, "3", ClaimValueTypes.String, ClaimsIdentity.DefaultIssuer, "Elsewhere")))),
+            "a claim's value type" => (People.SeniorStaff, _ => new(GetStaffIdentity(level: new Claim(People.LevelClaim, "3", ClaimValueTypes.Integer)))),
+            "the name claim type" => (People.SeniorStaff, _ => new(new ClaimsIdentity(People.SeniorStaff.Claims, "Test", ClaimTypes.GivenName, ClaimTypes.Role))),
+            "the role claim type" => (People.SeniorStaff, _ => new(new ClaimsIdentity(People.SeniorStaff.Claims, "Test", ClaimTypes.Name, ClaimTypes.GroupSid))),
+            "the order of the claims" => (People.SeniorStaff, _ => new(new ClaimsIdentity(People.SeniorStaff.Claims.Reverse(), "Test"))),
+            "another identity" => (People.SeniorStaff, _ => new([GetStaffIdentity(), GetTenantIdentity()])),
+            "the order of the identities" => (new([GetStaffIdentity(), GetTenantIdentity()]), _ => new([GetTenantIdentity(), GetStaffIdentity()])),
+            "an actor" => (People.SeniorStaff, _ => new(GetStaffIdentity(actor: "Eve"))),
+            "another actor" => (new(GetStaffIdentity(actor: "Eve")), _ => new(GetStaffIdentity(actor: "Finn"))),
+            "not being authenticated" => (People.SeniorStaff, _ => new(new UnauthenticatedIdentity(GetStaffIdentity()))),
+            "a claim added to the same principal" => (People.Copy(People.SeniorStaff), person =>
+            {
+                person.Identities.Single().AddClaim(new Claim(ClaimTypes.Role, "auditor"));
+
+                return person;
+            }),
+            "a claim removed from the same identity under a new principal" => (People.Copy(People.SeniorStaff), person =>
+            {
+                var identity = person.Identities.Single();
+                identity.RemoveClaim(identity.FindFirst(People.LevelClaim));
+
+                return new(identity);
+            }),
+            _ => throw new ArgumentOutOfRangeException(nameof(change), change, "Not one of the tests' changes."),
+        };
+
+    // The identity of one of the staff at level 3, its level claim the one given, acting for the actor named.
+    private static ClaimsIdentity GetStaffIdentity(Claim? level = null, string? actor = null)
+        => new(People.SeniorStaff.Claims.Select(claim => claim.Type == People.LevelClaim && level is not null ? level : claim), "Test")
+        {
+            Actor = actor is null ? null : new ClaimsIdentity([new Claim(ClaimTypes.Name, actor)], "Test"),
+        };
+
+    // An identity the staff's tenant signs them in with, beside their own.
+    private static ClaimsIdentity GetTenantIdentity()
+        => new([new Claim("tenant", "north")], "Tenant");
+
     public sealed class Admission
     {
         [Theory]
@@ -598,16 +674,18 @@
                 () => Assert.Equal("Standings", cut.Find(".section").TextContent));
         }
 
-        [Fact]
-        public void Should_keep_the_layout_and_page_for_the_same_person_in_a_new_completed_state_and_check_the_page_again()
+        [Theory]
+        [MemberData(nameof(SamePersonCases), MemberType = typeof(FormaAuthorizeRouteViewTests))]
+        public void Should_keep_the_layout_and_page_for_the_same_person_in_a_new_completed_state_and_check_the_page_again(string signedIn)
         {
             // Arrange
             using var ctx = CreateContext();
             var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
-            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var person = GetSignedIn(signedIn);
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), person);
             var layout = cut.FindComponent<FrameLayout>().Instance;
             var page = cut.FindComponent<FirstPage>().Instance;
-            var samePerson = People.SeniorStaff.Clone();
+            var samePerson = People.Copy(person);
 
             // Act — a new principal of the same claims, as a circuit that reconnects sets its user again
             SignIn(cut, samePerson);
@@ -631,12 +709,58 @@
             checks.IsHolding = true;
 
             // Act
-            SignIn(cut, People.SeniorStaff.Clone());
+            SignIn(cut, People.Copy(People.SeniorStaff));
 
             // Assert
             Assert.Equal("First Page", ReadShown(cut));
             await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
             Assert.Same(page, cut.FindComponent<FirstPage>().Instance);
+        }
+
+        [Fact]
+        public async Task Should_draw_the_refusal_in_the_kept_layout_once_the_same_persons_new_check_refuses_the_page()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            checks.IsHolding = true;
+            SignIn(cut, People.Copy(People.SeniorStaff));
+
+            // Act
+            await cut.ReleaseAsync(checks.Authorizations[^1].Refuse);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Refused Cleo", ReadShown(cut)),
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Empty(cut.FindComponents<FirstPage>()));
+        }
+
+        [Fact]
+        public async Task Should_commit_a_move_in_the_kept_layout_once_its_check_under_the_same_persons_new_state_admits_it()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+            var earlier = checks.Authorizations[^1];
+
+            // Act
+            SignIn(cut, People.Copy(People.SeniorStaff));
+
+            // Assert
+            await cut.ReleaseAsync(earlier.Admit);
+            Assert.Equal("First Page", ReadShown(cut));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Multiple(
+                () => Assert.Equal("Second Page", ReadShown(cut)),
+                () => Assert.Equal("Results", cut.Find(".section").TextContent),
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance));
         }
 
         [Fact]
@@ -653,7 +777,7 @@
 
             // Assert
             Assert.Equal("Authorizing", ReadShown(cut));
-            await cut.ReleaseAsync(() => pending.SetResult(new AuthenticationState(People.SeniorStaff.Clone())));
+            await cut.ReleaseAsync(() => pending.SetResult(new AuthenticationState(People.Copy(People.SeniorStaff))));
             Assert.Multiple(
                 () => Assert.Equal("First Page", ReadShown(cut)),
                 () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance));
@@ -693,6 +817,23 @@
 
             // Assert
             Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance);
+        }
+
+        [Theory]
+        [MemberData(nameof(PersonChangeCases), MemberType = typeof(FormaAuthorizeRouteViewTests))]
+        public void Should_make_the_layout_anew_for_a_person_who_differs_in(string change)
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var (person, makeNext) = GetPersonChange(change);
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), person);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+
+            // Act
+            SignIn(cut, makeNext(person));
+
+            // Assert
+            Assert.NotSame(layout, cut.FindComponent<FrameLayout>().Instance);
         }
     }
 
@@ -738,7 +879,7 @@
             var page = cut.FindComponent<FirstPage>().Instance;
 
             // Act
-            await cut.ReleaseAsync(() => provider.SignIn(People.SeniorStaff.Clone()));
+            await cut.ReleaseAsync(() => provider.SignIn(People.Copy(People.SeniorStaff)));
 
             // Assert
             Assert.Multiple(
@@ -909,7 +1050,7 @@
             var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff, focusSelector: "h1");
 
             // Act
-            SignIn(cut, People.SeniorStaff.Clone());
+            SignIn(cut, People.Copy(People.SeniorStaff));
 
             // Assert
             ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 1);

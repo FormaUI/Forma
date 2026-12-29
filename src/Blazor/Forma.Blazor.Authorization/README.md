@@ -43,7 +43,7 @@ becomes its `FocusSelector`:
 | `RouteData` | The page the router found, required |
 | `DefaultLayout` | The layout of a page that names none |
 | `NotAuthorized` | What a refused page draws, given the authentication state, in the layout the refused page names; "Not authorized" where it is null |
-| `Authorizing` | What the destination's layout draws while nothing admitted can be shown, before the first page is admitted and after the person changes; "Authorizing…" where it is null |
+| `Authorizing` | What the destination's layout draws while nothing admitted can be shown, before the first page is admitted and after a new state carrying another person or still pending; "Authorizing…" where it is null |
 | `Resource` | The resource the page's policy is checked against |
 | `FocusSelector` | The selector of the element the focus moves to once a destination is shown, a refusal included |
 
@@ -83,9 +83,12 @@ way, since its person can't be told until it completes. A permission revoked wit
 provider reporting a new state stands until the next check, as it does under Blazor.
 
 A new state that has already completed with the same person keeps the page and its layout, their instances and their
-state, while the page is checked again. On the Server, a circuit that reconnects after a short drop sets its user
-again this way, so what the reader typed stays. The same person is a principal whose identities, in order, have the
-same authentication type, name and role claim types, and the same claims in the same order.
+state, while the page is checked again. The same person is a principal whose identities, in order, have the same
+authentication type, whether each is authenticated, the same name and role claim types, the same claims in the same
+order and the same actor, as they stood when the earlier state completed. On the Server, a circuit that reconnects
+after a short drop sets its user again, so what the reader typed stays where the host's authentication gives the
+reconnection the same claims in the same order. A claim that differs, as a token's expiry renewed between the two
+connections does, builds the layout and the page anew.
 
 A scoped service, an application cache or anything else held outside the route view keeps its own user-specific
 state, which the host clears.

@@ -34,7 +34,7 @@
 
 | # | Change | Target | Model time |
 | ---: | --- | --- | ---: |
-| 78 | An authorize route view keeping its page and layout for the same person in a new completed authentication state, as a reconnecting circuit sets, for [a host's request 97](requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again), as [the decision](decisions.md#an-authorize-route-view-keeps-its-page-for-the-same-person-signed-in-again) holds | — | — |
+| 78 | An authorize route view keeping its page and layout for the same person in a new completed authentication state, as a reconnecting circuit sets, for [a host's request 97](requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again), as [the decision](decisions.md#an-authorize-route-view-keeps-its-page-for-the-same-person) holds | — | — |
 
 ## Outstanding work
 

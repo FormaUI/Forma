@@ -30,6 +30,11 @@ internal static class People
     /// <summary>Another of the staff at level 3, signed in after <see cref="SeniorStaff"/>.</summary>
     public static ClaimsPrincipal OtherStaff { get; } = Create("Dan", level: 3, "staff");
 
+    /// <summary>A principal of its own carrying the person <paramref name="user"/> carries, each identity and claim made anew.</summary>
+    /// <param name="user">The person.</param>
+    public static ClaimsPrincipal Copy(ClaimsPrincipal user)
+        => new(user.Identities.Select(CopyIdentity));
+
     /// <summary>The authentication state of <paramref name="user"/>, as a completed task.</summary>
     /// <param name="user">The person.</param>
     public static Task<AuthenticationState> GetState(ClaimsPrincipal user)
@@ -54,4 +59,10 @@ internal static class People
         => new(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, name), new Claim(LevelClaim, level.ToString(System.Globalization.CultureInfo.InvariantCulture)), .. roles.Select(role => new Claim(ClaimTypes.Role, role))],
             authenticationType: "Test"));
+
+    private static ClaimsIdentity CopyIdentity(ClaimsIdentity identity)
+        => new(identity.Claims, identity.AuthenticationType, identity.NameClaimType, identity.RoleClaimType)
+        {
+            Actor = identity.Actor is { } actor ? CopyIdentity(actor) : null,
+        };
 }

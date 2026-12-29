@@ -22,10 +22,14 @@ using Microsoft.AspNetCore.Components.Routing;
 /// <para>
 /// A new authentication state task carrying another person advances the authentication generation and withdraws what was
 /// committed, so the destination's layout stands with <see cref="Authorizing"/> until the new state is authorized. The generation
-/// keys the layout's subtree, so a layout and a page built for one authentication context are never handed to the next. A task
-/// that has already completed with a principal equal to the current one, as a reconnecting circuit sets, keeps the generation and
-/// what was committed while the destination is checked again. A task still pending carries a person that can't be told yet, and
-/// advances the generation as another person does.
+/// keys the layout's subtree, so a layout and a page built for one authentication context are never handed to the next.
+/// </para>
+/// <para>
+/// The route view reads the person a task carries as the task completes: each identity in order, with its authentication type,
+/// whether it is authenticated, its name and role claim types, its claims in order and its actor. A task that has already
+/// completed carrying the person the current task carried keeps the generation and what was committed while the destination is
+/// checked again, as when a reconnecting circuit sets its user again. A principal changed in place reads as the person it has
+/// become. A task still pending carries a person that can't be told yet, and advances the generation as another person does.
 /// </para>
 /// <para>
 /// Where no authentication state cascades, the route view draws a <see cref="CascadingAuthenticationState"/> holding a route view of
@@ -35,8 +39,10 @@ using Microsoft.AspNetCore.Components.Routing;
 [CacheBehavior(CacheBehavior.Throw)]
 public sealed class FormaAuthorizeRouteView : FormaComponentBase
 {
-    // The authentication context the committed destination belongs to, and its generation, which keys the layout's subtree.
+    // The latest authentication state, the person it carried as it completed, and the generation of the authentication context it
+    // belongs to, which keys the layout's subtree.
     private Task<AuthenticationState>? _authenticationStateTask;
+    private PersonIdentity[]? _person;
     private int _authenticationGeneration;
 
     // The generation of the latest authorization attempt.
@@ -96,8 +102,10 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
 
         if (authenticationStateTask != _authenticationStateTask)
         {
-            var isSamePerson = IsSamePerson(_authenticationStateTask, authenticationStateTask);
+            var person = ReadCompletedPerson(authenticationStateTask);
+            var isSamePerson = IsSamePerson(_person, person);
             _authenticationStateTask = authenticationStateTask;
+            _person = person;
 
             if (!isSamePerson)
             {
@@ -215,6 +223,13 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
         try
         {
             authenticationState = await attempt.AuthenticationStateTask;
+
+            // A state still pending as it arrived is read as it completes.
+            if (attempt.AuthenticationStateTask == _authenticationStateTask && _person is null)
+            {
+                _person = ReadPerson(authenticationState.User);
+            }
+
             isAuthorized = await IsAuthorizedAsync(attempt, authenticationState.User);
         }
         catch (Exception exception) when (!IsCurrent(attempt))
@@ -232,29 +247,20 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
         }
     }
 
-    // Whether both states have completed with equal principals, their identities alike in order.
-    private static bool IsSamePerson(Task<AuthenticationState>? current, Task<AuthenticationState> next)
-    {
-        if (current is not { IsCompletedSuccessfully: true } || !next.IsCompletedSuccessfully)
-        {
-            return false;
-        }
+    // The person a state that has completed carries, as it stands.
+    private static PersonIdentity[]? ReadCompletedPerson(Task<AuthenticationState> authenticationStateTask)
+        => authenticationStateTask.IsCompletedSuccessfully ? ReadPerson(authenticationStateTask.Result.User) : null;
 
-        var currentIdentities = current.Result.User.Identities.ToArray();
-        var nextIdentities = next.Result.User.Identities.ToArray();
+    // The person a principal carries as it stands: each of its identities, in order.
+    private static PersonIdentity[] ReadPerson(ClaimsPrincipal user)
+        => [.. user.Identities.Select(PersonIdentity.Read)];
 
-        return currentIdentities.Length == nextIdentities.Length
-            && currentIdentities.Zip(nextIdentities).All(pair => IsSameIdentity(pair.First, pair.Second));
-    }
-
-    private static bool IsSameIdentity(ClaimsIdentity current, ClaimsIdentity next)
-        => current.AuthenticationType == next.AuthenticationType
-            && current.NameClaimType == next.NameClaimType
-            && current.RoleClaimType == next.RoleClaimType
-            && current.Claims.Select(ReadClaim).SequenceEqual(next.Claims.Select(ReadClaim));
-
-    private static (string Type, string Value, string ValueType, string Issuer, string OriginalIssuer) ReadClaim(Claim claim)
-        => (claim.Type, claim.Value, claim.ValueType, claim.Issuer, claim.OriginalIssuer);
+    // Whether both people were read, and their identities are alike in order.
+    private static bool IsSamePerson(PersonIdentity[]? current, PersonIdentity[]? next)
+        => current is not null
+            && next is not null
+            && current.Length == next.Length
+            && current.Zip(next).All(pair => pair.First.IsSame(pair.Second));
 
     private bool IsCurrent(AuthorizationAttempt attempt)
         => attempt.RequestGeneration == _requestGeneration
@@ -297,4 +303,34 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
 
     // The key of the focus frame, apart from the layout's, which takes the generation itself.
     private readonly record struct FocusKey(int AuthenticationGeneration);
+
+    // An identity of a person as it was read, compared through IsSame, since a record compares its claims' array by reference.
+    private sealed record PersonIdentity(
+        string? AuthenticationType,
+        bool IsAuthenticated,
+        string NameClaimType,
+        string RoleClaimType,
+        PersonClaim[] Claims,
+        PersonIdentity? Actor)
+    {
+        public static PersonIdentity Read(ClaimsIdentity identity)
+            => new(
+                identity.AuthenticationType,
+                identity.IsAuthenticated,
+                identity.NameClaimType,
+                identity.RoleClaimType,
+                [.. identity.Claims.Select(claim => new PersonClaim(claim.Type, claim.Value, claim.ValueType, claim.Issuer, claim.OriginalIssuer))],
+                identity.Actor is { } actor ? Read(actor) : null);
+
+        public bool IsSame(PersonIdentity other)
+            => AuthenticationType == other.AuthenticationType
+                && IsAuthenticated == other.IsAuthenticated
+                && NameClaimType == other.NameClaimType
+                && RoleClaimType == other.RoleClaimType
+                && Claims.AsSpan().SequenceEqual(other.Claims)
+                && (Actor is null ? other.Actor is null : other.Actor is { } otherActor && Actor.IsSame(otherActor));
+    }
+
+    // A claim of an identity as it was read.
+    private readonly record struct PersonClaim(string Type, string Value, string ValueType, string Issuer, string OriginalIssuer);
 }
