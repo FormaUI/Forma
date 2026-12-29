@@ -396,8 +396,8 @@ jobs:
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
   # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
   # runner of its own. Linux's pack makes the release's packages, so the job runs where the versions job it follows does,
-  # on a push to candidate or to a long-term line's branch whatever the change reaches, and its Windows run, which makes
-  # none of them, only where the change reaches the checks.
+  # so on every push to candidate or to a long-term line's branch whatever the change reaches, and its Windows run, which
+  # makes none of them, only where the change reaches the checks.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [versions]
