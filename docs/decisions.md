@@ -52,10 +52,10 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 *December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
 
 - **Decision:** a Linux tier run removes, before it starts its container, the build volume of each working tree git no
-  longer lists, and the .NET volume and the image of each Playwright tag the checks no longer name, as
-  [the verification design](proposals/verification-design.md#the-linux-tier) sets out. NuGet's volume, the current
-  tag's volume and image, and every volume the tier doesn't name stay. A volume or an image a container still uses
-  stays, with a warning.
+  longer lists, and the .NET volume and the image of each Playwright tag no listed working tree names, as
+  [the verification design](proposals/verification-design.md#the-linux-tier) sets out. NuGet's volume, the running
+  tree's build volume, and every volume the tier doesn't name stay, and so does every .NET volume where a listed
+  working tree's tag can't be read. A volume or an image a container still uses stays, with a warning.
 - **Why:** the tier kept a volume for every working tree it ever ran in, each a full copy of the tree with its build
   output, and a volume and a 5 GB image for every tag it ran on, and nothing removed them. The machine held about
   16 GB of Forma's that no run would read again.

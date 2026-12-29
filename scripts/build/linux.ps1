@@ -16,8 +16,8 @@ another volume once and NuGet's packages are kept in a third, so a later run sta
 shows in this run's progress feed as it goes, and the
 browser checks' results are written to artifacts/browser/results, as a Windows run writes them. The container is
 removed however the run ends, and the volumes and the image are kept. As a run starts, it removes the build volume of
-each working tree git no longer lists, and the .NET volume and the image of each Playwright tag the checks no longer
-name. It needs Docker.
+each working tree git no longer lists, and the .NET volume and the image of each Playwright tag no listed working tree
+names. It needs Docker.
 
 .PARAMETER Browser
 Runs the browser checks, as browser.ps1 does.

@@ -315,8 +315,8 @@ sized as that runner is, four cores and 16 GB, so a run that outgrows the runner
   run. The SDK `global.json` pins is installed into another volume once, NuGet's packages are kept in a third, and
   the image stays, so a run's time goes to what changed and to checking it.
 - **It keeps only what a run uses.** As a run starts, it removes the volume of each working tree git no longer lists,
-  and the .NET volume and the image of each Playwright tag the checks no longer name, so a working tree that's gone
-  leaves no copy behind.
+  and the .NET volume and the image of each Playwright tag no listed working tree names, so a working tree that's
+  gone leaves no copy behind. Where a working tree's tag can't be read, every .NET volume stays.
 - **It is a heavy run,** so it starts once the machine has room. Its progress shows in its run's feed as it goes,
   and the browser checks' results are written where a Windows run writes them. The container is removed however the
   run ends.

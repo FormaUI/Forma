@@ -171,7 +171,7 @@ $cases = @(
     @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once the machine has room'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', 'once the machine has room', "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
     @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "'-PackageProperties:-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
-    @{ Name = 'the Linux tier removes, as it starts, the volumes of working trees git no longer lists and the volumes and images of tags the checks no longer name'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('remove the build volume of each working tree git no longer lists', 'the .NET volume and the image of each Playwright tag the checks no longer name') }
+    @{ Name = 'the Linux tier removes, as it starts, the volumes of working trees git no longer lists and the volumes and images of tags no listed working tree names'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('remove the build volume of each working tree git no longer lists', 'the .NET volume and the image of each Playwright tag no listed working tree names') }
     @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally';Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results', 'package-baselines') }
@@ -2058,35 +2058,125 @@ finally {
 }
 
 # The Linux tier removes, as a run starts, what no run uses, telling a build volume by the working tree it is named for
-# and a .NET volume by its tag, so the choice is made here from the names alone: the repository's own tree, a worktree
-# git lists, in the form git writes its path, and one it no longer lists, beside another tag and a volume not the tier's.
-$linuxCleanupName = 'the Linux tier takes the build volumes of working trees git no longer lists, and the .NET volumes and images of other tags, alone'
+# and a .NET volume by its tag, so the choice is made here from the names and the trees' packages alone: the
+# repository's own tree, a worktree git lists, in the form git writes its path, on a tag of its own, and one it no longer
+# lists, beside another tag and a volume not the tier's. A list that leaves the running tree out, as a junction to it
+# would, keeps its build volume, and a listed tree whose tag can't be read keeps every .NET volume.
+$linuxCleanupName = 'the Linux tier takes the build volumes of working trees git no longer lists, and the .NET volumes and images of tags no listed working tree names, alone'
+$cleanupFolder = Join-Path $temporaryFolder "forma-linux-cleanup-$([guid]::NewGuid().ToString('N'))"
 
 try {
+    $listedTree = Join-Path $cleanupFolder 'listed-tree'
+    $null = New-Item -ItemType Directory -Path $listedTree -Force
+    Set-Content -LiteralPath (Join-Path $listedTree 'Directory.Packages.props') -Value '<Project><ItemGroup><PackageVersion Include="Microsoft.Playwright" Version="0.2.0" /></ItemGroup></Project>'
+
     $cleanup = & (Get-Module Forma.Build) {
         param($Root, $Listed, $Gone)
 
         $tier = Get-LinuxTier -Context (Initialize-BuildContext -RepositoryRoot $Root)
         $volumes = @(
             (Get-LinuxBuildVolumeName -Place $Root), (Get-LinuxBuildVolumeName -Place $Listed), (Get-LinuxBuildVolumeName -Place $Gone)
-            $tier.DotNetVolume, 'forma-linux-dotnet-v0.1.0-noble', $tier.NuGetVolume, 'another-project-data'
+            $tier.DotNetVolume, 'forma-linux-dotnet-v0.1.0-noble', 'forma-linux-dotnet-v0.2.0-noble', $tier.NuGetVolume, 'another-project-data'
         )
 
         [pscustomobject]@{
-            Expected = @((Get-LinuxBuildVolumeName -Place $Gone), 'forma-linux-dotnet-v0.1.0-noble')
-            Image    = "$($tier.Image.Substring(0, $tier.Image.LastIndexOf(':'))):v0.1.0-noble"
-            Stale    = Get-StaleLinuxTierResource -Tier $tier -Place @($Root, $Listed.Replace('\', '/')) -Volume $volumes
+            Expected  = @((Get-LinuxBuildVolumeName -Place $Gone), 'forma-linux-dotnet-v0.1.0-noble')
+            Image     = "$($tier.Image.Substring(0, $tier.Image.LastIndexOf(':'))):v0.1.0-noble"
+            OwnVolume = $tier.BuildVolume
+            Stale     = Get-StaleLinuxTierResource -Tier $tier -Place @($Root, $Listed.Replace('\', '/')) -Volume $volumes
+            Unlisted  = Get-StaleLinuxTierResource -Tier $tier -Place @($Listed) -Volume $volumes
+            Unread    = Get-StaleLinuxTierResource -Tier $tier -Place @($Root, $Gone) -Volume $volumes
         }
-    } $repositoryRoot (Join-Path $temporaryFolder 'listed-tree') (Join-Path $temporaryFolder 'gone-tree')
+    } $repositoryRoot $listedTree (Join-Path $cleanupFolder 'gone-tree')
 
     $wrong = @(
         if ((@($cleanup.Stale.Volumes) -join ', ') -cne ($cleanup.Expected -join ', ')) { "the volumes no run uses were '$(@($cleanup.Stale.Volumes) -join ', ')', where '$($cleanup.Expected -join ', ')' was expected" }
         if ((@($cleanup.Stale.Images) -join ', ') -cne $cleanup.Image) { "the images no run uses were '$(@($cleanup.Stale.Images) -join ', ')', where '$($cleanup.Image)' was expected" }
+        if (@($cleanup.Stale.Unread).Count -ne 0) { "a listed tree's tag couldn't be read: $(@($cleanup.Stale.Unread) -join '; ')" }
+        if ($cleanup.OwnVolume -cin @($cleanup.Unlisted.Volumes)) { "the running tree's build volume was taken where git's list left the tree out" }
+        if (@($cleanup.Unread.Volumes | Where-Object { $_ -clike 'forma-linux-dotnet-*' }).Count -ne 0 -or @($cleanup.Unread.Images).Count -ne 0) { "a .NET volume or an image was taken where a listed tree's tag couldn't be read" }
+        if (@($cleanup.Unread.Unread).Count -ne 1 -or @($cleanup.Unread.Unread)[0] -notlike '*gone-tree*') { "the tree whose tag couldn't be read was not named: '$(@($cleanup.Unread.Unread) -join '; ')'" }
     )
     $linuxCleanup = [pscustomobject]@{ Name = $linuxCleanupName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
     $linuxCleanup = [pscustomobject]@{ Name = $linuxCleanupName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $cleanupFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# The Linux tier's removal asks git for the working trees and Docker for its volumes, so it runs here against a
+# repository of its own and a Docker that answers from the environment and writes each call down: a volume Docker
+# refuses to remove stays with a warning, an image Docker doesn't hold is passed over, and a git that can't list the
+# working trees stops the run before anything is removed.
+$linuxRemovalName = 'the Linux tier warns of a volume Docker keeps, passes over an image Docker lacks, and removes nothing where git lists no working tree'
+$removalFolder = Join-Path $temporaryFolder "forma-linux-removal-$([guid]::NewGuid().ToString('N'))"
+$savedPath = $env:PATH
+$savedLog = $env:FORMA_TEST_DOCKER_LOG
+$savedVolumes = $env:FORMA_TEST_DOCKER_VOLUMES
+$savedRefused = $env:FORMA_TEST_DOCKER_REFUSED
+$savedGitDirectory = $env:GIT_DIR
+
+try {
+    $tools = Join-Path $removalFolder 'tools'
+    $removalTree = Join-Path $removalFolder 'tree'
+    $null = New-Item -ItemType Directory -Path $tools, $removalTree -Force
+    Set-Content -LiteralPath (Join-Path $removalTree 'Directory.Packages.props') -Value '<Project><ItemGroup><PackageVersion Include="Microsoft.Playwright" Version="0.3.0" /></ItemGroup></Project>'
+    git -C $removalTree init -q
+    Set-Content -LiteralPath (Join-Path $tools 'docker.ps1') -Value @'
+Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value ($args -join ' ')
+if ($args[0] -eq 'volume' -and $args[1] -eq 'ls') { $env:FORMA_TEST_DOCKER_VOLUMES -split ';'; exit 0 }
+if ($args[0] -eq 'volume' -and $args[1] -eq 'rm' -and $args[2] -eq $env:FORMA_TEST_DOCKER_REFUSED) { 'the volume is in use'; exit 1 }
+exit 0
+'@
+    $env:PATH = $tools + [System.IO.Path]::PathSeparator + $env:PATH
+    $env:FORMA_TEST_DOCKER_LOG = Join-Path $removalFolder 'docker.log'
+
+    $removal = & (Get-Module Forma.Build) {
+        param($Root, $Tree, $Folder)
+
+        $tier = Get-LinuxTier -Context (Initialize-BuildContext -RepositoryRoot $Root)
+        $goneVolume = Get-LinuxBuildVolumeName -Place (Join-Path $Folder 'gone-tree')
+        $env:FORMA_TEST_DOCKER_VOLUMES = @($goneVolume, 'forma-linux-dotnet-v0.1.0-noble', 'forma-linux-dotnet-v0.3.0-noble') -join ';'
+        $env:FORMA_TEST_DOCKER_REFUSED = $goneVolume
+        $null = Remove-StaleLinuxTierResource -Tier $tier -RepositoryRoot $Tree -WarningVariable warnings -WarningAction SilentlyContinue 6> $null
+        $calls = @(Get-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG)
+
+        Remove-Item -LiteralPath $env:FORMA_TEST_DOCKER_LOG
+        $env:GIT_DIR = Join-Path $Folder 'no-repository'
+        $refusal = try { Remove-StaleLinuxTierResource -Tier $tier -RepositoryRoot $Tree 2> $null 6> $null; $null } catch { $_.Exception.Message }
+
+        [pscustomobject]@{
+            GoneVolume  = $goneVolume
+            Image       = "$($tier.Image.Substring(0, $tier.Image.LastIndexOf(':'))):v0.1.0-noble"
+            Calls       = $calls
+            Warnings    = @($warnings | ForEach-Object { "$_" })
+            Refusal     = $refusal
+            Unlisted    = Test-Path -LiteralPath $env:FORMA_TEST_DOCKER_LOG
+        }
+    } $repositoryRoot $removalTree $removalFolder
+
+    $wrong = @(
+        if ($removal.Calls -notcontains "volume rm $($removal.GoneVolume)" -or $removal.Calls -notcontains 'volume rm forma-linux-dotnet-v0.1.0-noble') { "the volumes no run uses were not both removed: $($removal.Calls -join '; ')" }
+        if ($removal.Calls -contains 'volume rm forma-linux-dotnet-v0.3.0-noble') { "the .NET volume of the listed tree's tag was removed" }
+        if ($removal.Calls -notcontains "image ls --quiet $($removal.Image)" -or ($removal.Calls | Where-Object { $_ -like 'image rm *' })) { "the image Docker doesn't hold was not passed over: $($removal.Calls -join '; ')" }
+        if (@($removal.Warnings | Where-Object { $_ -like "Docker kept the volume $($removal.GoneVolume)*the volume is in use*" }).Count -ne 1) { "the volume Docker kept was not warned of: '$($removal.Warnings -join '; ')'" }
+        if ($removal.Refusal -notlike "git couldn't list the working trees of *") { "a git that couldn't list the working trees didn't stop the removal: '$($removal.Refusal)'" }
+        if ($removal.Unlisted) { "Docker was asked for its volumes after git couldn't list the working trees" }
+    )
+    $linuxRemoval = [pscustomobject]@{ Name = $linuxRemovalName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $linuxRemoval = [pscustomobject]@{ Name = $linuxRemovalName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    $env:PATH = $savedPath
+    $env:FORMA_TEST_DOCKER_LOG = $savedLog
+    $env:FORMA_TEST_DOCKER_VOLUMES = $savedVolumes
+    $env:FORMA_TEST_DOCKER_REFUSED = $savedRefused
+    $env:GIT_DIR = $savedGitDirectory
+    Remove-Item -LiteralPath $removalFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # The Linux tier runs its script in the container through pwsh -File, which reads its words as the command line does, so
@@ -2426,7 +2516,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
