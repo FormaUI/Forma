@@ -319,7 +319,9 @@ jobs:
   # The versions of the packages a release carries, which Dev-Workflows' comparison pass decides on Linux, where the
   # examples' pack makes them: it packs the solution twice at its comparison version, holds the two builds to each other,
   # and decides each package's version against the latest release's release manifest. The examples' Linux pack and the
-  # MAUI part's job both read its decisions, so they run side by side. It runs wherever the examples job does.
+  # MAUI part's job both read its decisions, so they follow it side by side, and run where it runs: where the change
+  # reaches the checks, and on every push to candidate or to a long-term line's branch, whose packages the examples' Linux
+  # pack makes.
   versions:
     name: package versions
     if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
@@ -393,13 +395,12 @@ jobs:
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
   # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
-  # runner of its own. Linux's pack makes the release's packages, so a push to candidate or to a long-term line's branch
-  # runs the job whatever the change reaches, and its Windows run, which makes none of them, only where the change
-  # reaches the checks.
+  # runner of its own. Linux's pack makes the release's packages, so the job runs where the versions job it follows does,
+  # on a push to candidate or to a long-term line's branch whatever the change reaches, and its Windows run, which makes
+  # none of them, only where the change reaches the checks.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [versions]
-    if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
