@@ -1,9 +1,9 @@
-# Runs the fast gate a person runs while working, on Linux, for a pull request into dev from a fork, whose author's own
-# run of the gate nobody saw, and for a run dispatched by hand, each job where the change reaches it: a change to prose
-# alone runs the documents' check alone. A push runs nothing: whoever pushes to the repository runs the fast gate before
-# the push. A pull request from one of the repository's own branches skips every job, which its required checks take as
-# passed for the same reason. The gate itself lives in the repository, not here, so the two cannot drift: this file
-# installs a toolchain and invokes one script.
+# Runs the fast gate a person runs while working, on Linux, and the documents' check beside it, for a pull request into
+# dev from a fork, whose checks nobody ran before it, and for a run dispatched by hand. Each such run runs every job. A
+# push runs nothing: a change's affected set passes on the machine before dev moves to it. A pull request from one of the
+# repository's own branches skips every job, which its required checks take as passed for the same reason. The gate
+# itself lives in the repository, not here, so the two cannot drift: this file installs a toolchain and invokes one
+# script.
 name: Fast
 # A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
 run-name: ${{ inputs.reason }}
@@ -37,46 +37,15 @@ jobs:
   # Each job stops at 45 minutes, well past what any job takes, so a stalled job fails rather than holding its run
   # for GitHub's six hours.
 
-  # What the change reaches, by Dev-Workflows' reach, for a fork's pull request and a run dispatched by hand alone: a
-  # pull request from one of the repository's own branches skips every job, which its required checks take as passed.
-  # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
-  # reach the fast gate. A dispatched run, and a change to this file, reach both.
-  reach:
-    name: reach
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-
-    permissions:
-      contents: read
-      # The workflow's earlier runs are read.
-      actions: read
-
-    outputs:
-      parts: ${{ steps.reach.outputs.parts }}
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      # The documents reach the documents' check, and so does what it reads beside them: the version Directory.Build.props
-      # declares, the projects that decide which documents ship, and the module that lists them.
-      - name: Work out what the change reaches
-        id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
-        with:
-          parts: |
-            documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1
-            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
+  # Each job runs for a fork's pull request and a run dispatched by hand alone: a pull request from one of the
+  # repository's own branches skips it, which its required checks take as passed.
 
   # Every Markdown document's links and anchors, and the documents against the documentation standard, through
   # Dev-Workflows' documents check. A link at a tag or a commit resolves in the repository's history, which the whole
   # history checked out gives.
   documents:
     name: documents
-    needs: reach
-    if: fromJSON(needs.reach.outputs.parts).documents
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -96,7 +65,7 @@ jobs:
           "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Check the documents
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           release: ${{ steps.shipped.outputs.release }}
           pinned: ${{ steps.shipped.outputs.documents }}
@@ -107,8 +76,7 @@ jobs:
   # included.
   fast:
     name: fast (ubuntu-latest)
-    needs: reach
-    if: fromJSON(needs.reach.outputs.parts).checks
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -149,17 +117,17 @@ jobs:
       - name: Run the fast gate
         run: pwsh ./build.ps1 Fast
 
-  # The workflow's one status, which a ruleset can require: every job the change reached passed, and a job it didn't
-  # reach, skipped, counts as passed.
+  # The workflow's one status, which a ruleset can require: every job the run ran passed, and a job a pull request from
+  # one of the repository's own branches skipped counts as passed.
   status:
     name: Gate
-    needs: [reach, documents, fast]
+    needs: [documents, fast]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Hold the run to every job the change reached
+      - name: Hold the run to every job it ran
         shell: pwsh
         env:
           RESULTS: ${{ toJSON(needs) }}
@@ -169,4 +137,4 @@ jobs:
               "Failed: $($failed -join ', ')"
               exit 1
           }
-          'Every job the change reached passed.'
+          'Every job the run ran passed.'

@@ -3,7 +3,7 @@
 [Roadmap](roadmap.md)
 
 The decisions a later session must keep for Forma, newest first, as
-[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/records.md#what-outlives-a-session)
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/records.md#what-outlives-a-session)
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
@@ -26,6 +26,83 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Data views and virtualization](#data-views-and-virtualization) | How a data view reads, orders, selects and draws its items |
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
+
+## The check map keeps Forma's own selection, and leaves to CI what the machine can't run
+
+*December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11`, its `ci` checks for the maintainer
+to confirm · Accepted · In force*
+
+- **Decision:** `.config/checks.json`, the check map Dev-Workflows' `Complete-Landing` runs a change's affected set
+  from, names three kinds of check, as
+  [the verification design](proposals/verification-design.md#what-a-change-runs) sets out:
+  - **Fast,** the fast gate, runs always.
+  - **Reached** runs what `affected.ps1`'s selection reaches of the rest of the gate, through the select command
+    `scripts/build/select.ps1` and the check `scripts/build/reached.ps1`. Its items are the format check, the locale
+    lint, the build's own cases and the shuffled script tests, each by the paths it reads; the test projects the fast
+    gate leaves out; a changed package's files; and the browser checks, with their early runs, on the machine, on
+    Android where an emulator is installed, and in the Linux tier, but for the web view collection's, which run on
+    Windows alone. A change reaching every test project and every browser check reaches every item. The items run in
+    that order, up to the first that fails.
+  - **Android, iOS and Mac Catalyst, and Examples and packages** run in CI. The machine has no Android emulator
+    installed and no Mac, and CI packs the release's packages, runs the examples' smoke checks, the examples' locale
+    lint and the locale file format checks on them, and compares them with their published versions and validates
+    them.
+  - A wide change set lands through `Complete-Landing` as every other change does, its affected set run on the
+    machine.
+  - A branch re-signed for dev's ruleset lands through `Complete-Landing` again, whose passes, keyed by the content of
+    the files they read, cover a tree the signatures left unchanged.
+- **Why:** Dev-Workflows `1.0.0-rc.11` lands every change through `Complete-Landing`, and its migration keeps a
+  project's own selection through its checks' select commands. `affected.ps1` already decides what a change reaches,
+  so a select command over it adds no second rule. The move to `Get-AffectedSet`'s own selection waits for its design,
+  as [the maintainer decided](#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design).
+  `1.0.0-rc.11` holds a check the machine can run in local integration, so Android, which the Reached check runs
+  once an emulator is installed where the landing reads it, and Examples and packages, whose parts the machine can
+  run, are the maintainer's to confirm as `ci` checks.
+- **Alternatives:**
+  - one check running `affected.ps1 -Run` with no select command, which the landing would list whole for every change
+    its paths reach, naming none of what it runs;
+  - a check for each of the selection's stages, each with a select command of its own, which computes the selection
+    once for each, while each stage's pass, keyed by every file the repository holds since no item gives its inputs,
+    counts for the same tree alone, as the one check's does;
+  - the Linux tier as a `ci` check, which `1.0.0-rc.11` refuses for a check the machine can run.
+- **Supersedes:** [A wide change set lands through an integration branch](#a-wide-change-set-lands-through-an-integration-branch).
+- **Supersedes:** in part, [The affected set names the test projects a change reaches, by their references and the paths their tests read](#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read):
+  what runs the test projects for a change to what the build reads;
+  [A commit re-signed with its tree unchanged lands on the full run its tree passed](#a-commit-re-signed-with-its-tree-unchanged-lands-on-the-full-run-its-tree-passed):
+  how a re-signed branch lands.
+
+## Every CI run that checks a commit runs every job
+
+*December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11` · Accepted · In force*
+
+- **Decision:** the full gate's runs, on a push to `candidate`, to a long-term line's branch or to the SDK taker's
+  integration branch, nightly and by hand, run every job, through Dev-Workflows' `schedule-plan`. Until a release
+  brings `main` this `full.yml`, the nightly run is `main`'s, whose reach names the parts `checks.yml` runs. A pull request from
+  a fork runs `fast.yml`'s jobs whole. A nightly run whose commit an earlier run settled checks only every package
+  `dev` restores for known vulnerabilities, since a new advisory changes that answer whatever the commit.
+- **Why:** `1.0.0-rc.11` replaces `actions/reach` with `actions/schedule-plan` and runs every job on each commit CI
+  checks, since a change's landing passed its affected set on the machine before `dev` moved, and CI's runs are the
+  ones that check what the machine can't, every platform at once.
+- **Alternatives:** keeping the jobs' reach in Forma's workflows, which `1.0.0-rc.11`'s actions no longer compute.
+- **Supersedes:** in part, [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches):
+  the jobs a push to `candidate` runs; [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own):
+  where its jobs run.
+
+## The take of Dev-Workflows `1.0.0-rc.11` lands on a full run in CI
+
+*December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11` · Accepted · In force*
+
+- **Decision:** the commit taking `1.0.0-rc.11` lands as `1.0.0-rc.10` lands a change that reaches every check, on a
+  full run in CI, dispatched on its branch, with `dev` fast-forwarded to it by hand once the run passes. Every change
+  after it lands through `Complete-Landing`.
+- **Why:** the take adds the check map, so every check is whole in its affected set, which `Complete-Landing` would
+  run on the machine, its browser checks taking about 40 minutes on Windows and again in the Linux tier, where CI's
+  full gate runs every check across machines in about 20. `1.0.0-rc.10`'s
+  `Complete-IntegrationBranch` lands only on a run of a push of the branch, which the take's own `full.yml` no longer
+  starts for an integration branch.
+- **Alternatives:** `Complete-Landing` on the take, which runs every check on the machine; the take's workflows kept
+  for a later commit, so `Complete-IntegrationBranch` could land it, which leaves `dev` on workflows that call
+  `1.0.0-rc.10`'s actions.
 
 ## Forma takes Dev-Workflows `1.0.0-rc.11` once it's published
 
@@ -87,7 +164,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## The affected set names the test projects a change reaches, by their references and the paths their tests read
 
-*December 30, 2026 · Decided by a session, building Dev-Workflows' request 101 · Accepted · In force*
+*December 30, 2026 · Decided by a session, building Dev-Workflows' request 101 · Accepted · Superseded in part on December 30, 2026, by [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run): what runs the test projects for a change to what the build reads*
 
 - **Decision:** `affected.ps1` names each .NET test project a change set reaches, with why, as
   [the verification design](proposals/verification-design.md#what-a-change-runs) sets out, and `-Run` runs them
@@ -132,7 +209,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A commit re-signed with its tree unchanged lands on the full run its tree passed
 
-*December 30, 2026 · Decided by a session · Accepted · In force*
+*December 30, 2026 · Decided by a session · Accepted · Superseded in part on December 30, 2026, by [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run): how a re-signed branch lands*
 
 - **Decision:** where dev's ruleset refuses an integration branch for a commit with no signature, the session re-signs
   the branch from that commit with `git rebase --force-rebase`. It checks that every re-signed commit's tree is the
@@ -368,7 +445,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A release's package versions are decided in a job of their own
 
-*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 29, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded in part on December 30, 2026, by [Every CI run that checks a commit runs every job](#every-ci-run-that-checks-a-commit-runs-every-job): where its jobs run*
 
 - **Decision:** the full gate's versions job decides each package's version through Dev-Workflows' comparison pass,
   on Linux, where the change reaches the checks and on every push to `candidate` or to a long-term line's branch. The
@@ -1080,7 +1157,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A push to `candidate` packs the release's packages whatever its change reaches
 
-*December 25, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.5` · Accepted · Superseded in part on December 29, 2026, by [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own): the jobs that follow the examples job, and its Windows run*
+*December 25, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.5` · Accepted · Superseded in part on December 29, 2026, by [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own): the jobs that follow the examples job, and its Windows run · Superseded in part on December 30, 2026, by [Every CI run that checks a commit runs every job](#every-ci-run-that-checks-a-commit-runs-every-job): the jobs a push to `candidate` runs*
 
 - **Decision:** a push to `candidate` runs the jobs its change reaches, counted by Dev-Workflows' reach, and the
   examples job runs on every push to `candidate` or to a long-term line's branch whatever the change reaches, since its
@@ -2917,7 +2994,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## A wide change set lands through an integration branch
 
-*December 16, 2026 · Decided by the maintainer, approving a session's proposal · Accepted · In force*
+*December 16, 2026 · Decided by the maintainer, approving a session's proposal · Accepted · Superseded on December 30, 2026, by [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run)*
 
 - **Decision:** a change set whose browser checks hold more than 50 facts and theories, about 300 checks in their
   runtimes, or that reaches every check, runs its targeted checks, the probe proving a fix and the fast gate where it's
@@ -3245,6 +3322,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run)
+- [Every CI run that checks a commit runs every job](#every-ci-run-that-checks-a-commit-runs-every-job)
+- [The take of Dev-Workflows `1.0.0-rc.11` lands on a full run in CI](#the-take-of-dev-workflows-100-rc11-lands-on-a-full-run-in-ci)
 - [The affected set moves to Dev-Workflows' `Get-AffectedSet` after `1.0.0-rc.9`, from a design](#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design)
 - [This machine reads a path past 260 characters](#this-machine-reads-a-path-past-260-characters)
 - [The affected set names the test projects a change reaches, by their references and the paths their tests read](#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read)
@@ -3261,7 +3341,6 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - [The check pages' policy allows Playwright's screenshot rule by its hash](#the-check-pages-policy-allows-playwrights-screenshot-rule-by-its-hash)
 - [An early run's hold lets the browser load each script that passes](#an-early-runs-hold-lets-the-browser-load-each-script-that-passes)
 - [A third party's format is checked through Forma's packages in every full run](#a-third-partys-format-is-checked-through-formas-packages-in-every-full-run)
-- [A wide change set lands through an integration branch](#a-wide-change-set-lands-through-an-integration-branch)
 - [A change to a document a check reads reaches that check](#a-change-to-a-document-a-check-reads-reaches-that-check)
 - [A change to the build's own scripts reaches no browser check](#a-change-to-the-builds-own-scripts-reaches-no-browser-check)
 

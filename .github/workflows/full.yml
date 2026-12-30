@@ -3,19 +3,19 @@
 # view and the MAUI example, and every component's early runs on Linux; the MAUI example's builds for iOS and Mac
 # Catalyst, reported without holding a release to them; and every package the repository depends on, checked against the
 # advisories as they stand when it runs.
-# It runs on four occasions alone, a push to dev or to a feature branch running nothing. A push to an integration branch
-# runs it on the integrated commit before dev moves to it, and a push to a long-term line's branch, release/X.Y, on the
-# patch it takes. A push to candidate runs it on the candidate, whose run a release requires to have passed for the
-# exact commit, and runs the jobs the candidate's change reaches, counted from the newest commit it holds that the
-# workflow passed on, but packs and keeps the release's packages on every push: that run and a long-term line's keep the
-# packages they packed and checked, which the release publishes as they are, and record the commit, its version and each
-# package's digest for the release to read. The nightly run on dev surfaces an integration regression before a candidate
-# is selected, checking each commit once, with dev's own checks: only where dev moved since the last nightly run that
-# passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the
-# infrastructure, which earns it one retry; its dependency check alone runs every night, and once it passes where dev
-# moved it publishes a tip build. A run dispatched by hand, for the reason it gives, checks the branch it's dispatched on
-# and can repeat the browser checks to show a check that fails sometimes as a rate. The run passes, whatever the number
-# of shares, once every job a release is held to has passed. The gates themselves live in the repository, not here: the
+# Every run that checks a commit runs every job. It runs on the occasions below alone, a push to dev or to any other
+# branch a session uses running nothing, since a change's affected set passes on the machine before dev moves to it. A
+# push of the SDK taker's branch, integration/sdk-<version>, runs it on the patch the taker lands on dev, which no machine
+# verified, and a push to a long-term line's branch, release/X.Y, on the patch it takes. A push to candidate runs it on
+# the candidate, whose run a release requires to have passed for the exact commit: that run and a long-term line's keep
+# the packages they packed and checked, which the release publishes as they are, and record the commit, its version and
+# each package's digest for the release to read. The nightly run on dev surfaces an integration regression before a
+# candidate is selected, checking each commit once, with dev's own checks: only where dev moved to a commit no run of the
+# workflow settled, by passing or failing on it, a run cancelled or failed in the infrastructure earning its commit one
+# retry. On a night with nothing to check its dependency check runs alone, and once it passes where dev moved it
+# publishes a tip build. A run dispatched by hand, for the reason it gives, checks the branch it's dispatched on and can
+# repeat the browser checks to show a check that fails sometimes as a rate. The run passes, whatever the number of
+# shares, once every job a release is held to has passed. The gates themselves live in the repository, not here: the
 # workflows install a toolchain and invoke the scripts.
 name: Full
 # A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
@@ -23,7 +23,7 @@ run-name: ${{ inputs.reason }}
 
 on:
   push:
-    branches: [candidate, 'integration/**', 'release/**']
+    branches: [candidate, 'integration/sdk-**', 'release/**']
   schedule:
     # Every night, UTC.
     - cron: '0 2 * * *'
@@ -49,8 +49,8 @@ on:
 concurrency:
   # A newer run of the same event on a ref supersedes the one in progress, and a run of another event never does: a run
   # dispatched on candidate leaves the push run the release needs to finish, and one dispatched on the default branch
-  # leaves the nightly run's check of dev to finish. A candidate or an integrated commit superseded before its run
-  # finished is no longer the one to approve.
+  # leaves the nightly run's check of dev to finish. A candidate or an SDK patch superseded before its run finished is no
+  # longer the one to approve.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -63,14 +63,11 @@ jobs:
 
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
-  # branch's tip for a run dispatched by hand. Dev-Workflows' reach works out which of the workflow's parts the change
-  # reaches, counting from the newest commit the workflow passed on that the change holds, or for a push to candidate
-  # from the commit an integration run passed on where its landing rebased it; a candidate whose commits the workflow
-  # never passed on reaches every part. A push to an integration branch or to a long-term line's branch, a dispatched run
-  # and a change to this file reach every part, and a nightly run names dev's commit and ref, which the action records,
-  # so a night dev didn't move since the last passing run reaches none, and neither does a commit an earlier nightly run
-  # failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. The runs of the
-  # browser checks are one, but where a run dispatched by hand asks for more.
+  # branch's tip for a run dispatched by hand. Dev-Workflows' schedule plan decides whether the run checks it: every run
+  # does, but a nightly run whose commit a run of the workflow settled, by passing or failing on it, by skipping it as
+  # settled, or by ending on it twice without a verdict, cancelled or failed in the infrastructure. A nightly run names
+  # dev's commit, which the action records for the next one to read. The runs of the browser checks are one, but where a
+  # run dispatched by hand asks for more.
   commit:
     name: commit
     runs-on: ubuntu-latest
@@ -83,7 +80,7 @@ jobs:
 
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
-      parts: ${{ steps.reach.outputs.parts }}
+      checks: ${{ steps.plan.outputs.runs }}
       runs: ${{ steps.runs.outputs.runs }}
 
     steps:
@@ -97,38 +94,21 @@ jobs:
         run: |
           if [ "$EVENT" = schedule ]; then
             sha=$(gh api "repos/$REPOSITORY/commits/dev" --jq .sha)
-            ref=refs/heads/dev
           else
             sha=$HEAD
-            ref=$GITHUB_REF
           fi
           if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "No commit resolved: '$sha'"
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "Checking $sha" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@v7
+      - name: Decide whether the run checks the commit
+        id: plan
+        uses: AlonSoft-net/Dev-Workflows/actions/schedule-plan@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
-          ref: ${{ steps.resolve.outputs.sha }}
-          fetch-depth: 0
-
-      # The documents reach the documents' check, and so does what it reads beside them: the version Directory.Build.props
-      # declares, the projects that decide which documents ship, and the module that lists them. The code, the documents
-      # a package carries or a check reads, and dev-workflows.json, which the comparison pass reads, reach
-      # every check. A change to the checks' own workflow reaches every part, as a change to this file does.
-      - name: Work out what the change reaches
-        id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
-        with:
-          parts: |
-            documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1 .github/workflows/checks.yml
-            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md docs/component-catalog.md NOTICE LICENSE .github/workflows/checks.yml dev-workflows.json
-
           commit: ${{ steps.resolve.outputs.sha }}
-          ref: ${{ steps.resolve.outputs.ref }}
 
       - name: Count the runs of the browser checks
         id: runs
@@ -143,12 +123,11 @@ jobs:
 
   # The checks of the commit, from this commit for a push or a run dispatched by hand. A schedule runs the default
   # branch's workflow, so the nightly run calls them at dev instead: the jobs that check dev are dev's own, and a change to
-  # them reaches the nightly run before its release. Each job runs where the change reaches it, but the dependency check,
-  # which runs on every run, so the call runs on every run too.
+  # them reaches the nightly run before its release. The call runs where the run checks its commit, and runs every job.
   checks:
     name: checks
     needs: commit
-    if: github.event_name != 'schedule'
+    if: needs.commit.outputs.checks == 'true' && github.event_name != 'schedule'
 
     permissions:
       contents: read
@@ -158,14 +137,13 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       commit: ${{ needs.commit.outputs.sha }}
-      parts: ${{ needs.commit.outputs.parts }}
       runs: ${{ needs.commit.outputs.runs }}
       filter: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
 
   checks-of-dev:
     name: checks of dev
     needs: commit
-    if: github.event_name == 'schedule'
+    if: needs.commit.outputs.checks == 'true' && github.event_name == 'schedule'
 
     permissions:
       contents: read
@@ -175,20 +153,61 @@ jobs:
     uses: FormaUI/Forma/.github/workflows/checks.yml@dev
     with:
       commit: ${{ needs.commit.outputs.sha }}
-      parts: ${{ needs.commit.outputs.parts }}
       runs: ${{ needs.commit.outputs.runs }}
+      # Every part, for a checks.yml of dev's that still requires the input, which GitHub checks as any run starts.
+      parts: '{"checks":true,"documents":true}'
 
-  # The workflow's one status, which a ruleset can require and the release check reads: every job the change reached
-  # passed, and a job it didn't reach, skipped, counts as passed.
+  # Every package dev restores, checked for known vulnerabilities on a night the run checks nothing else, since an
+  # advisory published against a package that hasn't changed changes the answer whatever the commit. On a night dev
+  # moved, the checks run the same check among every other.
+  dependencies:
+    name: dependencies of dev
+    needs: commit
+    if: needs.commit.outputs.checks == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: |
+          version=$(jq -er .sdk.version global.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ steps.pin.outputs.version }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/scripts/package-lock.json
+
+      - name: Check every package for known vulnerabilities
+        run: pwsh ./scripts/Test-Dependencies.ps1
+
+  # The workflow's one status, which a ruleset can require and the release check reads: every job the run ran passed,
+  # and a job its condition skipped counts as passed.
   status:
     name: Gate
-    needs: [commit, checks, checks-of-dev]
+    needs: [commit, checks, checks-of-dev, dependencies]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Hold the run to every job the change reached
+      - name: Hold the run to every job it ran
         shell: pwsh
         env:
           RESULTS: ${{ toJSON(needs) }}
@@ -205,7 +224,7 @@ jobs:
           if ($failed.Count + $cancelled.Count -gt 0) {
               exit 1
           }
-          'Every job the change reached passed.'
+          'Every job the run ran passed.'
 
   # The release in development, packed as a tip build, X.Y.Z-0.tip.YYYYMMDD.N, once the nightly run passed where dev
   # moved, or a run dispatched by hand asked for one: the solution's packages and the theme's MAUI part, as a release
@@ -214,7 +233,7 @@ jobs:
   tip-pack:
     name: tip pack
     needs: [commit, status]
-    if: always() && needs.status.result == 'success' && fromJSON(needs.commit.outputs.parts).checks && (github.event_name == 'schedule' || inputs.tip)
+    if: always() && needs.status.result == 'success' && needs.commit.outputs.checks == 'true' && (github.event_name == 'schedule' || inputs.tip)
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -272,7 +291,7 @@ jobs:
       # The action names the version, and keeps the packages with the run for the publish job.
       - name: Pack the tip build
         id: tip
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
@@ -296,6 +315,6 @@ jobs:
 
     steps:
       - name: Publish the tip build
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           version: ${{ needs.tip-pack.outputs.version }}

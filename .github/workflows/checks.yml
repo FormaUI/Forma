@@ -1,10 +1,10 @@
 # The full gate's checks of one commit, which full.yml calls: from its own commit for a push or a run dispatched by hand,
 # and on the nightly run from dev, so the jobs that check dev and the scripts they run come from the same commit, and a
-# change to a check reaches the nightly run before its release. Each job runs where the change reaches it, as the parts
-# full.yml works out say, but the dependency check, which runs on every run, and the jobs that pack and keep a release's
-# packages, which run on every push to candidate or to a long-term line's branch, whatever the change reaches, so the
-# release publishes packages built from its own commit. The candidate's packages are packed and kept here, and the
-# report files what failed as issues on the nightly run alone.
+# change to a check reaches the nightly run before its release. A call runs every job, but for the parts a call names,
+# as the default branch's full.yml does on the schedule until a release brings it one that names none, and the jobs that pack and
+# keep a release's packages keep them on every push to candidate or to a long-term line's branch, so the release
+# publishes packages built from its own commit. The candidate's packages are packed and kept here, and the report files
+# what failed as issues on the nightly run alone.
 name: Checks
 
 on:
@@ -14,10 +14,14 @@ on:
         description: The commit the checks check
         type: string
         required: true
+      # The default branch's full.yml passes this input when it calls these checks at dev on the schedule, naming the parts
+      # its reach chose, which the jobs follow, and a call that passes an input the workflow doesn't declare fails, so it
+      # stays declared until a release brings the default branch a full.yml that doesn't pass it.
       parts:
-        description: The parts of the gate the change reaches, as Dev-Workflows' reach names them, in JSON
+        description: The parts of the gate the default branch's full.yml names, as Dev-Workflows' reach did, in JSON; every part where none is given
         type: string
-        required: true
+        required: false
+        default: ''
       runs:
         description: The runs of each share of the browser checks and of the examples' checks, a JSON array of their numbers
         type: string
@@ -90,7 +94,7 @@ jobs:
   # The gate on each platform, its browser check left to the jobs below, which run beside it.
   gate:
     name: gate (${{ matrix.os }})
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
@@ -166,7 +170,7 @@ jobs:
   # so its shares start once it alone has finished.
   browser-build-linux:
     name: browser build (ubuntu-latest)
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -206,7 +210,7 @@ jobs:
 
   browser-build-windows:
     name: browser build (windows-latest)
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: windows-latest
     timeout-minutes: 45
     steps: *browser-build-steps
@@ -319,12 +323,10 @@ jobs:
   # The versions of the packages a release carries, which Dev-Workflows' comparison pass decides on Linux, where the
   # examples' pack makes them: it packs the solution twice at its comparison version, holds the two builds to each other,
   # and decides each package's version against the latest release's release manifest. The examples' Linux pack and the
-  # MAUI part's job both read its decisions, so they follow it side by side, and run where it runs: where the change
-  # reaches the checks, and on every push to candidate or to a long-term line's branch, whose packages the examples' Linux
-  # pack makes.
+  # MAUI part's job both read its decisions, so they follow it side by side.
   versions:
     name: package versions
-    if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -354,7 +356,7 @@ jobs:
 
       - name: Decide the packages' versions
         id: pass
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           commit: ${{ inputs.commit }}
           # The build reads the product version, a suffix or none.
@@ -395,9 +397,7 @@ jobs:
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
   # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
-  # runner of its own. Linux's pack makes the release's packages, so the job runs where the versions job it follows does,
-  # so on every push to candidate or to a long-term line's branch whatever the change reaches, and its Windows run, which
-  # makes none of them, only where the change reaches the checks.
+  # runner of its own. Linux's pack makes the release's packages, and Windows' makes none of them.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [versions]
@@ -407,7 +407,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(fromJSON(inputs.parts).checks && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON((inputs.parts == '' || fromJSON(inputs.parts).checks) && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
         attempt: ${{ fromJSON(inputs.runs) }}
 
     steps:
@@ -574,7 +574,7 @@ jobs:
 
       - name: Decide the MAUI part's version
         id: pass
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           commit: ${{ inputs.commit }}
           earlier: ${{ runner.temp }}/earlier-decisions
@@ -640,7 +640,7 @@ jobs:
   # MAUI part packs for both its platforms and for each alone, so a change of the SDK's validator fails here.
   validation:
     name: package validation
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -720,7 +720,7 @@ jobs:
 
       - name: Write the release manifest
         id: manifest
-        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           packages: packages
           commit: ${{ inputs.commit }}
@@ -785,7 +785,7 @@ jobs:
 
       - name: Record the commit, its version and its packages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
-        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           commit: ${{ inputs.commit }}
           packages: packages
@@ -815,7 +815,7 @@ jobs:
   # to, and reports Apple's.
   mobile:
     name: mobile (${{ matrix.platform }})
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     continue-on-error: ${{ matrix.platform != 'Android' }}
@@ -935,7 +935,7 @@ jobs:
   # browsers and WebView2, in two shares, each on an emulator of its own.
   android:
     name: components on Android (${{ matrix.share }} of 2)
-    if: fromJSON(inputs.parts).checks
+    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -1069,7 +1069,7 @@ jobs:
     name: report
     needs: [dependencies, gate, browser-linux, browser-windows, versions, examples, maui-package, validation, packages, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
-    if: always() && !cancelled() && fromJSON(inputs.parts).checks
+    if: always() && !cancelled() && (inputs.parts == '' || fromJSON(inputs.parts).checks)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -1099,11 +1099,11 @@ jobs:
         run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY
 
   # Every Markdown document's links and anchors, and the documents against the documentation standard, through
-  # Dev-Workflows' documents check, where the change reaches the documents. A link at a tag or a commit resolves in the
-  # repository's history, which the whole history checked out gives.
+  # Dev-Workflows' documents check. A link at a tag or a commit resolves in the repository's history, which the whole
+  # history checked out gives.
   documents:
     name: documents
-    if: fromJSON(inputs.parts).documents
+    if: inputs.parts == '' || fromJSON(inputs.parts).documents
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -1124,7 +1124,7 @@ jobs:
           "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Check the documents
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@881e5e7dd95594c321592217152d15dcedb88bb2 # v1.0.0-rc.10
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
         with:
           release: ${{ steps.shipped.outputs.release }}
           pinned: ${{ steps.shipped.outputs.documents }}

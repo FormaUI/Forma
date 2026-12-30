@@ -3,7 +3,7 @@
 [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Decisions](decisions.md)
 
 The requests between Forma and other projects, as Dev-Workflows'
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/requesting.md) sets out. They make one
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/requesting.md) sets out. They make one
 list, newest first, each under Forma's number, one sequence for the requests other projects filed with Forma and those
 Forma filed with other projects.
 
@@ -87,7 +87,7 @@ project that answers it.
 
 ## 98. `Remove-Leftover`'s help states the window its items are judged by
 
-*Open · Unscheduled*
+*Answered · Dev-Workflows `1.0.0-rc.11`*
 
 - **Need** — of Dev-Workflows: `Remove-Leftover`'s help says what its
   [Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/agents.md#work-items) says, that an
@@ -97,8 +97,11 @@ project that answers it.
     anything in it was written. Forma's first run with the registry kept folders last written twelve days before, each
     "released, and its window counts from when it was registered", which reads as a fault against the help.
 - **Current workaround** — Forma reads the rule from Agents.
-- **Related record** — Dev-Workflows' request 44
+- **Related record** — [Dev-Workflows' request 44](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/requests.md#44-remove-leftovers-help-states-the-window-its-items-are-judged-by)
 - **Acceptance** — a Dev-Workflows release whose `Remove-Leftover` help states the window as Agents does.
+- **Answered in** — [Dev-Workflows `1.0.0-rc.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/CHANGELOG.md),
+  whose `Remove-Leftover` help states the window as
+  [Leftovers](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/agents.md#leftovers) does.
 
 ## 97. An authorize route view keeps its page when the authentication state carries the same person again
 

@@ -1696,6 +1696,48 @@ function Test-SolutionLocale {
 
 <#
 .SYNOPSIS
+Checks that every script keeps the contract a script here is written to, then runs the build's own cases.
+
+.DESCRIPTION
+The scripts broke once and stayed broken because nothing ran them. Test-TaskScript.ps1 reads every one of them for the
+shape a script here keeps and exercises the ones that can be run without a side effect, so a script added and covered
+by nothing fails rather than accumulating quietly. build.tests.ps1 then runs the build's own cases, whatever the
+contract found.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER ReportPath
+The file the build's cases write their report to.
+
+.OUTPUTS
+The step's result.
+#>
+function Test-BuildTooling {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [string] $ReportPath
+    )
+
+    $contract = Join-Path $Context.Scripts 'Test-TaskScript.ps1'
+    $cases = Join-Path $Context.Scripts 'build' 'build.tests.ps1'
+    $casesArguments = @(if ($ReportPath) { '-ReportPath', $ReportPath })
+
+    Invoke-BuildStep -Name 'tooling' -Target $contract -Description "check every script keeps its contract, then run the build's own cases" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        pwsh -NoProfile -File $contract
+        $exitCode = $LASTEXITCODE
+        pwsh -NoProfile -File $cases @casesArguments
+
+        if ($exitCode -ne 0) {
+            $global:LASTEXITCODE = $exitCode
+        }
+    }.GetNewClosure()
+}
+
+<#
+.SYNOPSIS
 Builds the task programs written in C#, and runs those that test the others.
 
 .DESCRIPTION
@@ -4748,6 +4790,34 @@ function Test-SharedBuildPath {
 
 <#
 .SYNOPSIS
+Lists the solution's projects under src that pack, each with its package's id and its folder.
+
+.DESCRIPTION
+A project packs where the solution holds it, it lies under src, its name starts with Forma., and its project file
+doesn't set IsPackable to false. Its package is named formaui-net.X for its project Forma.X.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+Each project, by its package's id, its project file's full path and its folder, the longest folder first, so a file is
+given to the project nearest to it.
+#>
+function Get-PackedProject {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    $solutionFolder = Split-Path -Parent $Context.Solution
+    $solutionProjects = [System.Collections.Generic.HashSet[string]]::new([string[]]@(([xml][System.IO.File]::ReadAllText($Context.Solution)).SelectNodes('//Project') | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $solutionFolder ($_.Path -replace '\\', '/'))) }), [System.StringComparer]::OrdinalIgnoreCase)
+    (Get-ProjectGraph -Context $Context).GetEnumerator() |
+        Where-Object { $solutionProjects.Contains($_.Key) -and $_.Value.Folder.StartsWith('src/', [System.StringComparison]::Ordinal) -and [System.IO.Path]::GetFileNameWithoutExtension($_.Key).StartsWith('Forma.', [System.StringComparison]::Ordinal) -and [System.IO.File]::ReadAllText($_.Key) -notmatch '<IsPackable>\s*false\s*</IsPackable>' } |
+        ForEach-Object { [pscustomobject]@{ PackageId = "formaui-net.$([System.IO.Path]::GetFileNameWithoutExtension($_.Key).Substring(6))"; Project = $_.Key; Folder = $_.Value.Folder } } |
+        Sort-Object { $_.Folder.Length } -Descending
+}
+
+<#
+.SYNOPSIS
 Lists the packages whose files a change set can change, each with why.
 
 .DESCRIPTION
@@ -4798,13 +4868,7 @@ function Get-ChangedPackage {
         }
     ) | Where-Object { $_.Path -and $_.Path -notmatch '(^|/)(bin|obj)/' }
 
-    # The solution's projects under src that pack, longest folder first, so a file is given to the project nearest to it.
-    $solutionFolder = Split-Path -Parent $Context.Solution
-    $solutionProjects = [System.Collections.Generic.HashSet[string]]::new([string[]]@(([xml][System.IO.File]::ReadAllText($Context.Solution)).SelectNodes('//Project') | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $solutionFolder ($_.Path -replace '\\', '/'))) }), [System.StringComparer]::OrdinalIgnoreCase)
-    $packed = @((Get-ProjectGraph -Context $Context).GetEnumerator() |
-            Where-Object { $solutionProjects.Contains($_.Key) -and $_.Value.Folder.StartsWith('src/', [System.StringComparison]::Ordinal) -and [System.IO.Path]::GetFileNameWithoutExtension($_.Key).StartsWith('Forma.', [System.StringComparison]::Ordinal) -and [System.IO.File]::ReadAllText($_.Key) -notmatch '<IsPackable>\s*false\s*</IsPackable>' } |
-            ForEach-Object { [pscustomobject]@{ PackageId = "formaui-net.$([System.IO.Path]::GetFileNameWithoutExtension($_.Key).Substring(6))"; Project = $_.Key; Folder = $_.Value.Folder } } |
-            Sort-Object { $_.Folder.Length } -Descending)
+    $packed = @(Get-PackedProject -Context $Context)
     $chosen = [ordered]@{}
 
     foreach ($item in $touched) {
@@ -6187,22 +6251,22 @@ function Get-AffectedTestProject {
     }
 }
 
-# The most facts and theories a change set's browser checks run on one machine, about 300 checks once each runs in its
-# runtimes.
-$script:AffectedCheckLocalLimit = 50
+# The most facts and theories of a change set's browser checks the check loop runs while a change is made, about 300 checks
+# once each runs in its runtimes.
+$script:AffectedCheckLoopLimit = 50
 
 <#
 .SYNOPSIS
-Tells whether the browser checks a change set reaches run on one machine: none of them is chosen for reaching every
-check, and they hold no more facts and theories than the limit.
+Tells whether the check loop runs the browser checks a change set reaches while it's made: none of them is chosen for
+reaching every check, and they hold no more facts and theories than the limit.
 
 .PARAMETER Check
 The checks chosen, as Get-AffectedCheck gives them.
 
 .OUTPUTS
-Whether the checks run on one machine.
+Whether the check loop runs the checks.
 #>
-function Test-AffectedCheckRunsLocally {
+function Test-AffectedCheckFitsLoop {
     [CmdletBinding()]
     [OutputType([bool])]
     param([AllowEmptyCollection()] [psobject[]] $Check = @())
@@ -6212,7 +6276,7 @@ function Test-AffectedCheckRunsLocally {
     }
 
     $factAndTheoryCount = ($Check | ForEach-Object { $_.Checks.Count } | Measure-Object -Sum).Sum
-    $factAndTheoryCount -le $script:AffectedCheckLocalLimit
+    $factAndTheoryCount -le $script:AffectedCheckLoopLimit
 }
 
 <#
@@ -6281,18 +6345,18 @@ reads it, and the checks it reaches are worked out as Get-AffectedCheck sets out
 reasons, then the filter selecting them. A check the loop doesn't serve, one reading a published host, the examples or
 a web view, and the web view's and Android's rows of every check chosen, are named apart with the browser.ps1 command
 that runs them. -Run hands the rest to the check loop, with the component checks' early runs, which a change set's
-development gate runs for the components it reaches. A change set reaching no check runs none. One whose checks don't
-run on one machine, as Test-AffectedCheckRunsLocally decides, is told that it lands through an integration branch, whose
-full gate in CI runs its checks, and -Run runs none of them.
+development gate runs for the components it reaches. A change set reaching no check runs none. One whose checks the loop
+doesn't run, as Test-AffectedCheckFitsLoop decides, is told that the landing's affected set runs them, through the check
+map's Reached check, and -Run runs none of them.
 
 The .NET test projects the change set reaches, as Get-AffectedTestProject lists them, are listed with why and the
-test.ps1 command that runs them, and -Run runs them first, as Test-Solution does, whether or not the browser checks run
-on one machine. A change set reaching every test project runs none of them here: the fast gate before the push runs the
-unit and bUnit suites, and the integration branch's full gate in CI runs every suite.
+test.ps1 command that runs them, and -Run runs them first, as Test-Solution does, whether or not the loop runs the browser
+checks. A change set reaching every test project runs none of them here: the fast gate runs the unit and bUnit
+suites, and the landing's affected set every other suite, through the check map's Reached check.
 
 The packages whose files the change set can change, as Get-ChangedPackage lists them, are listed with why, and -Run
-checks their files once the test projects pass, as Invoke-PackageFileCheck does, whether or not the browser checks run
-on one machine.
+checks their files once the test projects pass, as Invoke-PackageFileCheck does, whether or not the loop runs the
+browser checks.
 
 .PARAMETER Context
 The build context.
@@ -6336,8 +6400,8 @@ function Invoke-AffectedCheck {
     $testProjects = [System.Collections.Generic.List[psobject]]::new()
     $getAffectedCheck = ${function:Get-AffectedCheck}
     $testLoopServedCheck = ${function:Test-LoopServedCheck}
-    $testAffectedCheckRunsLocally = ${function:Test-AffectedCheckRunsLocally}
-    $localLimit = $script:AffectedCheckLocalLimit
+    $testAffectedCheckFitsLoop = ${function:Test-AffectedCheckFitsLoop}
+    $loopLimit = $script:AffectedCheckLoopLimit
     $selection = [pscustomobject]@{ Filter = $null; Everything = $false }
     $description = "list the .NET test projects and the browser checks the change set since $Base reaches, each with why, and the packages whose files it can change"
 
@@ -6354,7 +6418,7 @@ function Invoke-AffectedCheck {
         $reachedTests = @(& $getAffectedTestProject -Context $Context -ChangedPath $paths -VersionOnlyPath $versionOnly)
 
         if ($reachedTests.Count -gt 0 -and $reachedTests[0].Everything) {
-            Write-Host "   every test project, since $($reachedTests[0].Reasons[0]); the fast gate before the push runs the unit and bUnit suites, and the integration branch's full gate in CI runs every suite"
+            Write-Host "   every test project, since $($reachedTests[0].Reasons[0]); the fast gate runs the unit and bUnit suites, and the landing's affected set every other suite, through the check map's Reached check"
         }
         elseif ($reachedTests.Count -gt 0) {
             foreach ($test in $reachedTests) {
@@ -6388,7 +6452,7 @@ function Invoke-AffectedCheck {
 
         if ($checks[0].Everything) {
             $selection.Everything = $true
-            Write-Host "   every browser check, since $($checks[0].Reasons[0]); the change set lands through an integration branch, whose full gate in CI runs them"
+            Write-Host "   every browser check, since $($checks[0].Reasons[0]); the landing's affected set runs them, through the check map's Reached check"
             return
         }
 
@@ -6422,9 +6486,9 @@ function Invoke-AffectedCheck {
 
         Write-Host ''
         Write-Host "   the filter: $($allTerms -join '|')"
-        $runsLocally = & $testAffectedCheckRunsLocally -Check $checks
+        $fitsLoop = & $testAffectedCheckFitsLoop -Check $checks
 
-        if ($terms.Count -gt 0 -and $runsLocally) {
+        if ($terms.Count -gt 0 -and $fitsLoop) {
             $selection.Filter = "($($terms -join '|'))&Runtime!=webview&Runtime!=android"
         }
 
@@ -6440,9 +6504,9 @@ function Invoke-AffectedCheck {
             Write-Host "   the loop doesn't serve $($apartNames -join ' or '); browser.ps1 runs them: ./scripts/build/browser.ps1 -Filter '$($apart -join '|')'"
         }
 
-        if (-not $runsLocally) {
+        if (-not $fitsLoop) {
             $factAndTheoryCount = ($checks | ForEach-Object { $_.Checks.Count } | Measure-Object -Sum).Sum
-            Write-Host "   $factAndTheoryCount facts and theories, more than the $localLimit one machine runs: the change set lands through an integration branch, whose full gate in CI runs them, and the loop runs none"
+            Write-Host "   $factAndTheoryCount facts and theories, more than the $loopLimit the loop runs: the landing's affected set runs them, through the check map's Reached check, and the loop runs none"
         }
     }.GetNewClosure()
 
@@ -6472,6 +6536,249 @@ function Invoke-AffectedCheck {
     elseif ($Run -and $WhatIfPreference) {
         Invoke-BuildStep -Name 'test' -Target $Context.TestSelection -Description 'dotnet test, the test projects the change set reaches' -Command {} -WhatIf
         Invoke-CheckLoop -Context $Context -Filter 'the checks the change set reaches' -Early -Visible:$Visible -Times $Times -WhatIf
+    }
+}
+
+# The gate's steps the fast gate doesn't run, each with the paths it reads, as -match reads them: the format check the
+# code and what sets its style, the locale lint the locale files, its configuration and the code naming their keys, the
+# task scripts' contract and the build's own cases the scripts and what the cases read, and the shuffled script tests
+# the scripts and their tests.
+$script:ReachedStepPath = [ordered]@{
+    format  = '\.(cs|razor|csproj|props|targets|slnx)$|(^|/)\.editorconfig$|^global\.json$'
+    locales = '(^|/)\.locales/|^src/Locales/|\.(cs|razor)$|^\.locali\.json$|^\.config/dotnet-tools\.json$|^global\.json$'
+    tooling = '^scripts/|^build\.ps1$|^\.config/|^\.claude/dev-workflows\.json$|^global\.json$'
+    shuffle = '(^|/)wwwroot/.*\.m?js$|^tests/scripts/'
+}
+
+<#
+.SYNOPSIS
+Works out the items of the check map's Reached check that a set of changed paths reaches, each with why.
+
+.DESCRIPTION
+The Reached check runs what a change reaches of the gate beyond the fast gate, on this machine and in the Linux tier.
+Each part of it is an item, named as the check's selection names it, in the order the check runs them:
+
+- format, locales, tooling and shuffle, the gate's steps the fast gate doesn't run, each where a changed path is one it
+  reads;
+- tests/<project>, each test project Get-AffectedTestProject reaches that the fast gate doesn't run;
+- packages/<id>, each package Get-ChangedPackage names, where a changed path lies in a packed project's folder or is
+  eng/package-files.txt;
+- browser/<check>, each browser check Get-AffectedCheck reaches, by its class's full name, or browser where it reaches
+  every check;
+- linux/fast, the fast gate in the Linux tier, where the change reaches any test project, with linux/tests/<project>
+  for each tests/<project>, and linux/browser or linux/browser/<check> for the browser checks, but for a check in the
+  web view collection, which runs in WebView2 alone, on Windows.
+
+A change that reaches every test project and every browser check reaches every item. The root build properties file's
+version, and what each package's files gained, lost or renamed, are read since the common ancestor with the base.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER ChangedPath
+The changed paths, relative to the repository's root with forward slashes.
+
+.PARAMETER Base
+The commit or branch the change left, at whose common ancestor the root build properties file's version is compared.
+
+.PARAMETER Everything
+Every item, whatever changed.
+
+.OUTPUTS
+Each item, by its name, with why it was chosen.
+#>
+function Get-ReachedSelection {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [AllowEmptyCollection()] [string[]] $ChangedPath = @(),
+        [string] $Base = 'origin/dev',
+        [switch] $Everything
+    )
+
+    $item = { param([string] $Name, [string[]] $Reasons) [pscustomobject]@{ Name = $Name; Reasons = @($Reasons) } }
+    $fastProjects = @(Get-FastTestProject -Context $Context | ForEach-Object BaseName)
+    $packed = @(Get-PackedProject -Context $Context)
+
+    if ($Everything) {
+        $tests = @((Get-ProjectGraph -Context $Context).Keys |
+                Where-Object { Select-String -LiteralPath $_ -Pattern 'Microsoft.NET.Test.Sdk' -SimpleMatch -Quiet } |
+                ForEach-Object { [pscustomobject]@{ Name = [System.IO.Path]::GetFileNameWithoutExtension($_); Reasons = @('every item was asked for') } } |
+                Where-Object Name -NotIn $fastProjects |
+                Sort-Object Name)
+        $checks = @([pscustomobject]@{ Everything = $true; Reasons = @('every item was asked for') })
+        $packages = @($packed | ForEach-Object { [pscustomobject]@{ PackageId = $_.PackageId; Reason = 'every item was asked for' } })
+        $steps = @($script:ReachedStepPath.Keys | ForEach-Object { & $item $_ 'every item was asked for' })
+        $reachesTests = $true
+    }
+    else {
+        $versionOnly = @(if ($ChangedPath -ccontains 'Directory.Build.props') { Get-VersionOnlyChangePath -Context $Context -Base $Base -ChangedPath $ChangedPath })
+        $reachedTests = @(Get-AffectedTestProject -Context $Context -ChangedPath $ChangedPath -VersionOnlyPath $versionOnly)
+        $checks = @(Get-AffectedCheck -Context $Context -ChangedPath $ChangedPath -VersionOnlyPath $versionOnly)
+        $isWhole = $reachedTests.Count -gt 0 -and $reachedTests[0].Everything -and $checks.Count -gt 0 -and $checks[0].Everything
+
+        if ($isWhole) {
+            return Get-ReachedSelection -Context $Context -Everything
+        }
+
+        $tests = @($reachedTests | Where-Object Name -NotIn $fastProjects)
+        $reachesTests = $reachedTests.Count -gt 0
+        $steps = @(foreach ($step in $script:ReachedStepPath.Keys) {
+                $reaching = @($ChangedPath | Where-Object { $_ -match $script:ReachedStepPath[$step] -and $versionOnly -notcontains $_ })
+                if ($reaching.Count -gt 0) { & $item $step @($reaching | ForEach-Object { "$_ changed" }) }
+            })
+
+        $isPackagePath = $ChangedPath -ccontains 'eng/package-files.txt' -or @($ChangedPath | Where-Object { Get-PathOwner -ProjectFolder $packed -Path $_ }).Count -gt 0
+        $packages = @(if ($isPackagePath) { Get-ChangedPackage -Context $Context -Base $Base })
+    }
+
+    $steps
+
+    foreach ($test in $tests) {
+        & $item "tests/$($test.Name)" $test.Reasons
+    }
+
+    foreach ($group in @($packages | Group-Object PackageId | Sort-Object Name)) {
+        & $item "packages/$($group.Name)" @($group.Group.Reason)
+    }
+
+    $browser = @(
+        if ($checks.Count -gt 0 -and $checks[0].Everything) { [pscustomobject]@{ FullName = ''; Suffix = ''; Reasons = $checks[0].Reasons } }
+        else { $checks | ForEach-Object { [pscustomobject]@{ FullName = $_.FullName; Suffix = "/$($_.FullName)"; Reasons = $_.Reasons } } })
+
+    # The classes in the web view collection, each by its full name, which the Linux tier skips whole.
+    $webViewClasses = @(if (@($browser | Where-Object FullName).Count -gt 0) {
+            $attribute = '\[Collection\(WebViewChecks\.Name\)\]\s*(?:\[[^\]]*\]\s*)*public\s+(?:sealed\s+)?(?:partial\s+)?class\s+(?<name>\w+)'
+            foreach ($file in Get-ChildItem -LiteralPath (Split-Path -Parent $Context.BrowserChecks) -Filter '*.cs' -Recurse -File) {
+                if ($file.FullName -match '[\\/](bin|obj)[\\/]') { continue }
+                $source = [System.IO.File]::ReadAllText($file.FullName)
+                $namespace = if ($source -match '(?m)^namespace\s+(?<namespace>[\w.]+)') { $Matches['namespace'] } else { '' }
+                foreach ($match in [regex]::Matches($source, $attribute)) { "$namespace.$($match.Groups['name'].Value)" }
+            }
+        })
+
+    foreach ($entry in $browser) {
+        & $item "browser$($entry.Suffix)" $entry.Reasons
+    }
+
+    if ($reachesTests) {
+        & $item 'linux/fast' 'the change reaches a test project'
+    }
+
+    foreach ($test in $tests) {
+        & $item "linux/tests/$($test.Name)" $test.Reasons
+    }
+
+    foreach ($entry in @($browser | Where-Object { -not $_.FullName -or $_.FullName -cnotin $webViewClasses })) {
+        & $item "linux/browser$($entry.Suffix)" $entry.Reasons
+    }
+}
+
+<#
+.SYNOPSIS
+Runs the items of the check map's Reached check, in order, up to the first step that fails.
+
+.DESCRIPTION
+Each item runs as the gate runs its step, in the order Get-ReachedSelection gives them, and the run stops at the first
+step that fails, as a change's checks do:
+
+- format, locales, tooling and shuffle, as Test-SolutionFormat, Test-SolutionLocale, Test-BuildTooling and
+  Test-BrowserScript -Shuffle on the commit's seed run them;
+- the tests/ items, as Test-Solution runs the projects they name;
+- the packages/ items, as Invoke-PackageFileCheck packs and checks them;
+- the browser/ items, as Test-BrowserCheck runs the checks they name, or browser, every check, with the component
+  checks' early runs, in every runtime this machine runs, a web view's among them;
+- the linux/ items, as Test-LinuxCheck runs the fast gate, the test projects, and the browser checks with their early
+  runs, in the Linux tier.
+
+No selection runs every item.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Selection
+The items, as Get-ReachedSelection names them.
+
+.OUTPUTS
+Each step's result.
+#>
+function Invoke-ReachedSelection {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [AllowEmptyCollection()] [string[]] $Selection
+    )
+
+    if ($null -eq $Selection) {
+        $Selection = @(Get-ReachedSelection -Context $Context -Everything | ForEach-Object Name)
+    }
+
+    $known = '^(format|locales|tooling|shuffle|browser|linux/fast|linux/browser|(tests|packages|browser|linux/tests|linux/browser)/[^/]+)$'
+    $unknown = @($Selection | Where-Object { $_ -cnotmatch $known })
+
+    if ($unknown.Count -gt 0) {
+        throw "The Reached check has no item $($unknown -join ', '), where its items are format, locales, tooling, shuffle, tests/<project>, packages/<id>, browser, browser/<check> and the same under linux/."
+    }
+
+    $isAndroid = [bool](Get-PlatformCheck -Context $Context | Where-Object { $_.Name -eq 'android' -and $_.CanRun })
+    $filterOf = { param([string[]] $Checks) (@($Checks | ForEach-Object { "FullyQualifiedName~$_." }) -join '|') }
+    $named = { param([string] $Prefix) @($Selection | Where-Object { $_.StartsWith($Prefix, [System.StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($Prefix.Length) }) }
+
+    $tests = & $named 'tests/'
+    $packageIds = & $named 'packages/'
+    $packed = @(if ($packageIds.Count -gt 0) { Get-PackedProject -Context $Context })
+    $missing = @($packageIds | Where-Object { $_ -notin $packed.PackageId })
+
+    if ($missing.Count -gt 0) {
+        throw "The Reached check names the package $($missing -join ', '), which no project of the solution's packs."
+    }
+
+    $hasFailed = { param($Result) @($Result | Where-Object { -not $_.PSObject.Properties['NotRun'] -and -not $_.Passed }).Count -gt 0 }
+    $linuxTests = @(& $named 'linux/tests/')
+    $steps = [System.Collections.Generic.List[scriptblock]]::new()
+    if ($Selection -ccontains 'format') { $steps.Add({ Test-SolutionFormat -Context $Context -WhatIf:$WhatIfPreference }) }
+    if ($Selection -ccontains 'locales') { $steps.Add({ Test-SolutionLocale -Context $Context -WhatIf:$WhatIfPreference }) }
+    if ($Selection -ccontains 'tooling') { $steps.Add({ Test-BuildTooling -Context $Context -WhatIf:$WhatIfPreference }) }
+    if ($Selection -ccontains 'shuffle') { $steps.Add({ Test-BrowserScript -Context $Context -Shuffle -Seed (Get-CommitSeed -Context $Context) -WhatIf:$WhatIfPreference }) }
+    if ($tests.Count -gt 0) { $steps.Add({ Test-Solution -Context $Context -Project $tests -WhatIf:$WhatIfPreference }) }
+    if ($packageIds.Count -gt 0) { $steps.Add({ Invoke-PackageFileCheck -Context $Context -Package @($packed | Where-Object PackageId -In $packageIds) -WhatIf:$WhatIfPreference }) }
+
+    if ($Selection -ccontains 'browser') {
+        $steps.Add({ Test-BrowserCheck -Context $Context -Android:$isAndroid -Early -WhatIf:$WhatIfPreference })
+        if ($isAndroid) { $steps.Add({ Test-MobileExample -Context $Context -Platform Android -WhatIf:$WhatIfPreference }) }
+    }
+    elseif ((& $named 'browser/').Count -gt 0) {
+        $steps.Add({ Test-BrowserCheck -Context $Context -Android:$isAndroid -Early -Filter (& $filterOf (& $named 'browser/')) -WhatIf:$WhatIfPreference })
+    }
+
+    if ($Selection -ccontains 'linux/fast') { $steps.Add({ Test-LinuxCheck -Context $Context -Fast -WhatIf:$WhatIfPreference }) }
+
+    if ($linuxTests.Count -gt 0) {
+        $steps.Add({
+                foreach ($test in $linuxTests) {
+                    $result = @(Test-LinuxCheck -Context $Context -Project $test -WhatIf:$WhatIfPreference)
+                    $result
+                    if (& $hasFailed $result) { break }
+                }
+            })
+    }
+
+    if ($Selection -ccontains 'linux/browser') {
+        $steps.Add({ Test-LinuxCheck -Context $Context -Browser -Early -WhatIf:$WhatIfPreference })
+    }
+    elseif ((& $named 'linux/browser/').Count -gt 0) {
+        $steps.Add({ Test-LinuxCheck -Context $Context -Browser -Early -Filter (& $filterOf (& $named 'linux/browser/')) -WhatIf:$WhatIfPreference })
+    }
+
+    foreach ($step in $steps) {
+        $results = @(& $step)
+        $results
+
+        if (& $hasFailed $results) {
+            break
+        }
     }
 }
 
@@ -8308,23 +8615,7 @@ function Invoke-Gate {
         }
 
         $results.Add((Build-TaskProgram -Context $Context -WhatIf:$WhatIfPreference))
-
-        # The scripts broke once and stayed broken because nothing ran them. This reads every one of them
-        # for the shape a script here keeps and exercises the ones that can be run without a side effect,
-        # so a script added and covered by nothing fails rather than accumulating quietly.
-        $contract = Join-Path $Context.Scripts 'Test-TaskScript.ps1'
-        $cases = Join-Path $Context.Scripts 'build' 'build.tests.ps1'
-        $casesReport = Join-Path $Context.GateResults 'build-cases.json'
-        $results.Add((Invoke-BuildStep -Name 'tooling' -Target $contract -Description "check every script keeps its contract, then run the build's own cases" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-                    pwsh -NoProfile -File $contract
-                    $exitCode = $LASTEXITCODE
-                    pwsh -NoProfile -File $cases -ReportPath $casesReport
-
-                    if ($exitCode -ne 0) {
-                        $global:LASTEXITCODE = $exitCode
-                    }
-                }.GetNewClosure()))
-
+        $results.Add((Test-BuildTooling -Context $Context -ReportPath (Join-Path $Context.GateResults 'build-cases.json') -WhatIf:$WhatIfPreference))
         $results.Add((Test-SolutionLocale -Context $Context -WhatIf:$WhatIfPreference))
     }
 

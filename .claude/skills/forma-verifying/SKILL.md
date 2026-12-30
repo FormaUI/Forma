@@ -33,21 +33,22 @@ beside it, as the repository's build documentation sets out with every command a
 
 - Do run the early runs of the components in a change's affected set, `browser.ps1 -Early` with the set's filter, in its
   development gate; the full gate runs every component's.
-- Do land a change set through an integration branch where `affected.ps1` says its checks don't run on one machine,
-  and let CI's full gate be its broad run; where it's made, run its targeted checks, the probe proving a fix and the
-  fast gate.
-- Do keep one gate worktree, `.sandbox/worktrees/gate`, locked with the reason it's kept, and move it to each commit
-  a gate closes, so its build is incremental; run there the steps the set reaches, `compile.ps1`, `test.ps1 DotNet
-  -Project <names> -NoBuild` for the test projects `affected.ps1` names, `format.ps1` where C# changed, the locale
-  lint where strings changed, the build's own tests where a build script changed and `tasks.ps1` where a task program
-  did, rather than every step of `build.ps1 DotNet`.
+- Do land every change through Dev-Workflows' `Complete-Landing`, which runs the check map's affected set,
+  `.config/checks.json`, in its snapshot, `.sandbox/worktrees/landing`: the fast gate, and what the change reaches of
+  the rest of the gate on this machine and in the Linux tier, as `scripts/build/select.ps1` selects it and
+  `scripts/build/reached.ps1` runs it; while it's made, run its targeted checks and the probe proving a fix.
+- Do run the steps a change reaches while it's made, in your own slot, rather than every step of `build.ps1 DotNet`:
+  `affected.ps1` to list them, `compile.ps1`, `test.ps1 DotNet -Project <names> -NoBuild` for the test projects it
+  names, `format.ps1` where C# changed, the locale lint where strings changed, the build's own tests where a build
+  script changed and `tasks.ps1` where a task program did.
 - Don't run two checks on the one Android emulator at once.
 - Do run `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1`, `Invoke-SecurityScan.ps1` and `Test-PackageValidation.ps1` as
   they are: each runs its heavy part alone through `Invoke-HeavyRun` itself, so a Showcase left serving waits on
   nothing, and wrapping one in another heavy run adds nothing.
-- Do leave a platform a local full run couldn't run, which it names, to CI's full run of the same commit: that run
-  passes only once every required platform's job has passed, and a release waits for it; a platform the
-  verification design marks as reported rather than required holds nothing.
+- Do leave a check the machine can't run, which the check map names as a `ci` check and the landing names where the
+  change reaches it, to CI's nightly run of `dev` and the candidate's run: a run passes only once every required
+  platform's job has passed, and a release waits for the candidate's; a platform the verification design marks as
+  reported rather than required holds nothing.
 - Do narrow a test run to one project, a filter or the build already on disk, and hunt a test that fails
   sometimes by repeating the run past its failures, so the failure shows as a rate; run other test projects
   beside it to load the machine, so a race a busy machine exposes shows here too, and record the waits made

@@ -1,12 +1,12 @@
 {
-  "release": "1.0.0-rc.10",
+  "release": "1.0.0-rc.11",
   "files": {
-    "dev-workflows/rules.md": "c430f1ed0ce6ec9b6add7a4d9f4ce939654ec827dfc1f0cb81c5f58436d7d5d9",
-    "skills/dev-workflows-documenting/SKILL.md": "4be468570a3dd703b95633be017ff181433e882eba9b37483eb8608aeffa7d12",
-    "skills/dev-workflows-orchestrating/SKILL.md": "2a262aea14bfaec0174961bd5c587793428c20396da22e30d147505a534961fa",
-    "skills/dev-workflows-requesting/SKILL.md": "15cfaa6b3d04921c141dd411e8ea2e9dc721ab8372bb47b18a06dc713373bfd0",
-    "skills/dev-workflows-verifying/SKILL.md": "756a8cbbe1bfad021f7e5ce0c66d6136f68ed439ec2c782a94e7096360a8de40",
-    "agents/dev-workflows-delegated-agent.md": "5edab9f309f761439bcc154057ad729dea94abaeb1164fc418fcb1b3f9c54418",
-    "agents/dev-workflows-independent-reviewer.md": "ef5e52d39ce3181e4be93bcbce3c23a3fb6ebad3d98ce3f2f0be03f6ffbae9ea"
+    "dev-workflows/rules.md": "88662e195c3db42768fca0b62e19409e53f92163f724f9022dbc3512e5609cd7",
+    "skills/dev-workflows-documenting/SKILL.md": "c065c1f0f160b16732e1e4399778c4ad606d6d350cfecea7e0d1421d04c79184",
+    "skills/dev-workflows-orchestrating/SKILL.md": "92cbf3fb711daa5191ab0f7386ee904afaa578720c28d20627ab834027f2590d",
+    "skills/dev-workflows-requesting/SKILL.md": "d5f7ccbba2e24a01f9522953bcb3c1fed62371785c815afebe2483bacbb7c9c7",
+    "skills/dev-workflows-verifying/SKILL.md": "7f7762ce17e9dc8f30ef74bc1c5244b5bb8f4dae3dfcaea0aebca9afde64de4e",
+    "agents/dev-workflows-delegated-agent.md": "e5f8b0738e2741619ee0a88eb7b66af0020843a7f172d05a4865a7bd8c646ab8",
+    "agents/dev-workflows-independent-reviewer.md": "b94cb44209193147fd7b71f7d2daada0928ba0b6f07db18310baf4e0c3ace271"
   }
 }

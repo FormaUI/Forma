@@ -1,6 +1,6 @@
 # Forma.Blazor
 
-A reusable Blazor component library. Forma follows [Dev-Workflows `1.0.0-rc.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. It takes the releases of [Locali](https://github.com/FormaUI/Locali), whose `locali` lints its locale files, at the release `.config/dotnet-tools.json` pins. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
+A reusable Blazor component library. Forma follows [Dev-Workflows `1.0.0-rc.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. It takes the releases of [Locali](https://github.com/FormaUI/Locali), whose `locali` lints its locale files, at the release `.config/dotnet-tools.json` pins. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
 
 @.claude/dev-workflows/rules.md
 
@@ -72,7 +72,7 @@ Every component replaces something in the legacy application the repository docu
 The gate is the build with no warnings, every test project, the format check, the task programs' build, every task script's contract and the build's own cases, the locale lint, the script tests, the examples' smoke checks and the browser check, each platform's where the machine can run it, and the Showcase for anything that renders; the repository document lists the commands, and the fast gate among them, and the verification design sets which gates a change runs before its commit.
 
 - Do treat every warning, the compiler's or MSBuild's, as a build failure; the `.editorconfig` severity table decides what the compiler reports, and the answer to an unwanted diagnostic is that table, never a local suppression.
-- Do run a change's browser checks where it changes how a component behaves or looks, in the runtimes its reach calls for, through the check loop while working and `scripts/build/affected.ps1` before it lands; the verification design sets out the affected set, the browser coverage and the gates.
+- Do run a change's browser checks where it changes how a component behaves or looks, in the runtimes its reach calls for, through the check loop while working and the check map's affected set before it lands, which Dev-Workflows' `Complete-Landing` runs; the verification design sets out the affected set, the browser coverage and the gates.
 
 ## Working agreement
 

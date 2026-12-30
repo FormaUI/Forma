@@ -149,8 +149,8 @@ nothing about why it failed on the first.
   restores and builds the whole solution and every task program once, analyzers on, so every commit leaves everything
   the solution holds compiling, then runs the unit and bUnit tests without rebuilding, leaving out packaging, the
   examples and the locale file format checks, which build from the packages, and every check that needs a published
-  host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev` from a
-  fork, a change to prose alone running the documents check alone. A build of the solution that passes records what it
+  host. The landing runs it before `dev` moves, as the check map's Fast check, and CI runs it on a pull request into
+  `dev` from a fork. A build of the solution that passes records what it
   was built from, the working tree, the SDK and when it ended, in `artifacts/build/solution-build.json`, and a build
   where the working tree and the SDK are still those and no project's assembly was written since builds nothing, and a
   test run that would build first runs on that build. A build where the record doesn't hold first gives each file
@@ -184,9 +184,10 @@ spent beside the checks themselves, which a check's own time adds to:
 | --- | --- | --- | --- |
 | The check loop | `scripts/build/loop.ps1 -Filter` | Whether the checks being worked on pass, rerun as the work goes | 30 seconds after a change to the checks alone; after a change to a component, the incremental build of what it reaches |
 | A change's affected checks | `scripts/build/affected.ps1 -Run` | Whether every .NET test project and browser check a change reaches passes | Minutes: the loop's budget and the checks the change reaches |
-| The development gate | the steps a change set reaches, in the gate worktree | Whether a change set is finished | The affected checks' time and the steps beside them |
-| The fast gate | `./build.ps1 Fast` | Whether a push left everything compiling and its unit tests passing | Two minutes where practical, five or six acceptable |
-| The full gate in CI | `full.yml` | Whether a commit can be a candidate or a release | 20 minutes, from its first job's start to its last's end |
+| The development gate | the steps a change set reaches, in your own slot | Whether a change set is ready to land | The affected checks' time and the steps beside them |
+| The fast gate | `./build.ps1 Fast` | Whether a change left everything compiling and its unit tests passing | Two minutes where practical, five or six acceptable |
+| The landing's affected set | Dev-Workflows' `Complete-Landing`, over the check map | Whether every check the machine can run that a change reaches passes, before `dev` moves | The fast gate's and the checks the change reaches |
+| The full gate in CI | `full.yml` | Whether `dev`, nightly, or a candidate holds every platform | 20 minutes, from its first job's start to its last's end |
 
 - **The loop keeps what a rerun would start again.** It keeps a build of the browser checks and of the hosts they start,
   and the components host itself running, and each run builds only what the files changed since its last build reach,
@@ -209,8 +210,8 @@ spent beside the checks themselves, which a check's own time adds to:
 
 **Verification follows the change, not the product.** It aims at the most useful verification with the least redundant
 work, serial waiting and contention for the machine. A change runs the checks of what it changed and of what depends on
-it, at three points: targeted checks while it's implemented, the development gate once its change set is complete, and
-the full gate at integration and release.
+it, at three points: targeted checks while it's implemented, the landing's affected set once its change set is complete,
+and the full gate in CI, nightly and at release.
 
 **The affected set** is what a change reaches: the projects, components and behaviors it changed and everything that
 depends on them, transitive dependencies and shared foundations included. A change to the component bases,
@@ -230,8 +231,8 @@ root, as `"src"` names every file of the library and `"README.md"` one file. A c
 reaches the test project. A test whose reading can't be read from its code that way names what it reads, as the example
 test asserts that each file the README names is an example's, and the build's own cases fail for a project whose code
 finds the repository's folder and names no path beyond the support project's. A change to what the build reads
-reaches every test project, which the fast gate before the push and the integration branch's full gate run, so `-Run`
-runs none of them here. The browser checks and the checks built from the packages aren't among the test projects, since
+reaches every test project, which the fast gate and the landing's affected set run, so `-Run` runs none of them
+here. The browser checks and the checks built from the packages aren't among the test projects, since
 the browser coverage and the full gate run them.
 
 **A change to the packages alone reaches the checks opening the example hosts.** Two changes to what the build reads
@@ -251,22 +252,39 @@ every check, since every project's build reads them.
 its files where a change set changes its project's file or a properties or targets file in its folder, adds, removes
 or renames any other file there but code that compiles, or changes its files in the list. Such a package is packed
 alone and its files compared with the list, about a minute for a package. `affected.ps1` names each such package, and
-`-Run` checks it first, whether or not the change's browser checks run on one machine, so a file missing from the list
-fails before the change lands rather than in the full gate's examples. A package the solution doesn't hold, as the
+`-Run` checks it first, whether or not the loop runs the change's browser checks, so a file missing from the list fails
+before the change lands rather than in the full gate's examples. A package the solution doesn't hold, as the
 MAUI themes' is, is packed and checked by the examples' step alone.
 
-**A change to the build's own scripts reaches no browser check.** The build's own cases and the fast gate check it where
-it's made, and the full gate runs every check through it, nightly and at integration. Its scripts drive the checks
-rather than build what they check: the build's own cases hold each step to what it says it does, and a run of every
-browser check would repeat the full gate on one machine.
+**A change to the build's own scripts reaches no browser check.** The build's own cases and the fast gate check it,
+and the full gate runs every check through it, nightly and on the candidate. Its scripts drive the checks rather than
+build what they check: the build's own cases hold each step to what it says it does.
 
-**A wide change set lands through an integration branch.** A change set whose browser checks hold more than 50 facts
-and theories, about 300 checks once each runs in its runtimes, or that reaches every check, runs none of them on one
-machine, and `affected.ps1` says so. Where it's made, it runs its targeted checks, the probe proving a fix and the fast
-gate. It then lands as commits on an integration branch, whose full gate in CI is its broad run, the browser coverage
-of its development gate among it, and `dev` moves to it once that passes. The full gate splits the checks across
-machines and takes about 20 minutes, where the loop took 40 minutes on one machine for 384 facts and theories, before
-the web view's rows and the examples' checks.
+**The landing runs the check map's affected set, however much the change reaches.** The check map,
+`.config/checks.json`, names Forma's checks for Dev-Workflows' `Complete-Landing`, which runs the affected set of a
+change's tip in its snapshot before `dev` moves to it:
+
+- **Fast** runs always: the fast gate, `build.ps1 Fast`.
+- **Reached** runs what the change reaches of the rest of the gate, as `scripts/build/select.ps1` selects it from the
+  affected set above and `scripts/build/reached.ps1` runs it:
+  - the format check, the locale lint, the task scripts' contract with the build's own cases, and the shuffled script
+    tests, each where the change touches what it reads;
+  - the test projects the fast gate doesn't run;
+  - the packages whose files the change can change;
+  - the browser checks, with the components' early runs, on this machine, on Android where an emulator is installed,
+    and in the Linux tier, but for the checks in the web view collection, which run in WebView2 alone, on Windows.
+
+  A change that reaches every test project and every browser check runs every item. The items run in that order, and
+  the check stops at the first that fails.
+- **Android, iOS and Mac Catalyst, and the examples and packages** run in CI alone. The machine has no Android emulator
+  installed and no Mac. CI packs the release's packages, runs the examples' smoke checks, the examples' locale lint and
+  the locale file format checks on them, and compares them with their published versions and checks them, for the
+  release to publish. The landing names each of these the change reaches, and the nightly run and the candidate's run
+  verify it.
+
+A pass recorded on the same inputs skips a check, so a landing after an earlier run of the same tip runs nothing again.
+The 50 facts and theories, about 300 checks once each runs in its runtimes, bound what the check loop runs while a
+change is made, and `affected.ps1 -Run` leaves a wider set to the landing.
 
 **The checks run in stages the work chooses and orders, and stop at the first failure.** Each stage runs only once the
 one before it passes; a stage that fails short-circuits the cycle, the failure is fixed, the fix passes that stage, and
@@ -296,28 +314,26 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
   nothing else editing or building what they read.
 - **A coherent change is committed once its checks pass.** Each commit is one change, made as it's completed, never
   accumulated with unrelated changes and split from one working tree afterward.
-- **The development gate** closes a change set. It runs the cumulative affected checks of every commit in the set, not
-  the last commit's alone, against the exact commit being closed: their tests, the browser coverage above, the format
-  check where C# changed and the locale lint where strings changed. A change set isn't finished until it passes. An
-  earlier pass counts only where it can be tied to the same inputs, the built artifacts and the relevant configuration
-  among them; where that can't be established, the check runs again, since a check whose own code is unchanged still
-  reads a coordinator, a published host or a shared build property that may have moved beneath it.
-- **An authoritative gate runs on an immutable snapshot,** an export or a worktree of the commit, with its own build
-  output and its own resources where they'd collide, never on the tree being edited, so the next change is made while
-  it runs. One gate worktree is kept for it, locked so the cleanup keeps it, and moved to each commit a gate closes,
-  so its build is incremental rather than the whole solution's from nothing, and the gate runs the steps its change
-  set reaches: the build, the tests of the affected projects, the format check where C# changed, the locale lint where
-  strings changed, the build's own tests where a build script changed and the task programs' tests where a task
-  program did. The machine's one Android emulator is never shared by two runs.
+- **The landing's affected set** closes a change set. `Complete-Landing` runs it against the exact commit that lands,
+  from the set's common ancestor with `dev`, so it holds what every commit in the set reaches, not the last commit's
+  alone: the fast gate, and each of the check map's checks the set reaches. A change set isn't finished until it
+  passes. An earlier pass counts only where its inputs and its configuration are the same, as Dev-Workflows' record of
+  passes holds them; where they changed, the check runs again, since a check whose own code is unchanged still reads a
+  coordinator, a published host or a shared build property that may have moved beneath it.
+- **An authoritative gate runs on an immutable snapshot,** a worktree of the commit, with its own build output and its
+  own resources where they'd collide, never on the tree being edited, so the next change is made while it runs. The
+  landing's snapshot, `.sandbox/worktrees/landing`, is kept for it, locked so the cleanup keeps it, and moved to each
+  tip it lands, so its build is incremental rather than the whole solution's from nothing. The machine's one Android
+  emulator is never shared by two runs.
 - **A failure outside the change is recorded and investigated independently,** preferably by another agent in a
   worktree of its own, and blocks the work only where it invalidates the change's verification.
 
-**The full gate runs at integration.** Every component in every render mode, browser, language and platform is checked
-on an integration branch before `dev` moves to it, as well as nightly on `dev` and locally where a failure CI found is
-being reproduced. A push to `candidate` runs what its change reaches since the newest commit it holds that the full gate
-passed on, and packs the release's packages whatever that change reaches, so every commit a release carries stands
-behind a full gate that passed. The nightly run files what fails, so an
-intermittent failure or a regression a narrower run missed comes back as an issue before a candidate is selected.
+**The full gate runs in CI, nightly and on the candidate.** Every component in every render mode, browser, language and
+platform is checked nightly on `dev` where it moved, on each push to `candidate`, and locally where a failure CI found
+is being reproduced. A push to `candidate` runs every job and packs the release's packages, so every commit a release
+carries stands behind a full gate that passed. The nightly run files what fails, so an intermittent failure, a
+regression a narrower run missed or a failure on a platform the machine can't run comes back as an issue before a
+candidate is selected.
 
 ### The Linux tier
 
@@ -367,7 +383,7 @@ sets out, and a text a field took before its edits listened reaches the componen
   the DOM engine installs, an observation the DOM watcher delivers, returns at once while the scripts are held, since a
   reader can't see it. Since the page's scripts load once the check releases them, what a check expects is waited for
   as long as a script's first answer is.
-- **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
+- **Where it runs.** A change's landing runs the early runs of the components in its affected set, and the full
   gate runs every component's, in a job a full run in CI requires as it requires each platform's. A component losing
   what a reader did before its script listened is caught in the gate, before a release, rather than by a host after one.
 - **What a failure means.** A check failing in its early run alone is a component that showed a control as ready
@@ -382,20 +398,17 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and releases
 
-Forma follows [Dev-Workflows `1.0.0-rc.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/branches.md)
+Forma follows [Dev-Workflows `1.0.0-rc.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
-tag is released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
-gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
-fast gate first. Within a run, each job runs where the change reaches it, as Dev-Workflows' `actions/reach` works it out
-from the newest commit the workflow passed on: a change to documents alone runs the documents' check alone, and a push
-to an integration branch or to a long-term line's branch, a dispatched run and a change to the workflow reach every job.
-A push to `candidate` counts from the newest commit it holds that the workflow passed on, and reaches every job where
-the workflow passed on none. Each
-workflow's last job, `Gate`, gives its one status. The full gate's jobs live in `checks.yml`, which `full.yml` calls with
-the commit it checks. The nightly run, which GitHub schedules from the default branch's workflow, resolves `dev` to one
-commit, which every job checks out and `actions/reach` records, so a night `dev` didn't move since the last passing run
-checks nothing. It calls `dev`'s own `checks.yml`, so a change to a check reaches the nightly run before its release.
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
+tag is released. What Forma adds is when each of its gates runs. CI runs the full gate on the occasions the table lists
+alone, and the fast gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since the
+landing ran the change's affected set before `dev` moved. Every run that checks a commit runs every job, so what CI
+verifies never depends on a pattern that may miss a path. Each workflow's last job, `Gate`, gives its one status. The
+full gate's jobs live in `checks.yml`, which `full.yml` calls with the commit it checks. The nightly run, which GitHub
+schedules from the default branch's workflow, resolves `dev` to one commit, and Dev-Workflows' `actions/schedule-plan`
+decides whether a run settled it, so a night `dev` didn't move checks nothing beyond the dependency check, a light job
+of its own. It calls `dev`'s own `checks.yml`, so a change to a check reaches the nightly run before its release.
 The default branch's `full.yml` and a long-term line's call that `checks.yml` too, since GitHub loads a called workflow
 even for a job it skips, so its inputs and the permissions its jobs ask for change only by addition: a new input is
 optional, and no job asks for a permission `full.yml` doesn't grant. A run dispatched by hand checks the branch it's
@@ -403,13 +416,13 @@ dispatched on.
 
 | Event | What runs |
 | --- | --- |
-| A push to `dev` or to a fix or feature branch | Nothing: whoever pushes runs the fast gate before the push. |
+| A push to `dev` or to a fix or feature branch | Nothing: the landing ran the change's affected set before `dev` moved. |
 | A pull request into `dev` | The fast gate, its required check, where the pull request comes from a fork; one from the repository's own branches skips it, which the required check takes as passed, its author having run the gate before pushing. |
-| A push to an `integration/` branch | The full gate on the integrated commit, before `dev` moves to it. |
+| A push to the SDK taker's branch, `integration/sdk-<version>` | The full gate on the SDK patch, since no machine verifies the automation's patch, before `dev` moves to it. |
 | A push to a long-term line's branch, `release/X.Y` | The full gate on the patch it takes, its packages kept and recorded as a candidate's are. |
-| Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: where `dev` moved since the last nightly run that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. Once it passes, a tip build of the release in development, `X.Y.Z-0.tip.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
+| Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: on `dev`'s commit where no run of `full.yml` settled it, by passing or failing on it, by a nightly run skipping it as settled, or by ending on it twice without a verdict, cancelled or failed in the infrastructure. Once it passes, a tip build of the release in development, `X.Y.Z-0.tip.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
 | A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
-| A push to `candidate` | The full gate's jobs the candidate's change reaches, counted from the newest commit it holds that the full gate passed on, every job where it passed on none, and the versions, examples, MAUI and packages jobs whatever the change reaches, the examples' Windows run only where it reaches the checks; its versions job decides each package's version, and its Linux examples job keeps the packages the release publishes, which it packed, built the examples from and checked, and the run writes the release manifest and records the commit, the version it declares and each file's digest, which the release command and the release check hold the release to. |
+| A push to `candidate` | Every job of the full gate; its versions job decides each package's version, and its Linux examples job keeps the packages the release publishes, which it packed, built the examples from and checked, and the run writes the release manifest and records the commit, the version it declares and each file's digest, which the release command and the release check hold the release to. |
 | A release tag | Dev-Workflows' release check, which holds the tag to that record and its release manifest, then the candidate's packages and the release manifest attached to the tag's GitHub release, and the packages the release publishes published from there to every destination `dev-workflows.json` lists, nuget.org and the organization's GitHub feed. |
 
 **The nightly run files what fails.** A last job reads every run's results together and opens or updates one issue

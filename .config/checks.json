@@ -1,0 +1,44 @@
+{
+  "configuration": [
+    "dotnet --version",
+    "$node = Get-Command -Name node -CommandType Application -ErrorAction Ignore | Select-Object -First 1; if ($node) { & $node.Source --version } else { 'absent' }"
+  ],
+  "checks": [
+    { "name": "Fast", "runs": "always", "builds": true, "paths": ["**"], "script": "build.ps1", "arguments": { "Target": "Fast" } },
+    {
+      "name": "Reached",
+      "runs": "reached",
+      "select": { "script": "scripts/build/select.ps1" },
+      "configuration": [
+        "$docker = Get-Command -Name docker -CommandType Application -ErrorAction Ignore | Select-Object -First 1; if (-not $docker) { 'absent' } else { $version = & $docker.Source version --format '{{.Server.Version}}' 2>$null; if ($LASTEXITCODE) { 'absent' } else { $version } }",
+        "$record = Join-Path '.sandbox' 'android' 'environment.json'; if (Test-Path -LiteralPath $record) { (Get-FileHash -LiteralPath $record -Algorithm SHA256).Hash } else { 'absent' }"
+      ],
+      "script": "scripts/build/reached.ps1"
+    },
+    {
+      "name": "Android",
+      "runs": "ci",
+      "paths": [
+        "src/**", "examples/**", "tests/e2e/**", "tests/smoke/**", "eng/**", "scripts/**", ".config/android.json", "LICENSE", "NOTICE",
+        "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
+      ]
+    },
+    {
+      "name": "iOS and Mac Catalyst",
+      "runs": "ci",
+      "paths": [
+        "src/**", "examples/**", "tests/smoke/**", "eng/**", "scripts/**", "LICENSE", "NOTICE",
+        "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
+      ]
+    },
+    {
+      "name": "Examples and packages",
+      "runs": "ci",
+      "paths": [
+        "src/**", "examples/**", "tests/smoke/**", "tests/integration/Framework/Forma.LocaleFileFormats.Integration.Tests/**",
+        "eng/**", "scripts/**", "LICENSE", "NOTICE", "dev-workflows.json", ".claude/dev-workflows.json",
+        "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
+      ]
+    }
+  ]
+}

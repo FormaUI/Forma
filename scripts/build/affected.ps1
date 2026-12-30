@@ -13,14 +13,14 @@ module. The change set is what HEAD and the working tree hold since their common
 A .NET test project is reached by a change inside a project it's built from, directly or through another, and by a
 change to a file its tests read as source, at or under a path from the repository's root that the code of a test finding
 the repository's folder names; a change to what the build reads reaches every test project, which the fast gate and the
-integration branch's full gate run, so -Run runs none of them. A change to a component reaches the
+landing's affected set run, so -Run runs none of them. A change to a component reaches the
 components naming it and each check opening a page that uses any of them; a change that is no one component's reaches
 every check opening a host built from it; the root build properties file changed in its version alone, and the list of
 each package's files, reach the checks opening the example hosts; a change to what every check reads, or to anything
 else the build reads, reaches every check; and a change to the build's own scripts reaches none.
 The checks the loop doesn't serve, the web view's rows among them, are named with the browser.ps1 command that runs them.
-A change set whose checks hold more than 50 facts and theories, or that reaches every check, lands through an
-integration branch, whose full gate in CI runs them, and -Run runs none of them.
+A change set whose checks hold more than 50 facts and theories, or that reaches every check, has them run by the
+landing's affected set, through the check map's Reached check, and -Run runs none of them.
 A package of the solution's whose project file or one of its own properties or targets files changed, whose project
 gained, lost or renamed any other file but code that compiles, or whose files in eng/package-files.txt changed, is
 named too, and -Run packs it alone and checks its files against that list first, whether or not the checks run on one

@@ -25,11 +25,13 @@
 | 51 | [NVDA's focus moves onto a field's suggestion list as the list opens, so whether it reads the caret's moves and a deleted character while the list is open is unchecked](decisions.md#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked) | — | Outstanding | The maintainer's check by hand |
 | 53 | `@field.suggestions`, the DOMQL vocabulary [the suggestions design](proposals/suggestions-design.md#where-each-part-lives) names, isn't built | — | Outstanding | #42, whose request model every capability's vocabulary lands with |
 | 59 | The locale lint takes 32 seconds, loading the solution | — | Outstanding | A Locali release whose lint takes less |
-| 89 | Forma taking Dev-Workflows `1.0.0-rc.11`, as [the decision](decisions.md#forma-takes-dev-workflows-100-rc11-once-its-published) holds | — | Outstanding | Dev-Workflows publishing `1.0.0-rc.11` |
 
 ## Needs a decision
 
-*None.*
+| Question | Recommendation | Affects |
+| --- | --- | --- |
+| Does Android stay a `ci` check in [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), where `1.0.0-rc.11` holds a check the machine can run in local integration? | Install the Android environment once, and have the build read it from the main working tree's `.sandbox`, where the landing's snapshot finds it as it finds the record of passes, so the Reached check runs the Android browser checks, and remove the map's Android check. It can wait: CI's nightly and candidate runs check Android meanwhile | The check map, and how long a landing reaching a component takes |
+| Does Examples and packages stay a `ci` check in [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), where the machine can pack the release's packages, run the examples' smoke checks, their locale lint and the locale file format checks on them, and compare and validate the packages? | Bring them to the machine with [#88](#next)'s design, which moves the affected set to `Get-AffectedSet`, since a check of its own over the packages is that design's subject, and which would reverse [the decision](decisions.md#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands) that a change's landing packs one package rather than the examples' whole step. It can wait: CI's nightly and candidate runs check them before a release publishes the packages | The check map, and #88 |
 
 ## On dev
 
@@ -43,6 +45,7 @@
 | 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](proposals/reconnect-notice-design.md) sets out and [its plan](proposals/reconnect-notice-implementation-plan.md) carries out | `1.0.0-rc.9` | — |
 | 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | — |
 | 82 | A build and a test run that take the build on disk where its record holds, and the affected set naming the test projects a change reaches, for [Dev-Workflows' request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 1 and 2, as [the decision](decisions.md#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read) holds | `1.0.0-rc.9` | — |
+| 89 | Forma on Dev-Workflows `1.0.0-rc.11`: every change landing through `Complete-Landing` over [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), and [every CI run that checks a commit running every job](decisions.md#every-ci-run-that-checks-a-commit-runs-every-job) | `1.0.0-rc.9` | — |
 
 ## Outstanding work
 
@@ -62,6 +65,7 @@
 | 60 | The localization build's integration tests set the suite's time, one of them running a build for 9 seconds | The build and its checks | The suite takes less |
 | 61 | The components host builds in about 25 seconds after a change to a component | The build and its checks | The build takes less |
 | 62 | Each WebAssembly check starts its runtime anew, interactive about 2 seconds after its page opens | The build and its checks | A check starts in less |
+| 90 | `checks.yml`'s `parts` input, and its jobs' conditions on it, stay while `main`'s `full.yml` passes it to the nightly run's checks of `dev` | The build and its checks | `checks.yml` takes no `parts`, once `1.0.0-rc.9` puts a `full.yml` that passes none on `main` |
 | 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked. In [run 52702586137](https://github.com/FormaUI/Forma/actions/runs/52702586137), a Linux browser share spent its 45 minutes downloading the browsers' 140 MB of system packages from Ubuntu's archive at tens of kilobytes a second, and ran no check | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 
 ## Work details

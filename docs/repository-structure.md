@@ -786,23 +786,19 @@ other case lists a JS initializer twice and stops in its compression.
 
 | Workflow | Runs | When |
 |----------|------|------|
-| `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
-| `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
-| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. Every run decides each package's version in a job of its own, packs the theme's MAUI part beside the examples' pack, and writes the release manifest; on a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
+| `fast.yml` | The fast gate, on Linux, and the documents check | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its landing having run the change's affected set first |
+| `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to the SDK taker's `integration/sdk-` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved to a commit no run settled and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
+| `checks.yml` | The full gate's checks, every one on every run: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. Every run decides each package's version in a job of its own, packs the theme's MAUI part beside the examples' pack, and writes the release manifest; on a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
-**Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
-`actions/reach`, counting from the newest commit the workflow passed on: the documents alone reach the documents check,
-and the code, and the documents a package carries or a check reads, reach every other check. A push to an integration
-branch or to a long-term line's branch, a run dispatched by hand and a change to the workflow reach every job. A push to
-`candidate` counts from the newest commit it holds that the workflow passed on, every job reached where it passed on
-none, and packs the release's packages whatever its change reaches; and the nightly run
-names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
-`Gate`, gives its one status: every job the change reached passed.
+**Every run that checks a commit runs every job.** A push to `candidate` packs the release's packages beside its
+checks. The nightly run resolves `dev` to one commit, and Dev-Workflows' `actions/schedule-plan` decides whether a run
+settled it, so a night `dev` didn't move runs the dependency check alone. Each workflow's last job, `Gate`, gives its
+one status: every job it ran passed.
 
 **`dev-workflows.json` at the root names the Dev-Workflows jobs the repository takes,** which run in the
 maintainer's automation through Dev-Workflows' GitHub App, and how its packages are released and published, in
-[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md#a-projects-dev-workflowsjson):
+[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md#a-projects-dev-workflowsjson):
 
 - **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
   workflow overdue, in an issue labeled `ci-watch`. The file names the scheduled workflows with their periods,
@@ -829,6 +825,8 @@ needs one project's tests doesn't wait for the whole gate:
 | `browser.ps1` | Builds the browser checks and their hosts once and drives them in a browser; `-Visible` in a window a person can watch, and `-Android` on the Android check host's web view too, on the Android environment's emulator |
 | `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
 | `affected.ps1` | Lists the .NET test projects and the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and the packages whose files it can change, and `-Run` runs those test projects, checks those packages' files, then runs the checks through the loop with their early runs |
+| `select.ps1` | Prints the items of the check map's Reached check that the paths `-Path` gives reach, as the map's select command: the gate's steps beyond the fast gate, the test projects, the packages and the browser checks a change reaches, on this machine and in the Linux tier |
+| `reached.ps1` | Runs the Reached check's items `-Selection` names, every one of them whichever fails, or every item where none is named |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
 | `linux.ps1` | Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
@@ -889,7 +887,7 @@ another, and by a change at or under a path from the repository's root that the 
 folder through `RepositoryFolder` names, in a string literal or in the literals `Path.Combine` takes one after another;
 a change to what the build reads reaches every test project. It lists each with why and the `test.ps1 DotNet -Project`
 command that runs them, and `-Run` runs them first; a change reaching every test project runs none of them here, since
-the fast gate and the integration branch's full gate run them. Each browser check is reached as follows. A file of the
+the fast gate and the landing's affected set run them. Each browser check is reached as follows. A file of the
 product reaches the types it changes: a component by its markup, code, stylesheet or script, a type by the code
 declaring it, and a script by the code naming its file, an interop wrapper's among it; each type reaches every type
 whose code names it, and a service reaches the code naming an interface it implements, outward; a check page or a
@@ -905,12 +903,23 @@ What each check opens is read off the checks' sources, member by member: the hos
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the checks the loop doesn't serve, and the web view's rows of the checks that have them,
 with the `browser.ps1` command that runs them. A change set whose checks hold more than 50 facts and theories, or that
-reaches every check, is told that it lands through an integration branch, and `-Run` runs none of them.
+reaches every check, is told that the landing's affected set runs them, and `-Run` runs none of them.
 It also names each package of the solution's whose files the change set can change: one whose project file, or a
 properties or targets file in its folder, changed; whose project gained, lost or renamed any other file but code that
 compiles; or whose files in `eng/package-files.txt` changed. `-Run` packs each such package alone, with no package
 validation, into `artifacts/browser/affected-packages/`, and compares its files with the list once the test projects pass
 and before any browser check runs.
+
+**The check map, `.config/checks.json`, gives the landing what `affected.ps1` computes.** Dev-Workflows'
+`Complete-Landing` reads it and runs a change's affected set in its snapshot before `dev` moves, and
+`Get-AffectedSet` lists that set. Its Fast check, the fast gate, runs always. Its Reached check runs what the change
+reaches of the rest of the gate: `select.ps1` selects the items from the paths the change holds, the format check, the
+locale lint, the task scripts' contract with the build's own cases and the shuffled script tests where the change
+touches what each reads, and the test projects, the packages and the browser checks `affected.ps1` names, on this
+machine and in the Linux tier, every item where the change reaches every test project and every check; and
+`reached.ps1` runs them in that order, up to the first that fails, the browser checks with the components' early runs,
+in the Linux tier but for the web view collection's. Its checks for Android, for iOS and Mac Catalyst, and for the
+examples and packages run in CI alone, and the landing names each one the change reaches.
 
 **`linux.ps1` runs the Linux tier,** which [the verification design](proposals/verification-design.md#the-linux-tier) sets out,
 in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of
@@ -1110,10 +1119,10 @@ else run from a single file on the machine.
 
 Work lands on `dev`, and a release moves `main` to a tested candidate's exact commit, as
 [the verification design](proposals/verification-design.md#branches-and-releases) sets out after
-[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md).
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md).
 
 **Each package ships at the version of the release that last changed it,** as
-[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md#individual-package-versions)
+[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md#individual-package-versions)
 sets out. The root properties file holds the product version, which a commit on `dev` sets before the candidate's
 final run. A release publishes each package that changed at that version, and carries every other one forward at the
 version of the release that published it. Its release manifest lists each package's version.
@@ -1178,7 +1187,7 @@ A release takes these steps:
    Its Linux examples job then keeps the packages the release publishes, which the browser step packed at those
    versions, built the examples from and checked. Beside it, a Windows job packs the theme's MAUI part, which targets
    each platform it reaches, for Android and Windows, deciding its version from the versions job's decisions. The
-   examples' Windows run, which packs none of the release's packages, runs only where the change reaches the checks.
+   examples' Windows run, which packs none of the release's packages, runs beside them.
    The packages job installs the complete set, every package the release manifest lists at its version, into a
    consumer of its own for Windows, the one platform every package has an asset for, through `Test-PackageSet`, and
    checks what it resolved through Dev-Workflows' `Test-PackageResolution -Complete`. The run keeps the packages as the
@@ -1189,7 +1198,7 @@ A release takes these steps:
    Dev-Workflows' `New-CandidateFeed`, which adds each package the release carries forward, taken from the GitHub
    release that published it and checked by its digests. A consumer upgrades to the feed in a snapshot worktree of its
    own, through `Update-ProductRelease -Feed`, as
-   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md#individual-package-versions)
+   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md#individual-package-versions)
    sets out:
 
    ```powershell
@@ -1198,7 +1207,7 @@ A release takes these steps:
    ```
 
 3. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.10/README.md#the-release-command),
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/README.md#the-release-command),
    run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.

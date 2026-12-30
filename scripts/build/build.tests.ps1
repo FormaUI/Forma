@@ -1470,9 +1470,9 @@ catch {
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
 # a check's file, a check page, a component, a document, a document a check reads, the automation's file, the build's own
 # scripts, a build properties file, a file every project's build reads, and the root properties changed in their version
-# alone beside the package file list; and whether checks run on one machine, at the limit of facts and theories, past it
-# and for every check.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file, a file every project's build reads and a project the root build files reference, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
+# alone beside the package file list; and whether the check loop runs the checks, at the limit of facts and theories, past
+# it and for every check.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file, a file every project's build reads and a project the root build files reference, and the example hosts' checks alone for a version-only change and the package file list, and the check loop runs its checks up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1490,9 +1490,9 @@ try {
         $props = & $names @('Directory.Build.props')
 
         @{
-            AtLimit   = Test-AffectedCheckRunsLocally -Check @(& $withFacts $script:AffectedCheckLocalLimit)
-            PastLimit = Test-AffectedCheckRunsLocally -Check @((& $withFacts $script:AffectedCheckLocalLimit), (& $withFacts 1))
-            PropsRunLocally = Test-AffectedCheckRunsLocally -Check $props
+            AtLimit   = Test-AffectedCheckFitsLoop -Check @(& $withFacts $script:AffectedCheckLoopLimit)
+            PastLimit = Test-AffectedCheckFitsLoop -Check @((& $withFacts $script:AffectedCheckLoopLimit), (& $withFacts 1))
+            PropsFitLoop = Test-AffectedCheckFitsLoop -Check $props
             Own       = @(Get-BrowserCheckMap -Context $context | Where-Object { [System.IO.Path]::GetFileName($_.File) -eq 'MenusTests.cs' })
             Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
@@ -1522,14 +1522,68 @@ try {
         if (@($reached.Analyzer).Count -eq 0 -or -not @($reached.Analyzer)[0].Everything) { "the analyzers every trimmable library builds with reached $(@($reached.Analyzer).Count) checks rather than every check" }
         if (@($reached.Shared).Count -eq 0 -or -not @($reached.Shared)[0].Everything) { "the build tasks' code the localization targets read reached $(@($reached.Shared).Count) checks rather than every check" }
         if (@($reached.Packages | Where-Object Everything).Count -gt 0 -or @($reached.Packages).Name -notcontains 'ExampleHostTests' -or @($reached.Packages | Where-Object { $_.Reasons[0] -notmatch '^Directory\.Build\.props changed the version alone' }).Count -gt 0) { "a version-only change beside the package file list reached $(@($reached.Packages).Count) checks, $(@($reached.Packages.Name | Select-Object -First 5) -join ', '), rather than the example hosts' alone: $(@($reached.Packages | Select-Object -First 1 | ForEach-Object Reasons) -join '; ')" }
-        if (-not $reached.AtLimit) { "checks holding as many facts and theories as the limit didn't run on one machine" }
-        if ($reached.PastLimit) { 'checks holding one fact past the limit, across two classes, ran on one machine' }
-        if ($reached.PropsRunLocally) { 'the checks of a change reaching every check ran on one machine' }
+        if (-not $reached.AtLimit) { "the loop didn't run checks holding as many facts and theories as the limit" }
+        if ($reached.PastLimit) { 'the loop ran checks holding one fact past the limit, across two classes' }
+        if ($reached.PropsFitLoop) { 'the loop ran the checks of a change reaching every check' }
     )
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# The check map's Reached check selects from the repository's own projects and checks, so it runs for real here, from
+# the commit checked out, which a clone of one commit holds too: a document, the build's own scripts, a script test, a
+# component, a check in the web view collection, the root build properties file changed beyond its version, and every
+# item; its select command prints the selection as the map's JSON, and its run refuses an item it doesn't have.
+$reachedName = "the check map's Reached check selects nothing for a document, the tooling alone for the build's own scripts, the shuffled script tests alone for a script test, a component's format, locales, browser checks and the Linux runs of all but its web view checks, a web view check with no Linux run, and every item for the root build properties file, its select command prints that as the map's JSON, and its run refuses an item it doesn't have"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $names = { param($Paths) @(Get-ReachedSelection -Context $context -ChangedPath $Paths -Base HEAD | ForEach-Object Name) }
+
+        @{
+            Document  = & $names @('docs/proposals/verification-design.md')
+            Build     = & $names @('scripts/build/Forma.Build.psm1')
+            Script    = & $names @('tests/scripts/core/Determinism.test.js')
+            Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
+            WebView   = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/WebViewExampleTests.cs')
+            Props     = & $names @('Directory.Build.props')
+            Every     = @(Get-ReachedSelection -Context $context -Everything | ForEach-Object Name)
+            Refusal   = try { Invoke-ReachedSelection -Context $context -Selection @('format', 'nothing') -WhatIf; 'nothing was refused' } catch { $_.Exception.Message }
+        }
+    } $repositoryRoot
+    $printed = @(pwsh -NoProfile -File (Join-Path $PSScriptRoot 'select.ps1') -Path 'scripts/build/Forma.Build.psm1') -join "`n"
+
+    $wrong = @(
+        if (@($reached.Document).Count -ne 0) { "a document selected $(@($reached.Document) -join ', ')" }
+        if ((@($reached.Build) -join ',') -cne 'tooling') { "the build's own scripts selected $(@($reached.Build) -join ', ') rather than tooling alone" }
+        if ((@($reached.Script) -join ',') -cne 'shuffle') { "a script test selected $(@($reached.Script) -join ', ') rather than shuffle alone" }
+        foreach ($item in 'format', 'locales', 'linux/fast') { if (@($reached.Component) -cnotcontains $item) { "a component selected no $item" } }
+        $browser = @($reached.Component | Where-Object { $_ -clike 'browser/*' })
+        if ($browser.Count -eq 0) { 'a component selected no browser check' }
+        foreach ($item in $browser) {
+            $hasLinux = @($reached.Component) -ccontains "linux/$item"
+            if ($item -clike 'browser/Forma.Blazor.Browser.Tests.WebView*') { if ($hasLinux) { "a component selected the web view check $item with linux/$item" } }
+            elseif (-not $hasLinux) { "a component selected $item and not linux/$item" }
+        }
+        if ($browser -cnotcontains 'browser/Forma.Blazor.Browser.Tests.WebViewExampleTests') { 'a component selected no web view check' }
+        if (@($reached.WebView) -cnotcontains 'browser/Forma.Blazor.Browser.Tests.WebViewExampleTests' -or @($reached.WebView | Where-Object { $_ -clike 'linux/browser*' }).Count -gt 0) { "a web view check selected $(@($reached.WebView) -join ', ') rather than its browser check without a Linux run" }
+        if (@($reached.Component) -ccontains 'tooling' -or @($reached.Component) -ccontains 'shuffle') { "a component selected the tooling or the shuffled script tests: $(@($reached.Component) -join ', ')" }
+        foreach ($item in 'format', 'locales', 'tooling', 'shuffle', 'browser', 'linux/fast', 'linux/browser') { if (@($reached.Every) -cnotcontains $item) { "every item held no $item" } }
+        if (@($reached.Every | Where-Object { $_ -clike 'tests/*' }).Count -eq 0 -or @($reached.Every | Where-Object { $_ -clike 'packages/*' }).Count -eq 0) { 'every item held no test project or no package' }
+        if ((@($reached.Props) -join ',') -cne (@($reached.Every) -join ',')) { "the root build properties file selected $(@($reached.Props).Count) items rather than every one of the $(@($reached.Every).Count)" }
+        if ($printed -cne '{"selection":["tooling"],"whole":false,"count":1}') { "the select command printed $printed for the build's own scripts" }
+        if ($reached.Refusal -notmatch 'has no item nothing') { "an item the check doesn't have wasn't refused by name: $($reached.Refusal)" }
+    )
+    $reachedSelection = [pscustomobject]@{ Name = $reachedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $reachedSelection = [pscustomobject]@{ Name = $reachedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The test projects a change reaches are worked out from the repository's own projects and the code of the tests reading
@@ -2915,7 +2969,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $readerPaths, $affectedRun, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $reachedSelection, $affectedTests, $readerPaths, $affectedRun, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
