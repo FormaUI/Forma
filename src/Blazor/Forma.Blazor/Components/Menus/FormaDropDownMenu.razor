@@ -12,7 +12,7 @@
     </div>;
 }
 <CascadingValue Value="this" IsFixed="true">
-    <span class="@(IsOpen ? "forma-dropdown-menu-anchor forma-dropdown-menu-anchor-open" : "forma-dropdown-menu-anchor")" @ref="_anchorElement">
+    <span class="@(IsOpen ? "forma-dropdown-menu-anchor forma-dropdown-menu-anchor-open" : "forma-dropdown-menu-anchor")" style="@AnchorStyle" @ref="_anchorElement">
         <CascadingValue Value="TriggerReadiness">
             <FormaButton @ref="TriggerButton"
                          Id="@Id"

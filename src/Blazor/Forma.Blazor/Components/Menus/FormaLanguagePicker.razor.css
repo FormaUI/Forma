@@ -1,11 +1,21 @@
 /* FormaLanguagePicker — the drop-down menu's trigger and items, each language marked by how much of its text is written,
-   by its shape and its word as well as its color: an empty ring, a half-filled one or a disc. */
+   by its shape and its word as well as its color: one circle, empty, half-filled or full, the part a fill leaves tinted. */
 
 .forma-language-picker-choice,
 .forma-language-picker-item {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+}
+
+/* A trigger given a width holds the choice at its start and the arrow at its end. */
+.forma-language-picker-choice {
+    flex: 1;
+}
+
+.forma-language-picker-arrow {
+    display: flex;
+    margin-inline-start: auto;
 }
 
 /* The state stands at the item's far edge, and moves beneath the name where the menu is too narrow for both. */
@@ -33,12 +43,15 @@
     white-space: nowrap;
 }
 
+/* The part of the circle a fill leaves is tinted with the mark's color, so every mark, an empty one too, reads as a shape. */
 .forma-language-picker-fill {
+    --forma-language-picker-unfilled-color: color-mix(in srgb, currentColor 25%, transparent);
     flex: none;
     inline-size: var(--space-3);
     block-size: var(--space-3);
     border: 2px solid currentColor;
     border-radius: 50%;
+    background: var(--forma-language-picker-unfilled-color);
 }
 
 .forma-language-picker-fill-empty {
@@ -47,7 +60,7 @@
 
 .forma-language-picker-fill-partial {
     color: var(--forma-language-picker-partial-color, var(--warning-ink-color));
-    background: linear-gradient(to top, currentColor 50%, transparent 50%);
+    background: linear-gradient(to top, currentColor 50%, var(--forma-language-picker-unfilled-color) 50%);
 }
 
 .forma-language-picker-fill-full {

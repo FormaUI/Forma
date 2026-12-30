@@ -17,6 +17,7 @@ public sealed partial class FormaLanguagePickerPage
     };
 
     private string _shownLanguage = "en";
+    private string? _author;
 
     private IReadOnlyList<LanguageOption<string>> EditorLanguages =>
     [

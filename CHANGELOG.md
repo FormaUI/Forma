@@ -6,7 +6,18 @@
 
 *Unreleased*
 
+### Added features
+
+- **A language picker as wide as its field.** `FormaLanguagePicker` takes a `Width`, as `FormaTextBox` does, and stands
+  that wide, the chosen language at its start and the arrow at its end, so it lines up with the fields around it.
+  `FormaDropDownMenu` takes the `Width` the picker hands it. Without one, each fits its content, as before. This answers
+  [a host's request 100](docs/requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o).
+
 ### Changed behavior
+
+- **The language picker's marks** tint the part of the circle a fill leaves with the mark's color, so the mark of a
+  language with nothing written reads as a shape beside the language's name, apart from the letter O. The three marks
+  stay one circle, empty, half-filled and full.
 
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
   layout, with their state, while the page is checked again, where every new state built them anew. A circuit that

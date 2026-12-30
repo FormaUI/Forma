@@ -9,11 +9,12 @@
                    Style="@RootStyle"
                    @attributes="AdditionalAttributes"
                    TriggerOptions="TriggerOptions"
+                   Width="Width"
                    Disabled="Disabled"
                    DisabledReason="@DisabledReason">
     <Trigger>
         @* A reader hears the hidden phrase alone, written on one line, so no space stands before its comma. *@
-        <span class="forma-language-picker-choice"><span class="@GetFillClass(_chosen.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)" aria-hidden="true">@_chosen.Name</span><span class="forma-language-picker-hidden">@L["Language"]: <span lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)">@_chosen.Name</span>, @Describe(_chosen)</span><FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" /></span>
+        <span class="forma-language-picker-choice"><span class="@GetFillClass(_chosen.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)" aria-hidden="true">@_chosen.Name</span><span class="forma-language-picker-hidden">@L["Language"]: <span lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)">@_chosen.Name</span>, @Describe(_chosen)</span><span class="forma-language-picker-arrow"><FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" /></span></span>
     </Trigger>
     <ChildContent>
         @foreach (var language in Languages)

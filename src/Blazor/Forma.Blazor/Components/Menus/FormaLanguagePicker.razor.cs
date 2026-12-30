@@ -24,6 +24,9 @@ public sealed partial class FormaLanguagePicker<TValue> : FormaElementBase, IDis
     /// <summary>The appearance of the trigger button.</summary>
     [Parameter] public ButtonOptions TriggerOptions { get; set; } = DefaultTriggerOptions;
 
+    /// <summary>How wide the picker's trigger stands, where null fits its choice.</summary>
+    [Parameter] public CssLength? Width { get; set; }
+
     /// <summary>Whether the picker's trigger is disabled.</summary>
     [Parameter] public bool Disabled { get; set; }
 

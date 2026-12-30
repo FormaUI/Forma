@@ -30,6 +30,9 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     private const string ItemRoleSelector = "[role^=\"menuitem\"]";
     private const string ItemKeyAttribute = "data-rid";
 
+    // The trigger fills an anchor given a width.
+    private static readonly CssLength FullInlineSize = CssLength.FromPercent(100);
+
     private static readonly InputProfile TriggerProfile = new()
     {
         InputRoutes =
@@ -51,6 +54,9 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     /// <summary>The appearance of the trigger button.</summary>
     [Parameter] public ButtonOptions TriggerOptions { get; set; } = ButtonOptions.Default;
+
+    /// <summary>How wide the trigger stands, where null fits its content.</summary>
+    [Parameter] public CssLength? Width { get; set; }
 
     /// <summary>The inline edge of the trigger the menu lines up with.</summary>
     [Parameter] public PopoverAlignment Alignment { get; set; }
@@ -121,6 +127,9 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     private bool IsOpen
         => Popover is { IsOpen: true };
+
+    private string? AnchorStyle
+        => Width is { } width ? $"inline-size: {width}" : null;
 
     private string AriaExpanded
         => IsOpen ? "true" : "false";
@@ -311,6 +320,10 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)
         => builder.Add("forma-dropdown-menu-trigger");
+
+    /// <inheritdoc />
+    protected override void BuildRootStyle(CssStyleBuilder builder)
+        => builder.Add("inline-size", FullInlineSize, Width is not null);
 
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()

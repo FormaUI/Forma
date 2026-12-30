@@ -17,6 +17,35 @@
     public sealed class Trigger
     {
         [Fact]
+        public void Should_stand_as_wide_as_its_width()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" Width="CssLength.FromPercent(100)" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("inline-size: 100%", cut.Find(".forma-dropdown-menu-anchor").GetAttribute("style")),
+                () => Assert.Contains("inline-size: 100%;", cut.Find(".forma-dropdown-menu-trigger").GetAttribute("style"), StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_hold_its_arrow_after_the_chosen_language()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" />);
+
+            // Assert
+            var choice = cut.Find(".forma-dropdown-menu-trigger .forma-language-picker-choice");
+            Assert.Equal("forma-language-picker-arrow", choice.LastElementChild!.ClassName);
+        }
+
+        [Fact]
         public void Should_show_the_chosen_language_in_its_own_language_and_direction()
         {
             // Arrange

@@ -13,7 +13,7 @@ project that answers it.
 
 ## 100. A language picker takes its field's width, and its empty mark reads apart from the letter O
 
-*In progress · Unscheduled*
+*Open · On `dev`*
 
 - **Need** — for a host: `FormaLanguagePicker` can be drawn as wide as the field it stands in, as a text box is, with
   the chosen language at its start and its arrow at its end. The mark of a language with none of its text written

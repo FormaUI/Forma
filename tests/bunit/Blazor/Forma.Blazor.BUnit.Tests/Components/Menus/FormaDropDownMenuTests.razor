@@ -10,6 +10,44 @@
     public sealed class Component
     {
         [Fact]
+        public void Should_stand_as_wide_as_its_width_its_trigger_filling_it()
+        {
+            // Arrange
+            using var ctx = new FormaDropDownMenuTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDropDownMenu Width="CssLength.FromRem(20)">
+                    <Trigger>Options</Trigger>
+                    <ChildContent><FormaDropDownMenuItem>Print</FormaDropDownMenuItem></ChildContent>
+                </FormaDropDownMenu>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("inline-size: 20rem", cut.Find(".forma-dropdown-menu-anchor").GetAttribute("style")),
+                () => Assert.Contains("inline-size: 100%;", cut.Find(".forma-dropdown-menu-trigger").GetAttribute("style"), StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_fit_its_trigger_without_a_width()
+        {
+            // Arrange
+            using var ctx = new FormaDropDownMenuTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDropDownMenu>
+                    <Trigger>Options</Trigger>
+                    <ChildContent><FormaDropDownMenuItem>Print</FormaDropDownMenuItem></ChildContent>
+                </FormaDropDownMenu>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(cut.Find(".forma-dropdown-menu-anchor").HasAttribute("style")),
+                () => Assert.DoesNotContain("inline-size", cut.Find(".forma-dropdown-menu-trigger").GetAttribute("style") ?? string.Empty, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task Should_keep_its_trigger_focusable_and_unavailable_until_its_arrows_have_registered()
         {
             // Arrange — the input router's configuration, which the trigger's registration waits for, held in the browser, and the trigger
