@@ -36,12 +36,14 @@ public sealed partial class PageTests
         public async Task Should_open_as_the_circuit_drops_count_down_to_the_next_attempt_and_close_once_the_circuit_is_back(string runtime, string direction)
         {
             // Arrange — the circuit's connection carried through a route the check can drop, Blazor's waits between its attempts held
-            // until the check ends them, and a press the circuit counted
+            // until the check ends them, and a press the circuit counted, the focus then on what was pressed, which a click in WebKit
+            // leaves where it was
             var (context, page, server) = await OpenDroppableAsync(runtime, direction, holdsBlazorTimers: true);
             await using var _ = context;
             var notice = page.Locator(Notice);
             await page.Locator("#count").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
+            await FocusWhenEnabledAsync(page.Locator("#count"));
 
             // Act — the connection dropped, and every attempt refused until the server is back
             await server.DropAsync();
@@ -68,8 +70,9 @@ public sealed partial class PageTests
             server.Restore();
             await page.EvaluateAsync("() => document.dispatchEvent(new Event('visibilitychange'))");
 
-            // Assert — the notice closes, and the same circuit counts the next press
+            // Assert — the notice closes, the focus back on the press that held it, and the same circuit counts the next press
             await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
+            await ExpectFocusedAsync(page, page.Locator("#count"));
             await page.Locator("#count").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
         }
@@ -101,6 +104,29 @@ public sealed partial class PageTests
             await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
             await page.Locator("#count").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
+        }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_open_as_a_modal_dialog_as_escape_is_pressed_twice(string runtime)
+        {
+            // Arrange — the circuit dropped, Blazor's wait for its first attempt held, so the notice stays reconnecting
+            var (context, page, server) = await OpenDroppableAsync(runtime, "ltr", holdsBlazorTimers: true);
+            await using var _ = context;
+            await server.DropAsync();
+            await Assertions.Expect(page.Locator($"{Notice} .forma-reconnect-notice-time")).ToBeVisibleAsync();
+
+            // Act — a browser closes a dialog whose cancel it was refused twice without the reader acting between
+            await page.Keyboard.PressAsync("Escape");
+            await page.Keyboard.PressAsync("Escape");
+
+            // Assert
+            await WaitInPageAsync(
+                page,
+                "selector => document.querySelector(selector).matches(':modal')",
+                "selector => `the notice stood ${document.querySelector(selector).outerHTML.slice(0, 200)}`",
+                Notice,
+                "The notice didn't stay a modal dialog as Escape was pressed twice");
         }
 
         [Theory]

@@ -398,6 +398,31 @@ describe('ReconnectNotice', () => {
             expect(blazor.reconnect).toHaveBeenCalledOnce();
             expect(notice.open).toBe(false);
         });
+        it('retries nothing as a page is hidden, or shown again while it reconnects or is paused', async () => {
+            // Arrange
+            let visibility = 'visible';
+            vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+            const notice = drawNotice();
+            dispatchState(notice, 'show');
+            dispatchState(notice, 'failed');
+
+            // Act — the page hidden while it failed, then shown again while Blazor retries and while the server pauses the circuit
+            visibility = 'hidden';
+            document.dispatchEvent(new Event('visibilitychange'));
+            await whenSettled();
+
+            for (const state of ['retrying', 'paused']) {
+                dispatchState(notice, state, { currentAttempt: 1, secondsToNextAttempt: 2 });
+                visibility = 'visible';
+                document.dispatchEvent(new Event('visibilitychange'));
+                await whenSettled();
+            }
+
+            // Assert
+            expect(blazor.reconnect).not.toHaveBeenCalled();
+            expect(blazor.resumeCircuit).not.toHaveBeenCalled();
+            expect(notice.open).toBe(true);
+        });
     });
 
     describe('Resume', () => {
