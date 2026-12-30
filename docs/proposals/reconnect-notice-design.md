@@ -118,9 +118,10 @@ the page changes under it.
   arrives, so a notice drawn anew shows what Blazor said to the one before it. Retry, Resume and the dialog's cancel
   are heard at the document, so a new element's buttons work too.
 - **It ignores a state from a retry loop already let go of.** Every reconnection Blazor starts dispatches `show`
-  first. A reconnect the reader starts with Retry or Resume dispatches `hide` when it succeeds, and Blazor's retry loop
-  can still dispatch `failed` up to a second later. A state that arrives after `hide` and before the next `show` is
-  ignored, so the notice never reopens over a page that works.
+  first. Where something outside Blazor's retry loop reconnects the circuit while the loop waits for its next attempt,
+  such as a call to `Blazor.reconnect()`, the circuit coming back dispatches `hide` and lets the loop go, and the loop
+  dispatches `failed` as its wait ends. A state that arrives after `hide` and before the next `show` is ignored, so
+  the notice never reopens over a page that works.
 
 ## Localization
 

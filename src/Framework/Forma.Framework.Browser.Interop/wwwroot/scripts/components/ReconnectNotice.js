@@ -9,8 +9,8 @@
  * language then, whose heading names the notice and whose status describes it, shows each of the set's parts in the
  * states it names, writes the time to the next attempt in the set's language, and moves the focus to the action. Retry,
  * Resume and the dialog's cancel are heard at the document, so a new element's buttons work too. A state that arrives
- * after `hide` and before the next `show` comes from a retry loop already let go of, as a reconnect the reader started
- * succeeded, and is ignored.
+ * after `hide` and before the next `show` comes from a retry loop let go of, as something outside it reconnected the
+ * circuit while it waited, and is ignored.
  */
 
 const NoticeId = 'components-reconnect-modal';

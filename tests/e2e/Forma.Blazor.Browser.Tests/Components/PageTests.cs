@@ -163,8 +163,9 @@ public sealed partial class PageTests
             await server.DropAsync();
             await Assertions.Expect(page.Locator($"{Notice} .forma-reconnect-notice-time")).ToBeVisibleAsync();
 
-            // Act — the circuit reconnected past Blazor's loop, as Retry or Resume reconnects it, and the loop let go of gives up after it
-            // once its wait ends, as a page shown again ends it; running the timers held would run SignalR's too, which blazor.web.js carries
+            // Act — the circuit reconnected from outside Blazor's loop while the loop waits for its attempt, which lets the loop go, and the
+            // loop gives up after it once its wait ends, as a page shown again ends it; running the timers held would run SignalR's too,
+            // which blazor.web.js carries
             server.Restore();
             Assert.True(await page.EvaluateAsync<bool>("() => Blazor.reconnect()"));
             await page.EvaluateAsync("() => document.dispatchEvent(new Event('visibilitychange'))");
