@@ -127,13 +127,13 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     private string? SpellCheckValue
         => Options.SpellCheck is { } spellCheck ? (spellCheck ? "true" : "false") : null;
 
-    // A labeled box's width sizes the field wrapper, which is what occupies the row.
     bool IDisableable.IsDisabled
         => Disabled;
 
     string? IDisableable.DisabledReason
         => DisabledReason;
 
+    // A labeled box's width sizes the field wrapper, which is what occupies the row.
     private string? FieldStyle
         => HasLabel ? WidthDeclaration : null;
 
