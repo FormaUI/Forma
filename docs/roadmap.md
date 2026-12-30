@@ -12,6 +12,7 @@
 | ---: | --- | --- | --- | --- |
 | 79 | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects, as [its design](proposals/reconnect-notice-design.md) sets out | — | Implementing | [Its plan](proposals/reconnect-notice-implementation-plan.md)'s component, script, browser check and Showcase page |
 | 80 | [A host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), content inside a text box at its line's end and inside a text area in its bottom strip | — | Implementing | Both boxes take the content, with their tests and Showcase pages |
+| 81 | [A host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), a language picker as wide as its field, its marks one circle at three fills | — | Implementing | The picker takes a width, and its marks a tint, with their tests and Showcase page |
 
 ### Next
 

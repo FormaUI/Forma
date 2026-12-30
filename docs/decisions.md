@@ -27,6 +27,26 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A host's request 100 is built now, the language picker's marks one circle at three fills
+
+*December 30, 2026 · Decided by the maintainer, a session deciding the width's form, for a host's request 100 · Accepted · In force*
+
+- **Decision:** [request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o)
+  is built now:
+  - `FormaLanguagePicker`'s three marks stay one circle at three fills, empty, half and full, as the maintainer
+    decided. The part of the circle a fill leaves is tinted with the mark's color, so the empty mark reads as a shape
+    rather than as the letter O.
+  - The picker takes a `Width`, as `FormaTextBox` does, and hands it to `FormaDropDownMenu`, which takes one too. Its
+    trigger then fills that width, the chosen language at its start and the arrow at its end. Without a width, each
+    stands as wide as its content, as before.
+- **Why:** the maintainer wants the open requests done as soon as they can be, and the three marks read as one scale
+  only while they share one shape. A width in the form the inputs take lets a host size the picker as it sizes the
+  fields around it, and the drop-down menu holds the trigger's anchor, so the width has to reach it.
+- **Alternatives:**
+  - for the empty mark, a dashed ring, a small dot, a slashed ring or a dash, each a shape apart from the other two;
+  - for the width, a switch that fills the space given, which sizes the picker unlike the inputs, and the host's own
+    styles reaching into the picker's markup, which break with it.
+
 ## A host's content stands at a text box's line end and in a text area's bottom strip
 
 *December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 99 · Accepted · In force*
@@ -3174,6 +3194,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A host's request 100 is built now, the language picker's marks one circle at three fills](#a-hosts-request-100-is-built-now-the-language-pickers-marks-one-circle-at-three-fills)
 - [A host's content stands at a text box's line end and in a text area's bottom strip](#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip)
 - [The reconnect notice composes Forma's dialog and leaves the retries to Blazor](#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor)
 - [An authorize route view keeps its page for the same person](#an-authorize-route-view-keeps-its-page-for-the-same-person)
