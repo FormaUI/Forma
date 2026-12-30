@@ -11,6 +11,45 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 104. A reconnect notice reloads the page only when Reload is pressed
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaReconnectNotice` offers Reload where the server can't bring the screen back, neither
+  the dropped circuit nor one resumed from what the server kept, and reloads the page only when Reload is pressed.
+  That holds however the notice learns it: from Blazor's `rejected` state, and from Retry, Resume, or the retry as the
+  tab is shown again, wherever the resume finds nothing.
+  - The case: a host's editors hold what a reader typed and hasn't saved. A deployment restarts the server, so every
+    open editor's circuit is gone, with what the server kept of it, and the notice reloads each editor at once,
+    dropping what it showed without saying why.
+- **Current workaround** — a script the host loads before Blazor starts listens for the notice's states ahead of the
+  notice, stops `rejected` from reaching it, and wraps `Blazor.resumeCircuit` so a resume that finds nothing never
+  settles. It then hides the notice and opens a dialog of its own, which reloads on a press of Reload alone. It relies
+  on the order of the notice's listeners and on its actions reading `Blazor.resumeCircuit` as they run, so a release
+  that changes either tells the host first.
+- **Related record** — the decisions it would supersede in part:
+  [the reconnect notice's](decisions.md#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor),
+  where a rejected circuit reloads the page at once, and
+  [Resume pressed during a Blazor pause reloads the page](decisions.md#resume-pressed-during-a-blazor-pause-reloads-the-page).
+- **Acceptance** — a Forma release whose notice offers Reload, in its own words and languages, in each of those ways,
+  and reloads only when Reload is pressed, with its tests. The host, having taken it, draws the notice with no script
+  or notice of its own for it.
+
+## 103. A reconnect notice in French, Italian, Chinese, German and Arabic
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaReconnectNotice`'s texts in French, Italian, Chinese, German and Arabic, as Forma's
+  Spanish and Hebrew language packs carry them, so a host whose pages are read in those languages shows the notice in
+  its page's language.
+  - The case: a host's site is read in eight languages, and its interactive parts draw the notice on every page, in
+    the page's language. Forma carries the notice's texts in English, Spanish and Hebrew.
+- **Current workaround** — the host's own locale files carry the notice's nine texts in the five languages, under
+  `FormaReconnectNotice` in `.locales/<culture>/Forma.Blazor.Server/Components/Page.json`, and the host offers them as
+  a start. It keeps its own Hebrew, written gender-neutrally where Forma's addresses a man, and offers those texts too.
+- **Acceptance** — a Forma release that carries the notice's texts in the five languages. The host, having taken it,
+  draws the notice in each of them without texts of its own, where Forma's match its rules for the language.
+
 ## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
 
 *Answered · `1.0.0-rc.9`*
