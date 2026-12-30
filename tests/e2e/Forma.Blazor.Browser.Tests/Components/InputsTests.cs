@@ -380,6 +380,27 @@ public sealed partial class InputsTests
                 () => Assert.Equal(widths[1], widths[0], 0.5),
                 () => Assert.Equal(givenWidth, widths[2], 0.5));
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_one_focus_ring_around_a_bare_box_and_the_content_at_its_end_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors draw focus as an outline, which the box and its wrapper could each draw
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            var box = page.Locator("#bare-ltr");
+
+            // Act
+            await box.ClickAsync();
+            await ComponentChecks.ExpectFocusedAsync(page, box);
+            var outlines = await box.EvaluateAsync<string[]>("box => [getComputedStyle(box.parentElement).outlineStyle, getComputedStyle(box).outlineStyle]");
+
+            // Assert — the wrapper draws the ring around the box and its content, and the box draws none inside it
+            Assert.Multiple(
+                () => Assert.Equal("solid", outlines[0]),
+                () => Assert.Equal("none", outlines[1]));
+        }
     }
 
     public sealed class TextArea(BrowserHost host)

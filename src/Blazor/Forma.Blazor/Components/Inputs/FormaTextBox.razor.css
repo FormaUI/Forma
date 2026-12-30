@@ -59,8 +59,8 @@
 }
 
 /* A bare box's wrapper draws the box's look around the box and its content alike, the box itself drawing none in any
-   state; a labeled box's field draws it. The wrapper fills the space a bare box fills, unless
-   the box is given a width. */
+   state, its focus outline among it; a labeled box's field draws it. The wrapper fills the space a bare box fills,
+   unless the box is given a width. */
 .forma-text-box-wrapper:not(.forma-field-row) {
     display: grid;
     inline-size: 100%;
@@ -79,6 +79,7 @@
     background-color: transparent;
     border: 0;
     box-shadow: none;
+    outline: none;
 }
 
 .forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box:focus) {
