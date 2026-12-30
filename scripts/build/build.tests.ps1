@@ -2288,14 +2288,14 @@ try {
     $syncModule = Get-Module Forma.Build
     $built = Join-Path $syncCopy 'bin' 'Debug' 'net11.0' 'Probe.dll'
     & $syncModule { param($From, $To, $List) Sync-WorkingTreeCopy -Source $From -Destination $To -Manifest $List } $syncSource $syncCopy $syncManifest
-    $firstBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q 2>&1 | Out-String
+    $firstBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q --disable-build-servers 2>&1 | Out-String
     $firstTypes = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($built))
     Set-Content -LiteralPath (Join-Path $syncCopy 'bin' 'left.txt') -Value 'output the build left'
 
     Remove-Item -LiteralPath (Join-Path $syncSource 'Removed.cs')
     Set-Content -LiteralPath (Join-Path $syncSource 'Kept.cs') -Value 'public class Kept { } public class Changed { }'
     & $syncModule { param($From, $To, $List) Sync-WorkingTreeCopy -Source $From -Destination $To -Manifest $List } $syncSource $syncCopy $syncManifest
-    $secondBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q 2>&1 | Out-String
+    $secondBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q --disable-build-servers 2>&1 | Out-String
     $secondTypes = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($built))
 
     $wrong = @(
