@@ -6726,8 +6726,8 @@ function Invoke-ReachedSelection {
     $filterOf = { param([string[]] $Checks) (@($Checks | ForEach-Object { "FullyQualifiedName~$_." }) -join '|') }
     $named = { param([string] $Prefix) @($Selection | Where-Object { $_.StartsWith($Prefix, [System.StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($Prefix.Length) }) }
 
-    $tests = & $named 'tests/'
-    $packageIds = & $named 'packages/'
+    $tests = @(& $named 'tests/')
+    $packageIds = @(& $named 'packages/')
     $packed = @(if ($packageIds.Count -gt 0) { Get-PackedProject -Context $Context })
     $missing = @($packageIds | Where-Object { $_ -notin $packed.PackageId })
 
@@ -6749,7 +6749,7 @@ function Invoke-ReachedSelection {
         $steps.Add({ Test-BrowserCheck -Context $Context -Android:$isAndroid -Early -WhatIf:$WhatIfPreference })
         if ($isAndroid) { $steps.Add({ Test-MobileExample -Context $Context -Platform Android -WhatIf:$WhatIfPreference }) }
     }
-    elseif ((& $named 'browser/').Count -gt 0) {
+    elseif (@(& $named 'browser/').Count -gt 0) {
         $steps.Add({ Test-BrowserCheck -Context $Context -Android:$isAndroid -Early -Filter (& $filterOf (& $named 'browser/')) -WhatIf:$WhatIfPreference })
     }
 
@@ -6768,7 +6768,7 @@ function Invoke-ReachedSelection {
     if ($Selection -ccontains 'linux/browser') {
         $steps.Add({ Test-LinuxCheck -Context $Context -Browser -Early -WhatIf:$WhatIfPreference })
     }
-    elseif ((& $named 'linux/browser/').Count -gt 0) {
+    elseif (@(& $named 'linux/browser/').Count -gt 0) {
         $steps.Add({ Test-LinuxCheck -Context $Context -Browser -Early -Filter (& $filterOf (& $named 'linux/browser/')) -WhatIf:$WhatIfPreference })
     }
 

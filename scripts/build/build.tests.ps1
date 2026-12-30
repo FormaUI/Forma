@@ -1535,8 +1535,9 @@ catch {
 # The check map's Reached check selects from the repository's own projects and checks, so it runs for real here, from
 # the commit checked out, which a clone of one commit holds too: a document, the build's own scripts, a script test, a
 # component, a check in the web view collection, the root build properties file changed beyond its version, and every
-# item; its select command prints the selection as the map's JSON, and its run refuses an item it doesn't have.
-$reachedName = "the check map's Reached check selects nothing for a document, the tooling alone for the build's own scripts, the shuffled script tests alone for a script test, a component's format, locales, browser checks and the Linux runs of all but its web view checks, a web view check with no Linux run, and every item for the root build properties file, its select command prints that as the map's JSON, and its run refuses an item it doesn't have"
+# item; its select command prints the selection as the map's JSON, and its run refuses an item it doesn't have and
+# takes a selection of one item, a component's, and one of each named item.
+$reachedName = "the check map's Reached check selects nothing for a document, the tooling alone for the build's own scripts, the shuffled script tests alone for a script test, a component's format, locales, browser checks and the Linux runs of all but its web view checks, a web view check with no Linux run, and every item for the root build properties file, its select command prints that as the map's JSON, and its run refuses an item it doesn't have and takes a selection of one item, a component's, and one of each named item"
 
 try {
     $module = Get-Module Forma.Build
@@ -1559,6 +1560,15 @@ try {
     } $repositoryRoot
     $printed = @(pwsh -NoProfile -File (Join-Path $PSScriptRoot 'select.ps1') -Path 'scripts/build/Forma.Build.psm1') -join "`n"
 
+    # Each run, in a process of its own, as the check map's script.
+    $oneOfEach = @('tests/Forma.Blazor.Integration.Tests', 'packages/formaui-net.Framework.Css', 'browser/Forma.Blazor.Browser.Tests.WebViewExampleTests', 'linux/browser/Forma.Blazor.Browser.Tests.WebViewExampleTests')
+    $failedRuns = @(
+        foreach ($selection in @(@('tooling'), @($reached.Component), $oneOfEach)) {
+            $items = (@($selection) | ForEach-Object { "'$_'" }) -join ','
+            $output = @(pwsh -NoProfile -Command "& '$(Join-Path $PSScriptRoot 'reached.ps1')' -Selection $items -WhatIf" 2>&1)
+            if ($LASTEXITCODE -ne 0) { "a run of $(@($selection).Count) items from $(@($selection)[0]) failed: $(@($output | Select-Object -Last 2) -join ' ')" }
+        })
+
     $wrong = @(
         if (@($reached.Document).Count -ne 0) { "a document selected $(@($reached.Document) -join ', ')" }
         if ((@($reached.Build) -join ',') -cne 'tooling') { "the build's own scripts selected $(@($reached.Build) -join ', ') rather than tooling alone" }
@@ -1579,6 +1589,7 @@ try {
         if ((@($reached.Props) -join ',') -cne (@($reached.Every) -join ',')) { "the root build properties file selected $(@($reached.Props).Count) items rather than every one of the $(@($reached.Every).Count)" }
         if ($printed -cne '{"selection":["tooling"],"whole":false,"count":1}') { "the select command printed $printed for the build's own scripts" }
         if ($reached.Refusal -notmatch 'has no item nothing') { "an item the check doesn't have wasn't refused by name: $($reached.Refusal)" }
+        $failedRuns
     )
     $reachedSelection = [pscustomobject]@{ Name = $reachedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
