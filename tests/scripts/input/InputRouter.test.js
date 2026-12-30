@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, keyShortcuts, stack, configure, install, uninstall, replayed, delivered } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
-import { sizeScroller } from '#support/platform.js';
+import { sizeScroller, stubModalDialogs } from '#support/platform.js';
 import { whenCalled } from '#support/spies.js';
 
 const handles = [];
@@ -1430,6 +1430,77 @@ describe('InputRouter active routing', () => {
 
         expect(dismissed).not.toHaveBeenCalled();
         expect(stack()).toEqual([]);
+    });
+
+    it('leaves a press aimed at a modal dialog holding no scope to what was pressed, the foremost registration beneath it kept', () => {
+        stopClock();
+        const modalDialogs = stubModalDialogs();
+
+        try {
+            const dismissed = vi.fn();
+            scope(popup(), { onDismiss: dismissed }).activate();
+            const notice = dialogWith('<button id="notice-action">Retry</button>');
+            notice.showModal();
+            const action = notice.querySelector('#notice-action');
+            const clicked = vi.fn();
+            action.addEventListener('click', clicked);
+
+            const down = press(action);
+            release(action);
+            click(action);
+
+            expect(dismissed).not.toHaveBeenCalled();
+            expect(down.defaultPrevented).toBe(false);
+            expect(clicked).toHaveBeenCalledOnce();
+        } finally {
+            modalDialogs.restore();
+        }
+    });
+
+    it('leaves an Escape aimed at a modal dialog holding no scope to the dialog, the foremost registration beneath it kept', () => {
+        const modalDialogs = stubModalDialogs();
+
+        try {
+            const dismissed = vi.fn();
+            scope(popup(), { onDismiss: dismissed }).activate();
+            const notice = dialogWith('<button id="notice-action">Retry</button>');
+            notice.showModal();
+
+            const event = key(notice.querySelector('#notice-action'), 'Escape');
+
+            expect(dismissed).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(false);
+        } finally {
+            modalDialogs.restore();
+        }
+    });
+
+    it('takes a press aimed at a modal dialog holding a scope as a press away from the foremost registration', () => {
+        const modalDialogs = stubModalDialogs();
+
+        try {
+            const dialog = dialogWith('<div id="inner-popup"><button id="inner-option">Option</button></div><button id="dialog-elsewhere">Elsewhere</button>');
+            dialog.showModal();
+            const dismissed = vi.fn();
+            scope(dialog.querySelector('#inner-popup'), { onDismiss: dismissed }).activate();
+
+            press(dialog.querySelector('#dialog-elsewhere'));
+
+            expect(dismissed).toHaveBeenCalledWith('dismiss', 'press-away');
+        } finally {
+            modalDialogs.restore();
+        }
+    });
+
+    it('takes a press in a dialog opened without a modal as a press away from the foremost registration', () => {
+        const dismissed = vi.fn();
+        scope(popup(), { onDismiss: dismissed }).activate();
+        const dialog = dialogWith('<button id="dialog-action">Go</button>');
+        dialog.show();
+
+        press(dialog.querySelector('#dialog-action'));
+
+        expect(dismissed).toHaveBeenCalledWith('dismiss', 'press-away');
     });
 
     it('inherits the host defaults a profile does not state', () => {

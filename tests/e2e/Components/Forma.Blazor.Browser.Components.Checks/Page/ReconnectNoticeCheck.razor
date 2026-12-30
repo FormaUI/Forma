@@ -1,12 +1,19 @@
 @page "/{Runtime}/reconnect-notice"
+@using Forma.Blazor.Components.Interaction
 
 @* A page whose circuit a check drops, the reconnect notice the host's App renders for it outside the circuit, a press the circuit
-   counts, which the check reads to see the circuit back, and the page's instance, which a resumed circuit draws anew. *@
+   counts, which the check reads to see the circuit back, the page's instance, which a resumed circuit draws anew, and an input scope a
+   check activates before the circuit drops, whose press away, the router's default, is a dismissal. *@
 <FormaButton Id="count" OnClick="@(() => _count++)">Count</FormaButton>
 <output id="result">@_count</output>
 <output id="instance">@_instance</output>
+<FormaButton Id="activate" OnClick="@(() => _isScopeActive = true)">Activate</FormaButton>
+<FormaInputScope Id="scope" Active="_isScopeActive">
+    <div tabindex="0">Scope</div>
+</FormaInputScope>
 
 @code {
     private readonly string _instance = Guid.NewGuid().ToString("N");
     private int _count;
+    private bool _isScopeActive;
 }

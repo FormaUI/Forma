@@ -1,20 +1,21 @@
 /**
  * InputRouter — which component owns an input, and which must defer
  *
- * A component registers routes on a scope — the element it owns — each route naming a
- * semantic action, the bindings that raise it by default, and the handler; the host remaps
- * bindings by action. Several behaviors register on one element and share its scope, and
- * each registration is disposed on its own. The router resolves every input to one owner.
- * Targeted input — a key, a wheel turn, a press, a click, a drop — belongs to the innermost scope on
- * the event's composed path that routes it, and never crosses a boundary outward. Ambient
- * input — Escape, a press outside, a platform close request — belongs to the foremost
- * active registration alone. The router owns the decisions; it installs whichever listener
- * each input class needs and no more. Before it routes an action or a dismissal, it commits the
- * edit of the text field holding the focus, which a field that updates on change has not yet
- * reported, so whatever the action does reads the text as it stands. From the page's start it
- * holds each key a text field or a scope names for its routes until its scope registers, and
- * raises it on its target once it does, and takes the host's policy and routes through the
- * entry it publishes to the page, ahead of the first render that shows a Forma component.
+ * A component registers routes on a scope — the element it owns — each route naming a semantic
+ * action, the bindings that raise it by default, and the handler; the host remaps bindings by
+ * action. Several behaviors register on one element and share its scope, and each registration
+ * is disposed on its own. The router resolves every input to one owner. Targeted input — a key,
+ * a wheel turn, a press, a click, a drop — belongs to the innermost scope on the event's
+ * composed path that routes it, and never crosses a boundary outward. Ambient input — Escape, a
+ * press outside, a platform close request — belongs to the foremost active registration alone,
+ * and to none where it is aimed at a modal dialog holding no scope, which stands above every
+ * registration. The router owns the decisions; it installs whichever listener each input class
+ * needs and no more. Before it routes an action or a dismissal, it commits the edit of the text
+ * field holding the focus, which a field that updates on change has not yet reported, so
+ * whatever the action does reads the text as it stands. From the page's start it holds each key
+ * a text field or a scope names for its routes until its scope registers, and raises it on its
+ * target once it does, and takes the host's policy and routes through the entry it publishes to
+ * the page, ahead of the first render that shows a Forma component.
  */
 
 import { Controls } from '../../core/scripts/Controls.js';
@@ -277,11 +278,11 @@ export function resolve(event) {
         return unowned(event, 'pressed scope gone');
     }
 
-    if (event.type === 'keydown' && event.key === 'Escape' && activeEntries.length > 0) {
+    if (event.type === 'keydown' && event.key === 'Escape' && activeEntries.length > 0 && !isAimedAboveEveryScope(event)) {
         return resolveAmbient(event, 'escape');
     }
 
-    if (event.type === 'pointerdown' && activeEntries.length > 0) {
+    if (event.type === 'pointerdown' && activeEntries.length > 0 && !isAimedAboveEveryScope(event)) {
         const foremostEntry = getForemostEntry();
 
         if (foremostEntry && !foremostEntry.contains(event) && foremostEntry.pressAway !== 'ignore') {
@@ -1192,6 +1193,25 @@ function resolveAmbient(event, reason) {
         tie: null,
         reason,
     };
+}
+
+// A modal dialog that holds no scope stands above every registration, the page beneath it inert, so the input aimed at it is no
+// registration's Escape or press away: a registration beneath it, which it covers, is never dismissed by it.
+function isAimedAboveEveryScope(event) {
+    const dialog = event.composedPath().find(node => node instanceof HTMLDialogElement && node.matches(':modal'));
+
+    return dialog !== undefined && ![...scopes.keys()].some(element => isWithin(element, dialog));
+}
+
+// Whether the node stands inside the container, across the shadow roots between them.
+function isWithin(node, container) {
+    for (let current = node; current; current = current.parentNode ?? (current instanceof ShadowRoot ? current.host : null)) {
+        if (current === container) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function unowned(event, reason) {

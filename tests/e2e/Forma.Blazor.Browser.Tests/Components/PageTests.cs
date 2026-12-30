@@ -102,6 +102,28 @@ public sealed partial class PageTests
 
         [Theory]
         [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_retry_by_a_pointer_while_an_input_scope_active_as_the_circuit_dropped_stays_foremost_beneath(string runtime)
+        {
+            // Arrange — an input scope active as the circuit drops, whose press away is a dismissal its circuit can't hear while it's down,
+            // so it stays the foremost registration beneath the notice
+            var (context, page, server) = await OpenDroppableAsync(runtime, "ltr");
+            await using var _ = context;
+            var notice = page.Locator(Notice);
+            await page.Locator("#activate").ClickAsync();
+            await WaitForLayerAsync(page.Locator("#scope"));
+            await server.DropAsync();
+            await Assertions.Expect(notice.GetByText(ReconnectNotices.English.Failed)).ToBeVisibleAsync();
+
+            // Act — the server back, and Retry pressed with the mouse
+            server.Restore();
+            await notice.GetByRole(AriaRole.Button, new() { Name = ReconnectNotices.English.Retry }).ClickAsync();
+
+            // Assert — the press is Retry's, never a press away from the scope beneath, so the notice closes over a circuit that's back
+            await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_stay_closed_as_a_retry_loop_let_go_of_gives_up_after_the_circuit_is_back(string runtime)
         {
             // Arrange — the page hears every state Blazor dispatches on the notice, and the circuit dropped, Blazor's wait for its first

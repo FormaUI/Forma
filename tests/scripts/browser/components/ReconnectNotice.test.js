@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { install, uninstall, whenSettled } from '#browser/components/ReconnectNotice.js';
+import { register, uninstall as uninstallRouter } from '#input/InputRouter.js';
 import { cleanUp } from '#support/cleanup.js';
+import { stubModalDialogs } from '#support/platform.js';
 
 describe('ReconnectNotice', () => {
     /** The Blazor object install takes, whose reconnect and resume each test answers. */
@@ -323,6 +325,37 @@ describe('ReconnectNotice', () => {
             expect(blazor.reconnect).toHaveBeenCalledTimes(2);
             expect(notice.open).toBe(true);
             expect(readShown(notice)).toEqual(['Couldn\'t reconnect to the server.', 'Retry']);
+        });
+
+        it('reconnects as Retry is pressed with a pointer while a popover beneath, which a press away dismisses, stays open', async () => {
+            // Arrange — a popover open as the circuit dropped, whose dismissal its .NET owner can't hear while the circuit is down
+            const modalDialogs = stubModalDialogs();
+            const notice = drawNotice();
+            const popover = document.createElement('div');
+            document.body.append(popover);
+            const owner = { invokeMethodAsync: vi.fn(() => Promise.reject(new Error('The circuit is down.'))) };
+            const registration = register(popover, { pressAway: 'dismiss', escape: 'dismiss' }, owner);
+
+            try {
+                registration.activate();
+                dispatchState(notice, 'show');
+                dispatchState(notice, 'failed');
+                const retryButton = notice.querySelector('[data-forma-reconnect-command="retry"]');
+
+                // Act
+                retryButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse' }));
+                retryButton.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse' }));
+                retryButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+                await whenSettled();
+
+                // Assert
+                expect(blazor.reconnect).toHaveBeenCalledOnce();
+                expect(owner.invokeMethodAsync).not.toHaveBeenCalled();
+            } finally {
+                registration.dispose();
+                uninstallRouter();
+                modalDialogs.restore();
+            }
         });
 
         it('starts nothing while a retry is in flight', async () => {

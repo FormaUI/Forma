@@ -68,6 +68,10 @@
 - **A `FormaDialog` with no `Title`** keeps the `aria-labelledby` its host gives it, so a heading in its body names it.
   The dialog wrote its own label after the host's attributes, which took the host's away where it shows no title.
 
+- **A modal dialog holding no input scope,** such as a host's own or the reconnect notice, takes its own presses and
+  Escape. The input router took a press in it, or an Escape, as a press away from the registration beneath it, or an
+  Escape for it, so a popover left open under the dialog swallowed the press its button needed.
+
 ## `1.0.0-rc.8`
 
 *December 28, 2026*

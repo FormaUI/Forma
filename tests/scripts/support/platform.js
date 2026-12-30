@@ -249,3 +249,35 @@ export function stubObjectUrls() {
         },
     };
 }
+
+/** Has a dialog opened with showModal match :modal until it closes, as a browser's does, where a headless DOM matches none. */
+export function stubModalDialogs() {
+    const original = {
+        showModal: HTMLDialogElement.prototype.showModal,
+        close: HTMLDialogElement.prototype.close,
+        matches: Element.prototype.matches,
+    };
+    const modalDialogs = new WeakSet();
+
+    HTMLDialogElement.prototype.showModal = function showModal(...args) {
+        original.showModal.apply(this, args);
+        modalDialogs.add(this);
+    };
+
+    HTMLDialogElement.prototype.close = function close(...args) {
+        modalDialogs.delete(this);
+        original.close.apply(this, args);
+    };
+
+    Element.prototype.matches = function matches(selector) {
+        return selector === ':modal' ? modalDialogs.has(this) && this.open : original.matches.call(this, selector);
+    };
+
+    return {
+        restore() {
+            HTMLDialogElement.prototype.showModal = original.showModal;
+            HTMLDialogElement.prototype.close = original.close;
+            Element.prototype.matches = original.matches;
+        },
+    };
+}
