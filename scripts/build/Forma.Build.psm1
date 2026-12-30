@@ -3654,7 +3654,9 @@ A file inside a project reaches each kept project built from that project, direc
 every project reaches none where nothing is built from it: the documents, the workflows, the script tests, the task
 scripts, the build's own scripts, the examples and the sandbox. Any other file outside a project, a build properties
 file or the SDK's pin among them, reaches every kept project and asks for a restore, as a project file or a properties
-or targets file inside a project does. Where the changed files aren't known, every kept project is built and restored.
+or targets file inside a project does. A file every project's build reads, as Get-SharedBuildPath lists them, the
+analyzers every trimmable library builds with among them, reaches every kept project too. Where the changed files
+aren't known, every kept project is built and restored.
 
 .PARAMETER Context
 The build context.
@@ -3696,7 +3698,23 @@ function Get-CheckLoopBuild {
     $reasons = [System.Collections.Generic.List[string]]::new()
     $restores = $false
 
+    $sharedBuildPaths = @(Get-SharedBuildPath -RepositoryRoot $Context.RepositoryRoot)
+
     foreach ($path in $ChangedPath) {
+        if (Test-SharedBuildPath -SharedBuildPath $sharedBuildPaths -Path $path) {
+            if ($path -match '\.(csproj|props|targets)$') {
+                $restores = $true
+            }
+
+            $reasons.Add("$path, which every project's build reads, reaches every build")
+
+            foreach ($name in $closures.Keys) {
+                if (-not $reached.Contains($name)) { $reached.Add($name) }
+            }
+
+            continue
+        }
+
         $owner = $folders | Where-Object { $path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
 
         if (-not $owner) {
@@ -4483,8 +4501,8 @@ function Get-VersionOnlyChangePath {
 
 <#
 .SYNOPSIS
-Lists the files of the repository's that every project's build reads: those the root build files import, and those an
-import reads beside it.
+Lists the files of the repository's that every project's build reads: those the root build files import, those an
+import reads beside it, and the projects the root build files reference.
 
 .DESCRIPTION
 Reads the root Directory.Build.props and Directory.Build.targets for each Import whose project is a path under the
@@ -4492,11 +4510,15 @@ repository, named from $(MSBuildThisFileDirectory), and each imported file for e
 $(MSBuildThisFileDirectory), as a task's code or a template it reads. An import a property names in whole is left out,
 since it names no file of the repository's.
 
+A project the root build files reference from $(MSBuildThisFileDirectory), as the analyzers every trimmable library
+builds with, is built into the projects it's added to, so its folder and the folder of each project it references in
+turn are listed too, each ending in a slash, which stands for every file under it.
+
 .PARAMETER RepositoryRoot
 The repository's root.
 
 .OUTPUTS
-Each file's path, relative to the repository's root with forward slashes.
+Each file's path, and each project's folder ending in a slash, relative to the repository's root with forward slashes.
 #>
 function Get-SharedBuildPath {
     [CmdletBinding()]
@@ -4505,17 +4527,42 @@ function Get-SharedBuildPath {
 
     $relativeTo = { param($Path) [System.IO.Path]::GetRelativePath($RepositoryRoot, $Path) -replace '\\', '/' }
 
-    $imports = foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
-        $file = Join-Path $RepositoryRoot $name
+    $rootFiles = @(foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
+            $file = Join-Path $RepositoryRoot $name
+            if (Test-Path -LiteralPath $file -PathType Leaf) { [System.IO.File]::ReadAllText($file) }
+        })
 
-        if (Test-Path -LiteralPath $file -PathType Leaf) {
-            foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($file), '<Import\s+Project="\$\(MSBuildThisFileDirectory\)(?<path>[^"$]+)"')) {
-                [System.IO.Path]::GetFullPath((Join-Path $RepositoryRoot ($match.Groups['path'].Value -replace '\\', '/')))
+    $imports = foreach ($text in $rootFiles) {
+        foreach ($match in [regex]::Matches($text, '<Import\s+Project="\$\(MSBuildThisFileDirectory\)(?<path>[^"$]+)"')) {
+            [System.IO.Path]::GetFullPath((Join-Path $RepositoryRoot ($match.Groups['path'].Value -replace '\\', '/')))
+        }
+    }
+
+    # The projects the root build files reference, and each project those reference in turn.
+    $projects = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $pending = [System.Collections.Generic.Queue[string]]::new()
+
+    foreach ($text in $rootFiles) {
+        foreach ($match in [regex]::Matches($text, '<ProjectReference\s+Include="\$\(MSBuildThisFileDirectory\)(?<path>[^"$]+)"')) {
+            $pending.Enqueue([System.IO.Path]::GetFullPath((Join-Path $RepositoryRoot ($match.Groups['path'].Value -replace '\\', '/'))))
+        }
+    }
+
+    while ($pending.Count -gt 0) {
+        $project = $pending.Dequeue()
+
+        if ($projects.Add($project) -and (Test-Path -LiteralPath $project -PathType Leaf)) {
+            foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($project), '<ProjectReference\s+Include="(?<path>[^"$]+)"')) {
+                $pending.Enqueue([System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $project) ($match.Groups['path'].Value -replace '\\', '/'))))
             }
         }
     }
 
-    @(foreach ($import in @($imports)) {
+    @(foreach ($project in $projects) {
+            "$(& $relativeTo (Split-Path -Parent $project))/"
+        }
+
+        foreach ($import in @($imports)) {
             & $relativeTo $import
 
             if (Test-Path -LiteralPath $import -PathType Leaf) {
@@ -4526,6 +4573,37 @@ function Get-SharedBuildPath {
                 }
             }
         }) | Sort-Object -Unique
+}
+
+<#
+.SYNOPSIS
+Tells whether every project's build reads a file: whether it's one of the files Get-SharedBuildPath lists, or lies under
+one of the folders it lists.
+
+.PARAMETER SharedBuildPath
+The files and folders every project's build reads, as Get-SharedBuildPath lists them.
+
+.PARAMETER Path
+The file's path, relative to the repository's root with forward slashes.
+
+.OUTPUTS
+Whether every project's build reads the file.
+#>
+function Test-SharedBuildPath {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowEmptyCollection()] [string[]] $SharedBuildPath = @(),
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    foreach ($shared in $SharedBuildPath) {
+        if ($Path -eq $shared -or ($shared.EndsWith('/') -and $Path.StartsWith($shared, [System.StringComparison]::OrdinalIgnoreCase))) {
+            return $true
+        }
+    }
+
+    $false
 }
 
 <#
@@ -5511,7 +5589,7 @@ function Get-AffectedCheck {
     $importers = if (@($built | Where-Object { $_ -match '^src/.+\.(js|mjs)$' }).Count -gt 0) { Get-ScriptImporter -Context $Context -Graph $graph } else { @{} }
     $sharedBuildPaths = @(Get-SharedBuildPath -RepositoryRoot $root)
     foreach ($path in $built) {
-        if ($sharedBuildPaths -contains $path) {
+        if (Test-SharedBuildPath -SharedBuildPath $sharedBuildPaths -Path $path) {
             if (-not $everything) { $everything = "$path, which every project's build reads, changed" }
             continue
         }
@@ -5844,7 +5922,7 @@ function Get-AffectedTestProject {
     $everything = $null
 
     foreach ($path in $ChangedPath) {
-        if ($sharedBuildPaths -contains $path) {
+        if (Test-SharedBuildPath -SharedBuildPath $sharedBuildPaths -Path $path) {
             $everything = "$path, which every project's build reads, changed"
             break
         }

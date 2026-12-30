@@ -1301,7 +1301,7 @@ catch {
 # What the check loop builds is worked out from the files changed, so it runs for real here against the repository's own
 # projects: a check's file alone, a component's, a document, the automation's file, a build properties file, a project
 # file and no comparison.
-$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document or the automation's file, and everything for a file outside the projects or no comparison"
+$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document or the automation's file, and everything for a file outside the projects, the analyzers the root build files reference or no comparison"
 
 try {
     $module = Get-Module Forma.Build
@@ -1318,6 +1318,7 @@ try {
             Document  = & $plan @('docs/proposals/verification-design.md', 'scripts/build/loop.ps1')
             Automation = & $plan @('dev-workflows.json')
             Props     = & $plan @('Directory.Build.props')
+            Analyzer  = & $plan @('eng/Forma.Analyzers/KeptMembersGenerator.cs')
             Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
             Unknown   = & $plan $null
         }
@@ -1329,6 +1330,7 @@ try {
         if ($plans.Document.Roots.Count -ne 0) { "a document's change built $($plans.Document.Roots -join ', ')" }
         if ($plans.Automation.Roots.Count -ne 0) { "the automation's file built $($plans.Automation.Roots -join ', ')" }
         if ($plans.Props.Roots.Count -ne 3 -or -not $plans.Props.Restores) { 'a build properties file did not build and restore everything' }
+        if ($plans.Analyzer.Roots.Count -ne 3) { "the analyzers every trimmable library builds with built $($plans.Analyzer.Roots -join ', ') rather than everything" }
         if (-not $plans.Project.Restores -or $plans.Project.IsChecksAlone) { "a project file's change built the checks' project alone without restoring" }
         if ($plans.Unknown.Roots.Count -ne 3 -or -not $plans.Unknown.Restores) { 'a loop with nothing to compare with did not build and restore everything' }
     )
@@ -1429,7 +1431,7 @@ catch {
 # scripts, a build properties file, a file every project's build reads, and the root properties changed in their version
 # alone beside the package file list; and whether checks run on one machine, at the limit of facts and theories, past it
 # and for every check.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file and a file every project's build reads, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, every check for a build file, a file every project's build reads and a project the root build files reference, and the example hosts' checks alone for a version-only change and the package file list, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1461,6 +1463,7 @@ try {
             Props     = $props
             Packages  = @(Get-AffectedCheck -Context $context -ChangedPath @('Directory.Build.props', 'eng/package-files.txt') -VersionOnlyPath @('Directory.Build.props'))
             Shared    = & $names @('src/Framework/Forma.Framework.Localization/build/LocaleBuildTasks.cs')
+            Analyzer  = & $names @('eng/Forma.Analyzers/KeptMembersGenerator.cs')
         }
     } $repositoryRoot
 
@@ -1473,6 +1476,7 @@ try {
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
+        if (@($reached.Analyzer).Count -eq 0 -or -not @($reached.Analyzer)[0].Everything) { "the analyzers every trimmable library builds with reached $(@($reached.Analyzer).Count) checks rather than every check" }
         if (@($reached.Shared).Count -eq 0 -or -not @($reached.Shared)[0].Everything) { "the build tasks' code the localization targets read reached $(@($reached.Shared).Count) checks rather than every check" }
         if (@($reached.Packages | Where-Object Everything).Count -gt 0 -or @($reached.Packages).Name -notcontains 'ExampleHostTests' -or @($reached.Packages | Where-Object { $_.Reasons[0] -notmatch '^Directory\.Build\.props changed the version alone' }).Count -gt 0) { "a version-only change beside the package file list reached $(@($reached.Packages).Count) checks, $(@($reached.Packages.Name | Select-Object -First 5) -join ', '), rather than the example hosts' alone: $(@($reached.Packages | Select-Object -First 1 | ForEach-Object Reasons) -join '; ')" }
         if (-not $reached.AtLimit) { "checks holding as many facts and theories as the limit didn't run on one machine" }
@@ -1489,7 +1493,7 @@ catch {
 # its files, so it runs for real here: a component the sink inventory reads as source, a test's own file, a file a test
 # names by its path's segments, the README and an example's file the example test reads, a document and the build's own
 # scripts, a build properties file and the root properties changed in their version alone.
-$affectedTestsName = "a change reaches the test projects built from what it changed and those whose tests read it as source, none for a document or the build's own scripts, every test project for a build properties file and none but those whose code names it for a version-only change"
+$affectedTestsName = "a change reaches the test projects built from what it changed and those whose tests read it as source, none for a document or the build's own scripts, every test project for a build properties file and a project the root build files reference, and none but those whose code names it for a version-only change"
 
 try {
     $module = Get-Module Forma.Build
@@ -1508,6 +1512,7 @@ try {
             Document    = & $names @('docs/proposals/verification-design.md')
             Build       = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props       = & $names @('Directory.Build.props')
+            Analyzer    = & $names @('eng/Forma.Analyzers/KeptMembersGenerator.cs')
             VersionOnly = @(Get-AffectedTestProject -Context $context -ChangedPath @('Directory.Build.props') -VersionOnlyPath @('Directory.Build.props'))
             Every       = @(Get-FastTestProject -Context $context).Count
         }
@@ -1524,6 +1529,7 @@ try {
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -lt $reached.Every -or @($reached.Props | Where-Object { -not $_.Everything }).Count -gt 0) { "a build properties file reached $(@($reached.Props).Count) test projects rather than every one" }
+        if (@($reached.Analyzer).Count -lt $reached.Every -or @($reached.Analyzer | Where-Object { -not $_.Everything }).Count -gt 0) { "the analyzers every trimmable library builds with reached $(@($reached.Analyzer).Count) test projects rather than every one" }
         if (@($reached.VersionOnly | Where-Object { @($_.Reasons | Where-Object { $_ -notmatch ' reads Directory\.Build\.props, which changed$' }).Count -gt 0 }).Count -ne 0) { "a version-only change reached $(@($reached.VersionOnly).Name -join ', ') beside the tests whose code names the file" }
     )
     $affectedTests = [pscustomobject]@{ Name = $affectedTestsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
@@ -2000,13 +2006,14 @@ finally {
 }
 
 # The files every project's build reads are read off the repository's own, where the root build files import the
-# localization targets, which read their build tasks' code and the locale packs' template beside them.
-$sharedBuildName = 'the files every project''s build reads are the root build files'' imports and what each reads beside it, by their paths in the repository'
+# localization targets, which read their build tasks' code and the locale packs' template beside them, and reference the
+# analyzers every trimmable library builds with.
+$sharedBuildName = 'the files every project''s build reads are the root build files'' imports and what each reads beside it, by their paths in the repository, and the folders of the projects they reference'
 
 try {
     $sharedPaths = @(& (Get-Module Forma.Build) { param($Root) Get-SharedBuildPath -RepositoryRoot $Root } $repositoryRoot)
     $localization = 'src/Framework/Forma.Framework.Localization/build'
-    $expectedShared = @("$localization/Forma.Framework.Localization.targets", "$localization/LocaleBuildTasks.cs", "$localization/LocalePack.targets")
+    $expectedShared = @('eng/Forma.Analyzers/', "$localization/Forma.Framework.Localization.targets", "$localization/LocaleBuildTasks.cs", "$localization/LocalePack.targets")
     $wrong = @(
         if (($sharedPaths -join ', ') -ne ($expectedShared -join ', ')) { "the files every project's build reads were read as '$($sharedPaths -join ', ')' rather than '$($expectedShared -join ', ')'" }
     )
