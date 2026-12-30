@@ -6,6 +6,14 @@
 
 *Unreleased*
 
+### Added features
+
+- **A language notice an application may show** where it states its terms, such as its terms of use or its About
+  page: `FormaLanguageNotice.Text` says that some texts use gender-specific forms, as each language's grammar asks, and
+  that such wording is meant for everyone. It reads in English, and in Hebrew and Spanish with their packs, and an
+  application gives it its own text in any culture, as it rewords any of Forma's strings. The README's
+  [language notice](README.md#the-language-notice) shows it.
+
 ### Fixed issues
 
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the

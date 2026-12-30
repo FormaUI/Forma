@@ -616,6 +616,31 @@ documents the lookup, the plural syntax and every place a file may sit, and
 [`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.10/src/Framework/Forma.Framework.Localization.Json/README.md)
 the JSON file format.
 
+### The language notice
+
+`FormaLanguageNotice.Text` is a notice an application may show where it states its terms, such as its terms of use or
+its About page. It tells the reader that some texts use gender-specific forms, as each language's grammar asks, and
+that such wording is meant for everyone. Forma's own texts prefer gender-neutral wording wherever it reads naturally,
+and take a language's conventional gendered form where that reads clearer, shorter or more naturally.
+
+The notice is a `LocalizableText`, written in English and localized by the Hebrew and Spanish packs, so it reads in
+the culture in force where it is shown:
+
+```razor
+@using Forma.Blazor.Features.Localization
+@using Forma.Framework.Culture
+@using Forma.Framework.Localization
+@inject IStringLocaleFactory Locales
+@inject ICultureState CultureState
+
+<p>@Locales.Localize(FormaLanguageNotice.Text, CultureState)</p>
+```
+
+Where the notice goes and how it looks are the application's. An application that words its texts its own way, or
+reads in a language no pack carries, gives the notice its own text in its root `.locales` folder, as it rewords any of
+Forma's strings: a section named `FormaLanguageNotice` in
+`.locales/Forma.Blazor/Features/Localization/{culture}.json`, keyed by the notice's English text.
+
 ### Checking the files
 
 The [Locali](https://github.com/FormaUI/Locali) linter checks locale files against the lookups that key them. A
