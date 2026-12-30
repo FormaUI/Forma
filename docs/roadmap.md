@@ -2,9 +2,9 @@
 
 ## Progress
 
-**Latest release** [`1.0.0-rc.8`](../CHANGELOG.md#100-rc8) · **[On dev](#on-dev)** `1.0.0-rc.9` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+**Latest release** [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9) · **[On dev](#on-dev)** `1.0.0-rc.9` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** The work `1.0.0-rc.9` carries, as [the decision](decisions.md#100-rc9-carries-the-work-in-progress-next-and-on-dev) sets it.
+**Current focus** *None.*
 
 ### In progress
 
@@ -34,17 +34,7 @@
 
 ## On dev
 
-| # | Change | Target | Model time |
-| ---: | --- | --- | ---: |
-| 78 | An authorize route view keeping its page and layout for the same person in a new completed authentication state, as a reconnecting circuit sets, for [a host's request 97](requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again), as [the decision](decisions.md#an-authorize-route-view-keeps-its-page-for-the-same-person) holds | `1.0.0-rc.9` | — |
-| 81 | A language picker as wide as its field, its marks one circle at three fills, for [a host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](decisions.md#a-hosts-request-100-is-built-now-the-language-pickers-marks-one-circle-at-three-fills) holds | `1.0.0-rc.9` | — |
-| 84 | A field's controls and icons centered on its box, the label set past an icon at its start, as [the decision](decisions.md#a-fields-controls-center-on-its-box) holds | `1.0.0-rc.9` | — |
-| 85 | A stepper drawing every name whole at any width, rendered statically or measured, for [a host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), as [the decision](decisions.md#a-stepper-draws-every-name-whole) holds | `1.0.0-rc.9` | — |
-| 80 | Content inside a text box at its line's end and inside a text area in its bottom strip, for [a host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), as [the decision](decisions.md#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip) holds | `1.0.0-rc.9` | — |
-| 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](proposals/reconnect-notice-design.md) sets out and [its plan](proposals/reconnect-notice-implementation-plan.md) carries out | `1.0.0-rc.9` | — |
-| 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | — |
-| 82 | A build and a test run that take the build on disk where its record holds, and the affected set naming the test projects a change reaches, for [Dev-Workflows' request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 1 and 2, as [the decision](decisions.md#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read) holds | `1.0.0-rc.9` | — |
-| 89 | Forma on Dev-Workflows `1.0.0-rc.11`: every change landing through `Complete-Landing` over [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), and [every CI run that checks a commit running every job](decisions.md#every-ci-run-that-checks-a-commit-runs-every-job) | `1.0.0-rc.9` | — |
+*None.*
 
 ## Outstanding work
 

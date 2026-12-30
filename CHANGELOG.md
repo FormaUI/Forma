@@ -89,6 +89,21 @@
 - **A `FormaDialog` under forced colors** draws an edge of its own, where it stood edgeless on the page, since forced
   colors draw no shadow.
 
+### Work
+
+| # | Work | Proposal | Model time |
+| ---: | --- | --- | ---: |
+| 78 | An authorize route view keeping its page and layout for the same person in a new completed authentication state, as a reconnecting circuit sets, for [a host's request 97](docs/requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again), as [the decision](docs/decisions.md#an-authorize-route-view-keeps-its-page-for-the-same-person) holds | | — |
+| 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](docs/requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](docs/proposals/reconnect-notice-design.md) sets out and [its plan](docs/proposals/reconnect-notice-implementation-plan.md) carries out | [Reconnect notice](docs/proposals/reconnect-notice-design.md) | — |
+| 80 | Content inside a text box at its line's end and inside a text area in its bottom strip, for [a host's request 99](docs/requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), as [the decision](docs/decisions.md#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip) holds | | — |
+| 81 | A language picker as wide as its field, its marks one circle at three fills and an empty one's inside apart from its menu by 3:1, for [a host's request 100](docs/requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](docs/decisions.md#a-hosts-request-100-is-built-now-the-language-pickers-marks-one-circle-at-three-fills) and [the tint's](docs/decisions.md#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9) hold | | — |
+| 82 | A build and a test run that take the build on disk where its record holds, and the affected set naming the test projects a change reaches, for [Dev-Workflows' request 101](docs/requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 1 and 2, as [the decision](docs/decisions.md#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read) holds | | — |
+| 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](docs/decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | | — |
+| 84 | A field's controls and icons centered on its box, the label set past an icon at its start, as [the decision](docs/decisions.md#a-fields-controls-center-on-its-box) holds | | — |
+| 85 | A stepper drawing every name whole at any width, rendered statically or measured, for [a host's request 102](docs/requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), as [the decision](docs/decisions.md#a-stepper-draws-every-name-whole) holds | | — |
+| 89 | Forma on Dev-Workflows `1.0.0-rc.11`: every change landing through `Complete-Landing` over [the check map](docs/decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), and [every CI run that checks a commit running every job](docs/decisions.md#every-ci-run-that-checks-a-commit-runs-every-job) | | — |
+| | **Total** | | **—** |
+
 ## `1.0.0-rc.8`
 
 *December 28, 2026*
