@@ -157,6 +157,13 @@ language. Each language then says "1 second" and "5 seconds" in its own words an
 - **Static rendering:** the page has no circuit, so the notice never opens.
 - **Blazor Hybrid:** a web view has no circuit, and its host renders no `App.razor` for the notice.
 
+## Open points
+
+- **Resume pressed while Blazor is still pausing the circuit reloads the page.** Blazor answers `resumeCircuit()`
+  with `false` while a pause is under way, as it answers for a circuit the server can't resume, and dispatches no
+  state as the pause ends. The notice can't tell the two apart or wait for the pause, so it reloads on `false`, as
+  Blazor's own behavior leaves it.
+
 ## Verification
 
 - **bUnit** shows the notice's markup: the element's id, each state's message and button, the heading naming the
