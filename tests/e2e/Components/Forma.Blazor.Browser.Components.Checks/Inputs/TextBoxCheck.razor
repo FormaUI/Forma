@@ -6,7 +6,7 @@
    button that saves, its text and the text the save read shown where the check reads them; and, in each direction, a labeled box
    and a bare one, each with a button at its end, and content wider than a button: a labeled box's name and button, and a bare
    box's name alone, a long label and placeholders in a narrow box among them, beside a password box, a search box and a bare
-   box holding none. *@
+   box holding none, each button's press shown where the check reads it. *@
 <EditForm Model="_model">
     <FormaTextBox Id="check" Label="Name" @bind-Value="_model.Name" />
     <FormaTextBox Id="committed" Label="Title" Options="CommittingOptions" @bind-Value="_model.Title" />
@@ -43,17 +43,19 @@
 <output id="result">@_model.Name</output>
 <output id="title">@_model.Title</output>
 <output id="saved">@_saved</output>
+<output id="tagged">@_tagged</output>
 
 @code {
     private static readonly TextBoxOptions CommittingOptions = new() { UpdateOn = TextUpdate.Change };
 
     private readonly Entry _model = new();
     private string? _saved;
+    private string? _tagged;
     private string _search = string.Empty;
     private string _rightToLeftSearch = string.Empty;
 
-    private static RenderFragment RenderTag(string id)
-        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
+    private RenderFragment RenderTag(string id)
+        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag" OnClick="@(() => _tagged = id)"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
 
     private sealed class Entry
     {

@@ -7,7 +7,8 @@
 @* A text area bound in a form, counting its characters against a limit of 100, its text shown where the check reads it; a second,
    taking its text as its edit commits, inside a scope whose shortcut saves beside a button that saves, its text and the text each
    save read shown where the check reads them; and, in each direction, an area with a button in its strip, and one with content
-   wider than a button: a name alone left to right, and a name and a button right to left, a long label and a count among them. *@
+   wider than a button: a name alone left to right, and a name and a button right to left, a long label and a count among them,
+   each button's press shown where the check reads it. *@
 <EditForm Model="_model">
     <FormaTextArea Id="check" Label="Notes" MaxLength="100" ShowCharacterCount="true" @bind-Value="_model.Notes" />
     <FormaInputScope Id="scope" Profile="SaveProfile" ReadsForm="true" OnAction="@(_ => Save())">
@@ -34,6 +35,7 @@
 <output id="result">@_model.Notes</output>
 <output id="body">@_model.Body</output>
 <output id="saved">@_saved</output>
+<output id="tagged">@_tagged</output>
 
 @code {
     private static readonly InputProfile SaveProfile = new()
@@ -43,9 +45,10 @@
 
     private readonly Entry _model = new();
     private string? _saved;
+    private string? _tagged;
 
-    private static RenderFragment RenderTag(string id)
-        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
+    private RenderFragment RenderTag(string id)
+        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag" OnClick="@(() => _tagged = id)"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
 
     private void Save()
         => _saved = _model.Body;
