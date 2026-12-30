@@ -13,7 +13,6 @@
 | 79 | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects, as [its design](proposals/reconnect-notice-design.md) sets out | `1.0.0-rc.9` | Implementing | [Its plan](proposals/reconnect-notice-implementation-plan.md)'s component, script, browser check and Showcase page |
 | 80 | [A host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), content inside a text box at its line's end and inside a text area in its bottom strip | `1.0.0-rc.9` | Implementing | Both boxes take the content, with their tests and Showcase pages |
 | 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | Implementing | The popover's open in one crossing after its render, measured in paired runs |
-| 85 | [A host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), a statically rendered stepper readable at any width | `1.0.0-rc.9` | Implementing | Every name whole, or the step in force named whole, at any width, in both directions, with its tests |
 
 ### Next
 
@@ -41,6 +40,7 @@
 | 78 | An authorize route view keeping its page and layout for the same person in a new completed authentication state, as a reconnecting circuit sets, for [a host's request 97](requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again), as [the decision](decisions.md#an-authorize-route-view-keeps-its-page-for-the-same-person) holds | `1.0.0-rc.9` | — |
 | 81 | A language picker as wide as its field, its marks one circle at three fills, for [a host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](decisions.md#a-hosts-request-100-is-built-now-the-language-pickers-marks-one-circle-at-three-fills) holds | `1.0.0-rc.9` | — |
 | 84 | A field's controls and icons centered on its box, the label set past an icon at its start, as [the decision](decisions.md#a-fields-controls-center-on-its-box) holds | `1.0.0-rc.9` | — |
+| 85 | A stepper drawing every name whole at any width, rendered statically or measured, for [a host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), as [the decision](decisions.md#a-stepper-draws-every-name-whole) holds | `1.0.0-rc.9` | — |
 
 ## Outstanding work
 

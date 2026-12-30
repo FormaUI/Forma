@@ -13,7 +13,7 @@ project that answers it.
 
 ## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
 
-*In progress · `1.0.0-rc.9`*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaStepper`, rendered statically, reads at any width and in any language without
   measuring its names. Either every step's name shows whole, or each step shows its number and the step in force is

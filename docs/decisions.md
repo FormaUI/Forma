@@ -27,6 +27,26 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A stepper draws every name whole
+
+*December 30, 2026 · Decided by a session, on the maintainer's word to build a host's request 102 · Accepted · In force*
+
+- **Decision:** `FormaStepper` draws every name it shows whole.
+  - Its steps wrap: a step that doesn't fit its row goes on to the next, each name on one line where one holds it, and
+    a name longer than a whole row wraps at its words.
+  - Where the names measured don't fit, the compact form shows the steps not current by their numbers. Its current
+    step takes the room before the connectors do, up to its name on one line. Its steps go on to a second row only
+    where the current name's longest word doesn't fit beside the numbers.
+- **Why:** a stepper rendered statically, whose names nothing measured, gave each name a letter or two before an
+  ellipsis on a phone, as [a host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two)
+  shows. A stylesheet can't know whether names fit without measuring them, so the layout holds every name whole
+  without knowing.
+- **Alternatives:**
+  - Wrapping each name inside its step while the steps keep one row, as first agreed with the host. A probe in Chrome
+    drew "Pay" 12 pixels wide at a phone's narrowest, and nothing at 15rem.
+  - A compact form chosen by a container query, since no width threshold knows whether a language's names fit.
+  - The compact form held to one row, which breaks the current name into letters where many steps leave it little room.
+
 ## `1.0.0-rc.9` carries the work in progress, next and on dev
 
 *December 30, 2026 · Decided by the maintainer · Accepted · In force*
@@ -3257,6 +3277,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A stepper draws every name whole](#a-stepper-draws-every-name-whole)
 - [A field's controls center on its box](#a-fields-controls-center-on-its-box)
 - [A popover opens a round trip after its render](#a-popover-opens-a-round-trip-after-its-render)
 - [The reconnect notice carries its texts in each of the host's cultures](#the-reconnect-notice-carries-its-texts-in-each-of-the-hosts-cultures)

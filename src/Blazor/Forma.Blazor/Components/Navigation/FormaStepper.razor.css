@@ -2,7 +2,8 @@
    FormaStepper — CSS isolation
    A row of numbered steps joined by connectors, the current one filled and
    named in the strong tone, a completed one checked; where its names don't
-   fit the width it is given, the steps not current show their numbers alone.
+   fit the width it is given, the steps not current show their numbers alone,
+   and every name shown is drawn whole.
    ============================================================ */
 
 .forma-stepper {
@@ -13,14 +14,17 @@
 
 .forma-stepper-list {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    row-gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* Until the stepper has measured its names, and wherever it is rendered statically, every step gives way, each name ending in an
-   ellipsis; once the names don't fit, a step not current keeps its marker and its connector, and the current one alone gives way. */
+/* Until the stepper has measured its names, and wherever nothing measures them, a step that doesn't fit its row goes on to the next,
+   each name on one line where one holds it; once the names don't fit, a step not current keeps its marker and its
+   connector, and the current one alone gives way. */
 .forma-stepper-step {
     display: flex;
     align-items: center;
@@ -30,6 +34,13 @@
 
 .forma-stepper.is-compact .forma-stepper-step:not(.is-current) {
     min-inline-size: auto;
+}
+
+/* The compact form's current step takes the room before the connectors do, up to its name on one line, and its steps go on to
+   the next row only where its longest word doesn't fit beside them. */
+.forma-stepper.is-compact .forma-stepper-step.is-current {
+    flex: 1000 1 min-content;
+    max-inline-size: max-content;
 }
 
 /* Every step after the first is led by a connector, which takes the room the steps leave and keeps its least length. */
@@ -97,14 +108,14 @@ a.forma-stepper-target {
     min-inline-size: 0;
     margin-inline-start: var(--space-2);
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: break-word;
     unicode-bidi: isolate;
 }
 
 .forma-stepper.is-compact .forma-stepper-step:not(.is-current) .forma-stepper-label {
     max-inline-size: 0;
     margin-inline-start: 0;
+    white-space: nowrap;
 }
 
 .forma-stepper-status {
@@ -164,6 +175,10 @@ a.forma-stepper-target {
 .forma-stepper-ruler-step {
     display: flex;
     align-items: center;
+}
+
+.forma-stepper-ruler .forma-stepper-label {
+    white-space: nowrap;
 }
 
 .forma-stepper-ruler-step + .forma-stepper-ruler-step::before {

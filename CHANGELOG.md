@@ -26,6 +26,13 @@
   starts, and the label keeps clear of a button at the box's end under every pointer. A multi-select's arrow centers
   on the box above its tags.
 
+- **A stepper draws every name whole.** `FormaStepper` sets a step that doesn't fit its row on the next, each name on
+  one line where one holds it, where every name gave way to an ellipsis. A stepper rendered statically, whose names
+  nothing may measure, reads at any width. In the compact form, the current step's name takes the room beside the
+  other steps' numbers, on the lines it needs, and the steps go on to a second row only where its longest word doesn't
+  fit beside them. This answers
+  [a host's request 102](docs/requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two).
+
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
   layout, with their state, while the page is checked again, where every new state built them anew. A circuit that
   reconnects after a short drop sets its user again this way, so what the reader typed stays where the host's

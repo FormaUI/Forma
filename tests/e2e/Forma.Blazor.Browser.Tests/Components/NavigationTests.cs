@@ -314,6 +314,87 @@ public sealed partial class NavigationTests
             await Assertions.Expect(page.Locator("#narrow .forma-stepper")).ToContainClassAsync("is-compact");
             await Assertions.Expect(page.Locator("#wide .forma-stepper")).Not.ToContainClassAsync("is-compact");
         }
+
+        [Fact]
+        public async Task Should_draw_every_name_whole_in_both_directions_on_a_static_page_whose_names_nothing_measures()
+        {
+            // Arrange — Blazor's script is served empty, so Blazor never starts and nothing installs the page's measuring
+            var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var _ = context;
+            await page.RouteAsync("**/_framework/blazor.web*.js*", route => route.FulfillAsync(new() { ContentType = "text/javascript", Body = string.Empty }));
+
+            // Act
+            await PageNavigations.GotoAsync(page, "static/stepper");
+            var names = new List<string>();
+
+            foreach (var box in new[] { "wide", "narrow", "long", "rtl" })
+            {
+                names.AddRange(await page.EvaluateAsync<string[]>(ReadNames, box));
+            }
+
+            // Assert — every stepper is left unmeasured, and every name is drawn whole, a step going on to a further row where its row is full
+            await Assertions.Expect(page.Locator(".forma-stepper.is-compact")).ToHaveCountAsync(0);
+            Assert.Equal(
+                [
+                    "wide: spill 0", "Find your event whole", "Choose your photos whole", "Pay whole", "Download whole",
+                    "narrow: spill 0", "Find your event whole", "Choose your photos whole", "Pay whole", "Download whole",
+                    "long: spill 0", "Find Your Event whole", "Choose Your Photos whole", "Pay whole", "Download Without the Watermark whole",
+                    "rtl: spill 0", "מצאו את האירוע whole", "בחרו את התמונות whole", "תשלום whole", "הורדה בלי סימן המים whole",
+                ],
+                names);
+        }
+
+        // How far a stepper's steps reach past it, and how each name is drawn: by its number alone, whole, or cut, where its box
+        // clips it or one of its words is broken that its box is wide enough to hold.
+        private const string ReadNames = """
+            box => {
+                const list = document.querySelector(`#${box} .forma-stepper-list`);
+                const measure = document.createElement('canvas').getContext('2d');
+                return [
+                    `${box}: spill ${Math.round(list.scrollWidth - list.clientWidth)}`,
+                    ...[...list.querySelectorAll('.forma-stepper-label')].map(name => {
+                        const bounds = name.getBoundingClientRect();
+                        if (bounds.width <= 1) {
+                            return `${name.textContent} numbered`;
+                        }
+                        const style = getComputedStyle(name);
+                        measure.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                        const clipped = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
+                        const broken = name.textContent.split(' ').filter(word => measure.measureText(word).width > bounds.width + 1);
+                        return `${name.textContent} ${clipped ? 'clipped' : broken.length > 0 ? `broken at ${broken.join(', ')}` : 'whole'}`;
+                    })
+                ];
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_current_name_whole_at_a_phones_narrowest_in_both_directions(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "stepper");
+            await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
+
+            // Act — once the steppers at a phone's narrowest have measured that their names don't fit
+            var names = new List<string>();
+
+            foreach (var box in new[] { "narrow", "long", "rtl" })
+            {
+                await Assertions.Expect(page.Locator($"#{box} .forma-stepper")).ToHaveClassAsync(IsCompact());
+                names.AddRange(await page.EvaluateAsync<string[]>(ReadNames, box));
+            }
+
+            // Assert — the current step's name whole beside the others' numbers, the longest on the lines it needs
+            Assert.Equal(
+                [
+                    "narrow: spill 0", "Find your event numbered", "Choose your photos whole", "Pay numbered", "Download numbered",
+                    "long: spill 0", "Find Your Event numbered", "Choose Your Photos numbered", "Pay numbered", "Download Without the Watermark whole",
+                    "rtl: spill 0", "מצאו את האירוע numbered", "בחרו את התמונות whole", "תשלום numbered", "הורדה בלי סימן המים numbered",
+                ],
+                names);
+        }
+
         // How far a stepper's steps reach past it, and each step: its name, whether its name is drawn, how far its top stands from
         // the first step's, and whether it is the current step.
         private const string ReadSteps = """

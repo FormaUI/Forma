@@ -2,12 +2,18 @@
 @using Forma.Blazor.Components.Navigation
 
 @* Four steps of buying photos, the second current and the first completed and linking back, at a page's width and at a phone's
-   narrowest. *@
+   narrowest, and at a phone's narrowest again with longer names, left to right and right to left. *@
 <div id="wide">
     <FormaStepper Id="stepper" Steps="Steps" CurrentIndex="1" AriaLabel="Buying photos" />
 </div>
 <div id="narrow" style="inline-size: 20rem">
     <FormaStepper Steps="Steps" CurrentIndex="1" />
+</div>
+<div id="long" style="inline-size: 20rem">
+    <FormaStepper Steps="LongSteps" CurrentIndex="3" />
+</div>
+<div id="rtl" dir="rtl" lang="he" style="inline-size: 20rem">
+    <FormaStepper Steps="HebrewSteps" CurrentIndex="1" />
 </div>
 
 @code {
@@ -17,5 +23,21 @@
         new("Choose your photos"),
         new("Pay"),
         new("Download"),
+    ];
+
+    private static readonly IReadOnlyList<StepperStep> LongSteps =
+    [
+        new("Find Your Event") { IsCompleted = true },
+        new("Choose Your Photos") { IsCompleted = true },
+        new("Pay") { IsCompleted = true },
+        new("Download Without the Watermark"),
+    ];
+
+    private static readonly IReadOnlyList<StepperStep> HebrewSteps =
+    [
+        new("מצאו את האירוע") { IsCompleted = true },
+        new("בחרו את התמונות"),
+        new("תשלום"),
+        new("הורדה בלי סימן המים"),
     ];
 }
