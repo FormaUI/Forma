@@ -11,12 +11,11 @@
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
 | 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | Implementing | The popover's open in one crossing after its render, measured in paired runs |
+| 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | `1.0.0-rc.9` | Implementing | The affected set naming the test projects a change reaches, then items 1 and 2, each measured in paired runs |
 
 ### Next
 
-| # | Work | Target | Expected outcome |
-| ---: | --- | --- | --- |
-| 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | `1.0.0-rc.9` | Each item investigated in its order, each change kept where paired runs show it helps, and the results sent back |
+*None.*
 
 ### Blocked
 
