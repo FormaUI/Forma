@@ -27,6 +27,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A host's content stands at a text box's line end and in a text area's bottom strip
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 99 · Accepted · In force*
+
+- **Decision:** content a host gives a text box or a text area stands inside the box, where it reads as one of the
+  box's own:
+  - in `FormaTextBox`, at the end of the value's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear
+    stand, its touch target reaching past the box under a coarse pointer as the reveal's does;
+  - in `FormaTextArea`, at the start of the strip along the area's bottom, inside its box, where the character count
+    stands at the end.
+
+  Each box keeps room for the content as wide as the content is, so the typed text, a placeholder and the field's
+  label never run beneath it.
+- **Why:** at the end of a text box's line, the content reads as one of the box's controls, as the reveal and the
+  clear do. In a text area, a control beside the first line alone read as an addition from outside, and kept every
+  line below it short. The bottom strip is already a row of the area's box, so the content becomes the area's own
+  toolbar row, and every line of text keeps the full width.
+- **Alternatives:** in a text area, the top end corner beside the first line, as the request first asked; the end of
+  the bottom strip, beside the count; the end of the label's line. In a text box, a segment at the end set off by a
+  hairline, which reads unlike the password and search boxes.
+
 ## The reconnect notice composes Forma's dialog and leaves the retries to Blazor
 
 *December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 96 · Accepted · In force*
@@ -59,7 +80,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   - the reconnect notice of
     [request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects);
   - the content inside a text box and a text area of
-    [request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box-at-its-inline-end).
+    [request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box).
 
   Request 98 is Dev-Workflows' to answer. The hold on every other new component and feature stands.
 - **Why:** the maintainer wants the open requests done as soon as they can be.
@@ -3153,6 +3174,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A host's content stands at a text box's line end and in a text area's bottom strip](#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip)
 - [The reconnect notice composes Forma's dialog and leaves the retries to Blazor](#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor)
 - [An authorize route view keeps its page for the same person](#an-authorize-route-view-keeps-its-page-for-the-same-person)
 - [A toast container's stack stays unbounded](#a-toast-containers-stack-stays-unbounded)

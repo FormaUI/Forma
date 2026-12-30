@@ -27,15 +27,15 @@ project that answers it.
 - **Acceptance** — a Forma release whose picker takes its field's width where a host asks, and whose empty mark reads
   apart from an O, with its tests. The host, having taken it, draws its panel's picker with no styles of its own.
 
-## 99. A text box and a text area take content inside the box, at its inline end
+## 99. A text box and a text area take content inside the box
 
 *In progress · Unscheduled*
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
-  the box at its inline end, as `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand inside theirs: at the
-  end of a text box's line, and in a text area's top end corner. The typed text never runs beneath it, the box keeps
-  its full width, the content follows the field in the tab order, and it keeps its touch target under a coarse pointer
-  and its place in a right-to-left page.
+  the box: at the end of a text box's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand in
+  theirs, and at the start of the strip along a text area's bottom, where its count stands at the end. The typed text
+  never runs beneath it, the box keeps its full width, the content follows the field in the tab order, and it keeps its
+  touch target under a coarse pointer and its place in a right-to-left page.
   - The case: a host's workspace offers a field's tags through an @ button beside the box, which narrows the field, so
     a form's tagged and plain fields don't line up, and the button reads as apart from the field it writes into.
 - **Current workaround** — the host keeps the button beside the field, and lays nothing over Forma's box.
