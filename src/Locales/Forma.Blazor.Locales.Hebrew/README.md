@@ -2,7 +2,7 @@
 
 The Hebrew localization of Forma, as a locale pack: a package of locale files alone, carrying the
 Hebrew strings of `Forma.Blazor`, `Forma.Blazor.Authorization`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
-`Forma.Blazor.DataView`, `Forma.Blazor.Explorer` and `Forma.Blazor.Maps`. Installing it is all an application does to show Forma's components in
+`Forma.Blazor.DataView`, `Forma.Blazor.Explorer`, `Forma.Blazor.Maps` and `Forma.Blazor.Server`. Installing it is all an application does to show Forma's components in
 Hebrew.
 
 ## Install
@@ -24,7 +24,7 @@ builder.AddFormaServerIntegration();
 ```
 
 Forma's strings then appear in Hebrew wherever the culture state's UI culture is `he` or a culture
-beneath it, such as `he-IL`. The pack carries strings for each of the six assemblies, so it serves
+beneath it, such as `he-IL`. The pack carries strings for each of these assemblies, so it serves
 whichever of them the application installs.
 
 ## Rewording a string

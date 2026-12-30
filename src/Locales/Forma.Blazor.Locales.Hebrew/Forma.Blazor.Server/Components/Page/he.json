@@ -1,0 +1,14 @@
+{
+  "$localization": "SchemaVersion: 1.0.0; Culture: he;",
+  "FormaReconnectNotice": {
+    "Reconnecting": "מתחבר מחדש",
+    "Connection Interrupted": "החיבור נקטע",
+    "Reconnecting to the server…": "מתחבר מחדש לשרת…",
+    "Couldn't reconnect to the server. Check your connection, then retry.": "לא ניתן היה להתחבר מחדש לשרת. בדוק את החיבור ונסה שוב.",
+    "The server paused this session. Resume it to go on.": "השרת השהה את ההפעלה הזו. המשך אותה כדי להמשיך לעבוד.",
+    "Couldn't resume the session. Check your connection, then resume it.": "לא ניתן היה להמשיך את ההפעלה. בדוק את החיבור והמשך אותה שוב.",
+    "Trying again in {Time}.": "ניסיון נוסף בעוד {Time}.",
+    "Retry": "נסה שוב",
+    "Resume": "המשך"
+  }
+}

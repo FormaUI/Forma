@@ -208,10 +208,16 @@ formaui-net.Blazor.Maps
     THIRD-PARTY-NOTICES.md
 
 formaui-net.Blazor.Server
+    build/formaui-net.Blazor.Server.PackageAssets.json
+    build/formaui-net.Blazor.Server.targets
+    build/Microsoft.AspNetCore.StaticWebAssets.targets
+    buildMultiTargeting/formaui-net.Blazor.Server.targets
+    buildTransitive/formaui-net.Blazor.Server.targets
     lib/net11.0/Forma.Blazor.Server.dll
     LICENSE
     NOTICE
     README.md
+    staticwebassets/formaui-net.Blazor.Server.{fingerprint}.bundle.scp.css
 
 formaui-net.Blazor.WebAssembly
     lib/net11.0/Forma.Blazor.WebAssembly.dll

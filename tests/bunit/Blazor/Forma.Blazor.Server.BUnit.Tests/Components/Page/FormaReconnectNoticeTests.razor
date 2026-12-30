@@ -1,0 +1,271 @@
+@inherits FormaBunitContext
+@using System.Globalization
+@using Forma.Blazor.Components.Page
+
+@code {
+    public sealed class Component
+    {
+        [Fact]
+        public void Should_draw_a_closed_dialog_under_the_id_blazor_finds_it_by()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var dialog = cut.Find("dialog");
+            Assert.Equal("components-reconnect-modal", dialog.Id);
+            Assert.Contains("forma-reconnect-notice", dialog.ClassList);
+            Assert.False(dialog.HasAttribute("open"));
+            Assert.True(dialog.HasAttribute("data-nosnippet"));
+        }
+
+        [Fact]
+        public void Should_offer_no_close_button_and_no_default_action()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            Assert.Empty(cut.FindAll(".forma-dialog-header"));
+            Assert.Empty(cut.FindAll(".forma-dialog-footer"));
+            Assert.Equal(["retry", "resume"], cut.FindAll("button").Select(button => button.GetAttribute("data-forma-reconnect-command")));
+        }
+
+        [Fact]
+        public void Should_be_named_by_its_heading()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var heading = cut.Find("dialog h2");
+            Assert.Equal(heading.Id, cut.Find("dialog").GetAttribute("aria-labelledby"));
+            Assert.Equal("Connection Interrupted", heading.TextContent);
+        }
+
+        [Fact]
+        public void Should_hide_every_part_until_the_script_draws_a_state()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var parts = cut.FindAll("[data-forma-reconnect-states]");
+            Assert.NotEmpty(parts);
+            Assert.All(parts, part => Assert.True(part.HasAttribute("hidden")));
+        }
+
+        [Fact]
+        public void Should_give_each_state_its_message_in_the_status_region()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var messages = cut.FindAll("[role=status] > p").ToDictionary(message => message.GetAttribute("data-forma-reconnect-states")!, message => message.TextContent);
+            Assert.Equal(
+                new Dictionary<string, string>
+                {
+                    ["show retrying"] = "Reconnecting to the server…",
+                    ["failed"] = "Couldn't reconnect to the server. Check your connection, then retry.",
+                    ["paused"] = "The server paused this session. Resume it to go on.",
+                    ["resume-failed"] = "Couldn't resume the session. Check your connection, then resume it.",
+                },
+                messages);
+        }
+
+        [Fact]
+        public void Should_show_retry_once_blazor_gives_up_and_resume_while_the_circuit_is_paused_or_failed_to_resume()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var retry = cut.Find("button[data-forma-reconnect-command=retry]");
+            var resume = cut.Find("button[data-forma-reconnect-command=resume]");
+            Assert.Equal("Retry", retry.TextContent);
+            Assert.Equal("failed", retry.Closest("[data-forma-reconnect-states]")!.GetAttribute("data-forma-reconnect-states"));
+            Assert.Equal("Resume", resume.TextContent);
+            Assert.Equal("paused resume-failed", resume.Closest("[data-forma-reconnect-states]")!.GetAttribute("data-forma-reconnect-states"));
+        }
+
+        [Fact]
+        public void Should_label_the_spinner_it_shows_while_blazor_retries()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var spinner = cut.Find(".forma-spinner");
+            Assert.Equal("Reconnecting", spinner.QuerySelector(".forma-spinner-label")!.TextContent);
+            Assert.Equal("show retrying", spinner.Closest("[data-forma-reconnect-states]")!.GetAttribute("data-forma-reconnect-states"));
+        }
+
+        [Fact]
+        public void Should_hand_the_script_the_sentence_with_a_hole_for_the_time_outside_the_status_region()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var time = cut.Find("[data-forma-reconnect-time]");
+            Assert.Equal("Trying again in {Time}.", time.GetAttribute("data-forma-reconnect-time"));
+            Assert.Equal("retrying", time.GetAttribute("data-forma-reconnect-states"));
+            Assert.Null(time.Closest("[role=status]"));
+        }
+
+        [Fact]
+        public void Should_write_one_set_of_texts_in_the_page_s_culture_without_cultures()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var set = Assert.Single(cut.FindAll("[data-forma-reconnect-texts]"));
+            Assert.Equal("en-US", set.GetAttribute("lang"));
+            Assert.Equal("ltr", set.GetAttribute("dir"));
+            Assert.False(set.HasAttribute("hidden"));
+        }
+
+        [Fact]
+        public void Should_write_one_set_of_texts_for_each_culture_in_its_own_language_and_direction()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            IReadOnlyList<CultureInfo> cultures = [new("es"), new("he")];
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice Cultures="cultures" />);
+
+            // Assert — the page's culture first, the one shown until the script shows another, then each culture the host serves
+            var sets = cut.FindAll("[data-forma-reconnect-texts]");
+            Assert.Equal(["en-US", "es", "he"], sets.Select(set => set.GetAttribute("lang")));
+            Assert.Equal(["ltr", "ltr", "rtl"], sets.Select(set => set.GetAttribute("dir")));
+            Assert.Equal([false, true, true], sets.Select(set => set.HasAttribute("hidden")));
+            Assert.Equal(["Connection Interrupted", "Conexión Interrumpida", "החיבור נקטע"], sets.Select(set => set.QuerySelector("h2")!.TextContent));
+            Assert.Equal(["Retry", "Reintentar", "נסה שוב"], sets.Select(set => set.QuerySelector("button[data-forma-reconnect-command=retry]")!.TextContent));
+            Assert.Equal(["Trying again in {Time}.", "Se volverá a intentar en {Time}.", "ניסיון נוסף בעוד {Time}."], sets.Select(set => set.QuerySelector("[data-forma-reconnect-time]")!.GetAttribute("data-forma-reconnect-time")));
+        }
+
+        [Fact]
+        public void Should_write_the_page_s_culture_once_where_the_host_serves_it_too()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            IReadOnlyList<CultureInfo> cultures = [new("he"), new("en-US")];
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice Cultures="cultures" />);
+
+            // Assert
+            Assert.Equal(["en-US", "he"], cut.FindAll("[data-forma-reconnect-texts]").Select(set => set.GetAttribute("lang")));
+        }
+
+        [Fact]
+        public void Should_be_named_by_the_heading_of_the_page_s_culture_each_heading_its_own()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            IReadOnlyList<CultureInfo> cultures = [new("he")];
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice Cultures="cultures" />);
+
+            // Assert
+            var headings = cut.FindAll("dialog h2");
+            Assert.Equal(2, headings.Select(heading => heading.Id).Distinct().Count());
+            Assert.Equal(headings[0].Id, cut.Find("dialog").GetAttribute("aria-labelledby"));
+        }
+
+        [Fact]
+        public void Should_refuse_cultures_with_a_place_holding_none()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            IReadOnlyList<CultureInfo> cultures = [new("he"), null!];
+
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaReconnectNotice Cultures="cultures" />));
+
+            // Assert
+            Assert.Equal("Cultures", exception.ParamName);
+        }
+
+        [Fact]
+        public async Task Should_write_its_texts_in_spanish_for_a_spanish_page()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            await ctx.ChangeCultureAsync("es", "es");
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            Assert.Equal("es", cut.Find("[data-forma-reconnect-texts]").GetAttribute("lang"));
+            Assert.Equal("Conexión Interrumpida", cut.Find("dialog h2").TextContent);
+            Assert.Equal("Se volverá a intentar en {Time}.", cut.Find("[data-forma-reconnect-time]").GetAttribute("data-forma-reconnect-time"));
+            Assert.Equal("Reintentar", cut.Find("button[data-forma-reconnect-command=retry]").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_write_its_texts_right_to_left_in_hebrew_for_a_hebrew_page()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            await ctx.ChangeCultureAsync("he", "he");
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var set = cut.Find("[data-forma-reconnect-texts]");
+            Assert.Equal("he", set.GetAttribute("lang"));
+            Assert.Equal("rtl", set.GetAttribute("dir"));
+            Assert.Equal("החיבור נקטע", cut.Find("dialog h2").TextContent);
+            Assert.Equal("המשך", cut.Find("button[data-forma-reconnect-command=resume]").TextContent);
+        }
+
+        [Fact]
+        public void Should_draw_the_same_notice_in_a_static_render()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            Assert.Equal("components-reconnect-modal", cut.Find("dialog").Id);
+            Assert.All(cut.FindAll("button"), button => Assert.False(button.HasAttribute("disabled")));
+        }
+    }
+}

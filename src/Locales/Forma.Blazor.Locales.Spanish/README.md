@@ -2,7 +2,7 @@
 
 The Spanish localization of Forma, as a locale pack: a package of locale files alone, carrying the
 Spanish strings of `Forma.Blazor`, `Forma.Blazor.Authorization`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
-`Forma.Blazor.DataView`, `Forma.Blazor.Explorer` and `Forma.Blazor.Maps`. Installing it is all an application does to show Forma's components in
+`Forma.Blazor.DataView`, `Forma.Blazor.Explorer`, `Forma.Blazor.Maps` and `Forma.Blazor.Server`. Installing it is all an application does to show Forma's components in
 Spanish. The strings are written in Latin American Spanish and address the reader as *tú*.
 
 ## Install
@@ -24,7 +24,7 @@ builder.AddFormaServerIntegration();
 ```
 
 Forma's strings then appear in Spanish wherever the culture state's UI culture is `es` or a culture
-beneath it, such as `es-419` or `es-MX`. The pack carries strings for each of the six
+beneath it, such as `es-419` or `es-MX`. The pack carries strings for each of these
 assemblies, so it serves whichever of them the application installs.
 
 ## Rewording a string

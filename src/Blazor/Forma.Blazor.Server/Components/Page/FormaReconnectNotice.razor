@@ -1,0 +1,40 @@
+@namespace Forma.Blazor.Components.Page
+@using Forma.Blazor.Components.Buttons
+@using Forma.Blazor.Components.Feedback
+@inherits FormaComponentBase
+@* The element Blazor finds by its id while a circuit is down, holding the notice's texts once for each culture, in its own language
+   and direction. The browser's script shows the set of the page's language, the first, the culture the page was rendered in, where
+   none is, and in it each part in the states it names. *@
+<FormaDialog Id="@NoticeId"
+             Class="forma-reconnect-notice"
+             Opened="false"
+             OnClose="EventCallback.Empty"
+             Size="DialogSize.Small"
+             Options="NoticeOptions"
+             aria-labelledby="@_textSets[0].HeadingId"
+             data-nosnippet>
+    <Body>
+        @foreach (var texts in _textSets)
+        {
+            <div @key="texts.Culture.Name" class="forma-reconnect-notice-content" data-forma-reconnect-texts lang="@texts.Culture.Name" dir="@texts.Direction" hidden="@(texts != _textSets[0])">
+                <div class="forma-reconnect-notice-spinner" data-forma-reconnect-states="show retrying" hidden>
+                    <FormaSpinner Label="@texts.Locale["Reconnecting"]" Size="SpinnerSize.Large" />
+                </div>
+                <h2 id="@texts.HeadingId" class="forma-reconnect-notice-heading" data-forma-reconnect-heading>@texts.Locale["Connection Interrupted"]</h2>
+                <div class="forma-reconnect-notice-status" role="status">
+                    <p data-forma-reconnect-states="show retrying" hidden>@texts.Locale["Reconnecting to the server…"]</p>
+                    <p data-forma-reconnect-states="failed" hidden>@texts.Locale["Couldn't reconnect to the server. Check your connection, then retry."]</p>
+                    <p data-forma-reconnect-states="paused" hidden>@texts.Locale["The server paused this session. Resume it to go on."]</p>
+                    <p data-forma-reconnect-states="resume-failed" hidden>@texts.Locale["Couldn't resume the session. Check your connection, then resume it."]</p>
+                </div>
+                <p class="forma-reconnect-notice-time" data-forma-reconnect-states="retrying" data-forma-reconnect-time="@texts.Locale["Trying again in {Time}.", TimeHole]" hidden></p>
+                <div class="forma-reconnect-notice-action" data-forma-reconnect-states="failed" hidden>
+                    <FormaButton Variant="ButtonVariant.Primary" data-forma-reconnect-command="retry">@texts.Locale["Retry"]</FormaButton>
+                </div>
+                <div class="forma-reconnect-notice-action" data-forma-reconnect-states="paused resume-failed" hidden>
+                    <FormaButton Variant="ButtonVariant.Primary" data-forma-reconnect-command="resume">@texts.Locale["Resume"]</FormaButton>
+                </div>
+            </div>
+        }
+    </Body>
+</FormaDialog>

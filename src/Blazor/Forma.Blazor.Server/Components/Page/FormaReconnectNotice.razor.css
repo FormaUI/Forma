@@ -1,0 +1,43 @@
+/*
+    FormaReconnectNotice — scoped styles
+    The notice's texts in one centered column inside the dialog's body for each culture, the set the browser's script shows alone,
+    and in it each part shown in the states it names, and hidden in the rest.
+*/
+
+.forma-reconnect-notice-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: center;
+}
+
+/* A set not shown, and a part outside its states, stay out of the layout, whatever display they take otherwise. */
+.forma-reconnect-notice-content[hidden],
+.forma-reconnect-notice-content [hidden] {
+    display: none;
+}
+
+.forma-reconnect-notice-heading {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    line-height: var(--line-height-prose);
+    overflow-wrap: anywhere;
+}
+
+.forma-reconnect-notice-status p,
+.forma-reconnect-notice-time {
+    margin: 0;
+    line-height: var(--line-height-prose);
+}
+
+.forma-reconnect-notice-time {
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-sm);
+}
+
+.forma-reconnect-notice-action {
+    display: flex;
+    justify-content: center;
+}

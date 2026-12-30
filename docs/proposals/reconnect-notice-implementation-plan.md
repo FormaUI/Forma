@@ -5,8 +5,11 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
 
 ## Steps
 
-1. **The component.** `FormaReconnectNotice` in `Forma.Blazor.Server/Components/Page/`, composing `FormaDialog`,
+1. **The component.** ✅ `FormaReconnectNotice` in `Forma.Blazor.Server/Components/Page/`, composing `FormaDialog`,
    `FormaSpinner` and `FormaButton`, with its stylesheet, its Spanish and Hebrew locale files, and its bUnit tests.
+   Departures: `FormaDialog` keeps the `aria-labelledby` its host gives a dialog that shows no title, so the notice's
+   heading names it; `Forma.Blazor.Server` declares its root namespace, `Forma.Blazor`, in a `.locale.json`, so the
+   language packs' files for it are found.
 2. **The script.** `ReconnectNotice.js` among `Forma.Framework.Browser.Interop`'s component scripts, installed by its
    initializer, with its script tests.
 3. **The browser check.** A check page renders the notice, and a check drops the page's circuit and brings it back.
@@ -14,5 +17,3 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
    notice; the README of `Forma.Blazor.Server` shows a host how to use it and set the retries; the changelog's entry
    names it.
 5. **The review.** The component goes to the maintainer.
-
-Each step is open.
