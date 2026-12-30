@@ -21,6 +21,16 @@
   `Width` sizes the box and its content together. This answers
   [a host's request 99](docs/requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box).
 
+- **`FormaReconnectNotice`**, in `Forma.Blazor.Server`, is the notice a page shows while its circuit is down, in place
+  of .NET's own: in Forma's look, in the page's language through Forma's localization, and announced to a screen
+  reader. A host renders it once in `App.razor`, after its routes, hands it the cultures it serves, so a page switched
+  to another in place shows it in that one, and sets the retries through Blazor's own reconnection options, as [its
+  README](src/Blazor/Forma.Blazor.Server/README.md#the-reconnect-notice) shows. It opens as a modal dialog as the
+  circuit drops, counts down to Blazor's next attempt, offers Retry once Blazor gives up and Resume while the server
+  pauses the circuit, and reloads a page whose circuit the server rejected, as [the reconnect notice
+  design](docs/proposals/reconnect-notice-design.md) sets out. This answers [a host's request
+  96](docs/requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects).
+
 ### Changed behavior
 
 - **The language picker's marks** tint the part of the circle a fill leaves with the mark's color, so the mark of a

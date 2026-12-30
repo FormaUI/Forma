@@ -17,5 +17,23 @@
     "Quarterly Revenue for the Northern Distribution Centers": "Ingresos Trimestrales de los Centros de Distribución del Norte",
     "Home": "Inicio",
     "Store": "Tienda"
+  },
+  "FormaReconnectNoticePage": {
+    "The notice a page shows while its circuit is down, in place of .NET's own: in Forma's look, in the page's language, and announced to a screen reader. The host renders it once in its App, outside every circuit, as this Showcase does. Each button below hands it a state as Blazor would, over this page.": "El aviso que muestra una página mientras su circuito está caído, en lugar del de .NET: con el aspecto de Forma, en el idioma de la página y anunciado a un lector de pantalla. El host lo representa una vez en su App, fuera de todo circuito, como lo hace este Showcase. Cada botón de abajo le entrega un estado como lo haría Blazor, sobre esta página.",
+    "Reconnecting": "Reconectando",
+    "As the circuit drops, the notice opens over the page, which can't be used meanwhile, and Blazor retries. Between its attempts the notice counts down to the next. This rehearsal counts down five seconds to an attempt that succeeds, and the notice closes.": "Cuando el circuito se cae, el aviso se abre sobre la página, que no se puede usar mientras tanto, y Blazor vuelve a intentarlo. Entre un intento y otro, el aviso cuenta el tiempo hasta el siguiente. Este ensayo cuenta cinco segundos hasta un intento que tiene éxito, y el aviso se cierra.",
+    "Show Reconnecting": "Mostrar Reconectando",
+    "Couldn't Reconnect": "No se Pudo Reconectar",
+    "Once Blazor gives up, the notice offers Retry, which takes the focus. This page's circuit is up, so Retry reconnects at once and the notice closes.": "Cuando Blazor se rinde, el aviso ofrece Reintentar, que toma el foco. El circuito de esta página está activo, así que Reintentar reconecta de inmediato y el aviso se cierra.",
+    "Show Couldn't Reconnect": "Mostrar No se Pudo Reconectar",
+    "Paused by the Server": "Pausado por el Servidor",
+    "This button pauses the page's circuit, as a server does, and the notice offers Resume, which takes the focus and resumes the circuit.": "Este botón pausa el circuito de la página, como lo hace un servidor, y el aviso ofrece Reanudar, que toma el foco y reanuda el circuito.",
+    "Pause the Circuit": "Pausar el Circuito",
+    "Couldn't Resume": "No se Pudo Reanudar",
+    "Where resuming fails, the notice says so and offers Resume again. This button pauses the circuit and shows that state, so Resume resumes it.": "Si la reanudación falla, el aviso lo dice y vuelve a ofrecer Reanudar. Este botón pausa el circuito y muestra ese estado, así que Reanudar lo reanuda.",
+    "Show Couldn't Resume": "Mostrar No se Pudo Reanudar",
+    "Rejected": "Rechazado",
+    "Where the server no longer holds the circuit, nothing the reader presses brings it back, so the page reloads at once. This button reloads this page.": "Si el servidor ya no conserva el circuito, nada de lo que presione el lector lo recupera, así que la página se vuelve a cargar de inmediato. Este botón vuelve a cargar esta página.",
+    "Show Rejected": "Mostrar Rechazado"
   }
 }

@@ -1,0 +1,46 @@
+@page "/reconnect-notice"
+@attribute [ShowcasePage("FormaReconnectNotice")]
+@rendermode InteractiveServer
+
+<h1>FormaReconnectNotice</h1>
+<p class="description">@L["The notice a page shows while its circuit is down, in place of .NET's own: in Forma's look, in the page's language, and announced to a screen reader. The host renders it once in its App, outside every circuit, as this Showcase does. Each button below hands it a state as Blazor would, over this page."]</p>
+
+<div class="demo-section">
+    <h2>@L["Reconnecting"]</h2>
+    <p class="description">@L["As the circuit drops, the notice opens over the page, which can't be used meanwhile, and Blazor retries. Between its attempts the notice counts down to the next. This rehearsal counts down five seconds to an attempt that succeeds, and the notice closes."]</p>
+    <div class="demo-box">
+        <FormaButton data-showcase-reconnect-state="retrying">@L["Show Reconnecting"]</FormaButton>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Couldn't Reconnect"]</h2>
+    <p class="description">@L["Once Blazor gives up, the notice offers Retry, which takes the focus. This page's circuit is up, so Retry reconnects at once and the notice closes."]</p>
+    <div class="demo-box">
+        <FormaButton data-showcase-reconnect-state="failed">@L["Show Couldn't Reconnect"]</FormaButton>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Paused by the Server"]</h2>
+    <p class="description">@L["This button pauses the page's circuit, as a server does, and the notice offers Resume, which takes the focus and resumes the circuit."]</p>
+    <div class="demo-box">
+        <FormaButton data-showcase-reconnect-state="paused">@L["Pause the Circuit"]</FormaButton>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Couldn't Resume"]</h2>
+    <p class="description">@L["Where resuming fails, the notice says so and offers Resume again. This button pauses the circuit and shows that state, so Resume resumes it."]</p>
+    <div class="demo-box">
+        <FormaButton data-showcase-reconnect-state="resume-failed">@L["Show Couldn't Resume"]</FormaButton>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Rejected"]</h2>
+    <p class="description">@L["Where the server no longer holds the circuit, nothing the reader presses brings it back, so the page reloads at once. This button reloads this page."]</p>
+    <div class="demo-box">
+        <FormaButton data-showcase-reconnect-state="rejected">@L["Show Rejected"]</FormaButton>
+    </div>
+</div>

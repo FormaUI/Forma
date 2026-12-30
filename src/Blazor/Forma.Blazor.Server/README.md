@@ -1,8 +1,8 @@
 # Forma.Blazor.Server
 
 The server half of Forma's component library: what a host that renders on the server needs beside the
-components, the document head `FormaPageHead` and the registration that adds the interactive server
-circuit's integrations.
+components, the document head `FormaPageHead`, the reconnect notice `FormaReconnectNotice` and the registration that
+adds the interactive server circuit's integrations.
 
 ## Install
 
@@ -102,6 +102,60 @@ circuit registers with it. Its base address is the application's root, or `BaseH
 where culture routing is registered, it writes the base routing gives the page's culture and publishes the address
 policy, and refuses a `BaseHref`. The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/README.md)
 shows it in place.
+
+## The reconnect notice
+
+`FormaReconnectNotice`, in `Forma.Blazor.Components.Page`, is the notice a page shows while its circuit is down, in
+place of .NET's own: in Forma's look, in the page's language, and announced to a screen reader. A host renders it
+once, in `App.razor`, after its routes:
+
+```razor
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <FormaReconnectNotice />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+```
+
+It is rendered statically there, outside every circuit, so it works while the circuit is down. A culture switched in
+place doesn't render it again, so a host that serves more than one culture hands it its cultures, such as its culture
+router's, and the notice carries its texts in each, showing those of the page's language as it shows:
+
+```razor
+<FormaReconnectNotice Cultures="Cultures" />
+
+@code {
+    private static readonly IReadOnlyList<CultureInfo> Cultures = [new("en"), new("es-419"), new("he")];
+}
+```
+
+Without them, its texts are written in the culture of the request that rendered the page. Blazor finds it by its id,
+`components-reconnect-modal`, and hands it each state, which a script of `formaui-net.Framework.Browser.Interop` draws:
+
+- **As the circuit drops,** it opens as a modal dialog, reconnecting, and the page behind can't be used.
+- **Between Blazor's attempts,** it counts down to the next.
+- **Once Blazor gives up,** it offers Retry, which reconnects the circuit, or resumes it where the server no longer
+  holds it, and reloads the page where that fails too. A page hidden meanwhile, as a phone that slept, retries once
+  it's shown again.
+- **While the server pauses the circuit,** it offers Resume, and says where resuming failed.
+- **Where the server rejects the circuit,** the page reloads at once.
+
+The notice takes no parameter for the retries. Blazor's own reconnection options set them, where a host starts Blazor
+itself:
+
+```html
+<script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+<script>
+    Blazor.start({
+        circuit: {
+            reconnectionOptions: { maxRetries: 8, retryIntervalMilliseconds: attempt => attempt * 1000 }
+        }
+    });
+</script>
+```
+
+The [reconnect notice design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/docs/proposals/reconnect-notice-design.md)
+sets out each state and what the notice does in it.
 
 ## License
 

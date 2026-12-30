@@ -17,5 +17,23 @@
     "Quarterly Revenue for the Northern Distribution Centers": "הכנסות רבעוניות של מרכזי ההפצה הצפוניים",
     "Home": "ראשי",
     "Store": "חנות"
+  },
+  "FormaReconnectNoticePage": {
+    "The notice a page shows while its circuit is down, in place of .NET's own: in Forma's look, in the page's language, and announced to a screen reader. The host renders it once in its App, outside every circuit, as this Showcase does. Each button below hands it a state as Blazor would, over this page.": "ההודעה שדף מציג בזמן שהמעגל שלו מנותק, במקום ההודעה של ‎.NET: במראה של Forma, בשפת הדף, ומוכרזת לקורא מסך. המארח מציג אותה פעם אחת ב-App שלו, מחוץ לכל מעגל, כפי שה-Showcase הזה עושה. כל כפתור למטה מעביר לה מצב כפי ש-Blazor היה מעביר, מעל הדף הזה.",
+    "Reconnecting": "מתחבר מחדש",
+    "As the circuit drops, the notice opens over the page, which can't be used meanwhile, and Blazor retries. Between its attempts the notice counts down to the next. This rehearsal counts down five seconds to an attempt that succeeds, and the notice closes.": "כשהמעגל מתנתק, ההודעה נפתחת מעל הדף, שאי אפשר להשתמש בו בינתיים, ו-Blazor מנסה שוב. בין הניסיונות ההודעה סופרת לאחור עד הניסיון הבא. ההדגמה הזו סופרת חמש שניות עד ניסיון שמצליח, וההודעה נסגרת.",
+    "Show Reconnecting": "הצג התחברות מחדש",
+    "Couldn't Reconnect": "לא ניתן היה להתחבר מחדש",
+    "Once Blazor gives up, the notice offers Retry, which takes the focus. This page's circuit is up, so Retry reconnects at once and the notice closes.": "כש-Blazor מוותר, ההודעה מציעה לנסות שוב, והכפתור מקבל את המיקוד. המעגל של הדף הזה פעיל, ולכן ניסיון חוזר מתחבר מיד וההודעה נסגרת.",
+    "Show Couldn't Reconnect": "הצג כשל בהתחברות מחדש",
+    "Paused by the Server": "הושהה על ידי השרת",
+    "This button pauses the page's circuit, as a server does, and the notice offers Resume, which takes the focus and resumes the circuit.": "הכפתור הזה משהה את המעגל של הדף, כפי ששרת עושה, וההודעה מציעה להמשיך; הכפתור מקבל את המיקוד וממשיך את המעגל.",
+    "Pause the Circuit": "השהה את המעגל",
+    "Couldn't Resume": "לא ניתן היה להמשיך",
+    "Where resuming fails, the notice says so and offers Resume again. This button pauses the circuit and shows that state, so Resume resumes it.": "כשההמשך נכשל, ההודעה אומרת זאת ומציעה להמשיך שוב. הכפתור הזה משהה את המעגל ומציג את המצב הזה, ולכן המשך ממשיך אותו.",
+    "Show Couldn't Resume": "הצג כשל בהמשך",
+    "Rejected": "נדחה",
+    "Where the server no longer holds the circuit, nothing the reader presses brings it back, so the page reloads at once. This button reloads this page.": "כשהשרת כבר לא מחזיק את המעגל, שום לחיצה לא תחזיר אותו, ולכן הדף נטען מחדש מיד. הכפתור הזה טוען מחדש את הדף הזה.",
+    "Show Rejected": "הצג דחייה"
   }
 }

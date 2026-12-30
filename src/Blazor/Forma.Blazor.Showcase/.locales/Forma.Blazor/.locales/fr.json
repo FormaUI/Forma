@@ -21,5 +21,16 @@
     "Go to Page": "Aller à la Page",
     "{PageNumber} of {PageCount}": "{PageNumber} sur {PageCount}",
     "Go": "Aller"
+  },
+  "Components.Page.FormaReconnectNotice": {
+    "Reconnecting": "Reconnexion",
+    "Connection Interrupted": "Connexion Interrompue",
+    "Reconnecting to the server…": "Reconnexion au serveur…",
+    "Couldn't reconnect to the server. Check your connection, then retry.": "Impossible de se reconnecter au serveur. Vérifiez votre connexion, puis réessayez.",
+    "The server paused this session. Resume it to go on.": "Le serveur a suspendu cette session. Reprenez-la pour continuer.",
+    "Couldn't resume the session. Check your connection, then resume it.": "Impossible de reprendre la session. Vérifiez votre connexion, puis reprenez-la.",
+    "Trying again in {Time}.": "Nouvel essai dans {Time}.",
+    "Retry": "Réessayer",
+    "Resume": "Reprendre"
   }
 }

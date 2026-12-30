@@ -94,6 +94,7 @@ does](#what-the-registration-does) sets out what is registered and how to config
 </head>
 <body>
     <Routes />
+    <FormaReconnectNotice />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 </html>
@@ -102,6 +103,11 @@ does](#what-the-registration-does) sets out what is registered and how to config
 `FormaPageHead`, from the server half, writes the document head and links Forma's stylesheets. Your stylesheets go
 in its child content, which renders after Forma's, so your styles win. Setting `dir` from the culture lays every
 component out right to left in a right-to-left language.
+
+`FormaReconnectNotice`, from the server half too, tells the reader in Forma's look and their language that the
+page's circuit is down and while Blazor reconnects it, in place of .NET's own notice, as the
+[server half's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/src/Blazor/Forma.Blazor.Server/README.md#the-reconnect-notice)
+sets out.
 
 `Title` is the document's title wherever a page sets none of its own with `PageTitle`. Where `Routes` takes a render
 mode, give `FormaPageHead` the same one, so a page's title follows the page once it's interactive:

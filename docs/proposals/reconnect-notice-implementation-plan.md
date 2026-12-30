@@ -18,7 +18,9 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
    shows an id of its circuit, so the Resume check waits for the resumed circuit before it presses; the culture host
    renders the notice with its router's cultures where a mode asks for it, so a culture check shows the notice in a
    page loaded in Hebrew and in one switched to it in place; both hosts take Forma's localization and the Hebrew pack.
-4. **The Showcase and the records.** A Showcase page shows each state; the Showcase's own `App.razor` renders the
+4. **The Showcase and the records.** ✅ A Showcase page shows each state; the Showcase's own `App.razor` renders the
    notice; the README of `Forma.Blazor.Server` shows a host how to use it and set the retries; the changelog's entry
-   names it.
+   names it. Departures: the Showcase page plays each state through a script of the Showcase's own, which dispatches
+   Blazor's states on the notice, and pauses the circuit for the paused states; the Showcase's French locale file
+   carries the notice's texts, since the Showcase serves French from its own files.
 5. **The review.** The component goes to the maintainer.

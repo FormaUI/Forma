@@ -1,8 +1,10 @@
 @using System.Globalization
 @using Forma.Blazor.Components.Page
+@using Forma.Framework.Culture.Router
 @using Forma.Framework.Themes
 @inject ThemeRegistry Themes
 @inject IThemeState ThemeState
+@inject CultureRouter CultureRouter
 
 <!DOCTYPE html>
 @* The Showcase localizes itself, so browser translation is turned off. *@
@@ -17,11 +19,15 @@
 </head>
 <body>
     <Routes />
+    @* The notice carries its texts in each culture the router serves, so a page switched in place shows it in the new one. *@
+    <FormaReconnectNotice Cultures="NoticeCultures" />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script type="module" src="@Assets["scripts/ReconnectStates.js"]"></script>
 </body>
 </html>
 
 @code {
     private string Lang => CultureInfo.CurrentUICulture.Name;
     private string Dir => CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+    private IReadOnlyList<CultureInfo> NoticeCultures => [.. CultureRouter.Routes.Select(route => route.UICulture)];
 }
