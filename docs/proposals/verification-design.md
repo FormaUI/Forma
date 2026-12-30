@@ -227,10 +227,11 @@ repository's files through `RepositoryFolder`, and what it reads is the paths it
 root: a string literal, or the literals `Path.Combine` takes one after another, whose first segment is an entry at the
 root, as `"src"` names every file of the library and `"README.md"` one file. A change to a file at or under such a path
 reaches the test project. A test whose reading can't be read from its code that way names what it reads, as the example
-test asserts that each file the README names is an example's. A change to what the build reads reaches every test
-project, which the fast gate before the push and the integration branch's full gate run, so `-Run` runs none of them
-here. The browser checks and the checks built from the packages aren't among the test projects, since the browser
-coverage and the full gate run them.
+test asserts that each file the README names is an example's, and the build's own cases fail for a project whose code
+finds the repository's folder and names no path beyond the support project's. A change to what the build reads
+reaches every test project, which the fast gate before the push and the integration branch's full gate run, so `-Run`
+runs none of them here. The browser checks and the checks built from the packages aren't among the test projects, since
+the browser coverage and the full gate run them.
 
 **A change to the packages alone reaches the checks opening the example hosts.** Two changes to what the build reads
 reach nothing else, and their reach is read from the change itself:

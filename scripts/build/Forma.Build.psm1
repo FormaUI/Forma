@@ -5912,6 +5912,92 @@ $script:PathCombineCall = 'Path\.Combine\((?<arguments>(?:[^()]|\((?:[^()]|\([^(
 
 <#
 .SYNOPSIS
+Lists the paths of the repository's that each project under tests reads as source, where its code finds the
+repository's folder through RepositoryFolder.
+
+.DESCRIPTION
+A project's code names a path from the repository's root in a string literal, or in the literals Path.Combine is given
+one after another, joined as one path's segments, whose first segment is an entry at the root, the path ending where its
+first space does. A project whose code doesn't call RepositoryFolder.Find reads nothing, and isn't listed.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER ProjectFolder
+The projects, as Get-ProjectFolder lists them.
+
+.OUTPUTS
+A dictionary from each reading project's full path to the paths its code names, each with the file naming it first.
+#>
+function Get-TestReadPath {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [object[]] $ProjectFolder
+    )
+
+    $root = $Context.RepositoryRoot
+    $rootEntries = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ChildItem -LiteralPath $root -Force | ForEach-Object Name), [System.StringComparer]::Ordinal)
+    $codeFiles = @{}
+
+    foreach ($file in @(git -C $root ls-files --cached --others --exclude-standard -- 'tests' | Where-Object { $_ -match '\.(cs|razor)$' -and $_ -notmatch '(^|/)(bin|obj)/' })) {
+        $owner = Get-PathOwner -ProjectFolder $ProjectFolder -Path $file
+
+        if ($owner) {
+            if (-not $codeFiles.ContainsKey($owner.Project)) { $codeFiles[$owner.Project] = [System.Collections.Generic.List[string]]::new() }
+            $codeFiles[$owner.Project].Add($file)
+        }
+    }
+
+    $readPaths = @{}
+
+    foreach ($project in $codeFiles.Keys) {
+        $texts = [ordered]@{}
+
+        foreach ($file in $codeFiles[$project]) {
+            $full = Join-Path $root $file
+            if ([System.IO.File]::Exists($full)) { $texts[$file] = [System.IO.File]::ReadAllText($full) }
+        }
+
+        if (@($texts.Values | Where-Object { $_.Contains('RepositoryFolder.Find', [System.StringComparison]::Ordinal) }).Count -eq 0) {
+            continue
+        }
+
+        $named = [ordered]@{}
+
+        foreach ($file in $texts.Keys) {
+            # The literals Path.Combine is given one after another are one path's segments, and every other literal a path of
+            # its own.
+            $paths = [System.Collections.Generic.List[string]]::new()
+
+            foreach ($call in [regex]::Matches($texts[$file], $script:PathCombineCall)) {
+                foreach ($run in [regex]::Matches($call.Groups['arguments'].Value, '"[^"\r\n]*"(?:\s*,\s*"[^"\r\n]*")*')) {
+                    $paths.Add((@([regex]::Matches($run.Value, '"(?<text>[^"\r\n]*)"') | ForEach-Object { $_.Groups['text'].Value }) -join '/'))
+                }
+            }
+
+            foreach ($match in [regex]::Matches([regex]::Replace($texts[$file], $script:PathCombineCall, ''), '"(?<text>[^"\r\n]*)"')) {
+                $paths.Add($match.Groups['text'].Value)
+            }
+
+            foreach ($path in $paths) {
+                $text = (($path -replace '\\+', '/') -split '\s', 2)[0].Trim('/')
+
+                if ($text -and $rootEntries.Contains($text.Split('/')[0]) -and -not $named.Contains($text)) {
+                    $named[$text] = [System.IO.Path]::GetFileName($file)
+                }
+            }
+        }
+
+        $readPaths[$project] = $named
+    }
+
+    $readPaths
+}
+
+<#
+.SYNOPSIS
 Lists the .NET test projects a set of changed files reaches, each with why.
 
 .DESCRIPTION
@@ -5983,62 +6069,7 @@ function Get-AffectedTestProject {
         return
     }
 
-    # The paths each project under tests names from the repository's root, where its code finds the repository's folder,
-    # each with the file naming it first.
-    $rootEntries = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ChildItem -LiteralPath $root -Force | ForEach-Object Name), [System.StringComparer]::Ordinal)
-    $codeFiles = @{}
-
-    foreach ($file in @(git -C $root ls-files --cached --others --exclude-standard -- 'tests' | Where-Object { $_ -match '\.(cs|razor)$' -and $_ -notmatch '(^|/)(bin|obj)/' })) {
-        $owner = & $ownerOf $file
-
-        if ($owner) {
-            if (-not $codeFiles.ContainsKey($owner)) { $codeFiles[$owner] = [System.Collections.Generic.List[string]]::new() }
-            $codeFiles[$owner].Add($file)
-        }
-    }
-
-    $readPaths = @{}
-
-    foreach ($project in $codeFiles.Keys) {
-        $texts = [ordered]@{}
-
-        foreach ($file in $codeFiles[$project]) {
-            $full = Join-Path $root $file
-            if ([System.IO.File]::Exists($full)) { $texts[$file] = [System.IO.File]::ReadAllText($full) }
-        }
-
-        if (@($texts.Values | Where-Object { $_.Contains('RepositoryFolder.Find', [System.StringComparison]::Ordinal) }).Count -eq 0) {
-            continue
-        }
-
-        $named = [ordered]@{}
-
-        foreach ($file in $texts.Keys) {
-            # The literals Path.Combine is given one after another are one path's segments, and every other literal a path of
-            # its own.
-            $paths = [System.Collections.Generic.List[string]]::new()
-
-            foreach ($call in [regex]::Matches($texts[$file], $script:PathCombineCall)) {
-                foreach ($run in [regex]::Matches($call.Groups['arguments'].Value, '"[^"\r\n]*"(?:\s*,\s*"[^"\r\n]*")*')) {
-                    $paths.Add((@([regex]::Matches($run.Value, '"(?<text>[^"\r\n]*)"') | ForEach-Object { $_.Groups['text'].Value }) -join '/'))
-                }
-            }
-
-            foreach ($match in [regex]::Matches([regex]::Replace($texts[$file], $script:PathCombineCall, ''), '"(?<text>[^"\r\n]*)"')) {
-                $paths.Add($match.Groups['text'].Value)
-            }
-
-            foreach ($path in $paths) {
-                $text = (($path -replace '\\+', '/') -split '\s', 2)[0].Trim('/')
-
-                if ($text -and $rootEntries.Contains($text.Split('/')[0]) -and -not $named.Contains($text)) {
-                    $named[$text] = [System.IO.Path]::GetFileName($file)
-                }
-            }
-        }
-
-        $readPaths[$project] = $named
-    }
+    $readPaths = Get-TestReadPath -Context $Context -ProjectFolder $folders
 
     foreach ($project in $testProjects) {
         $closure = @(Get-ProjectClosure -Graph $graph -Project $project)

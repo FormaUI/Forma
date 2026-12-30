@@ -1540,6 +1540,43 @@ catch {
     $affectedTests = [pscustomobject]@{ Name = $affectedTestsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# A test reading the repository is reached through the paths its code names, so a project whose code finds the
+# repository's folder and names none beyond the support project's, as a root built by interpolation, a using static or
+# a helper taking segments leaves it, would never be reached by what it reads; the build's own cases fail for it.
+$readersName = "each project whose code finds the repository's folder names a path it reads beyond the support project's"
+
+try {
+    $readers = & (Get-Module Forma.Build) {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $folders = Get-ProjectFolder -Graph (Get-ProjectGraph -Context $context)
+        $read = Get-TestReadPath -Context $context -ProjectFolder $folders
+        $declarers = @(git -C $Root ls-files -- 'tests/*.cs' | Where-Object { [System.IO.File]::ReadAllText((Join-Path $Root $_)).Contains('static class RepositoryFolder') })
+        $support = if ($declarers.Count -eq 1) { (Get-PathOwner -ProjectFolder $folders -Path $declarers[0]).Project }
+        $supportPaths = @(if ($support -and $read.ContainsKey($support)) { $read[$support].Keys })
+
+        [pscustomobject]@{
+            Declarers = $declarers
+            Count     = $read.Count
+            Unnamed   = @(foreach ($project in $read.Keys) {
+                    if ($project -ne $support -and @($read[$project].Keys | Where-Object { $supportPaths -notcontains $_ }).Count -eq 0) {
+                        [System.IO.Path]::GetFileNameWithoutExtension($project)
+                    }
+                })
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if ($readers.Declarers.Count -ne 1) { "RepositoryFolder was declared in $($readers.Declarers.Count) files rather than one: $($readers.Declarers -join ', ')" }
+        if ($readers.Count -lt 2) { "$($readers.Count) projects were read as finding the repository's folder" }
+        if ($readers.Unnamed.Count -gt 0) { "no change reaches $($readers.Unnamed -join ', ') through what it reads, since its code finds the repository's folder and names no path beyond the support project's: name each path in a string literal, or in the literals Path.Combine is given" }
+    )
+    $readerPaths = [pscustomobject]@{ Name = $readersName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $readerPaths = [pscustomobject]@{ Name = $readersName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
 # The composer's editor wrapper and the anchored popover's each declare a nested AttachOptions, so a change to either's
 # script, run for real here, tells the one its wrapper declares from the other's.
 $sameNameName = "a type a file declares is told apart from another file's of the same name: a script's change reaches the checks using its own wrapper's nested type, never another wrapper's"
@@ -2752,7 +2789,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $readerPaths, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
