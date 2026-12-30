@@ -169,7 +169,8 @@ public sealed partial class FormaPopover : FormaElementBase
             return;
         }
 
-        // Until the open state changes, the popup is the close's, so a render waiting on the scope opens nothing.
+        // Until the open state changes, the popup is the close's: a second close returns at once, a render leaves the placement as it
+        // is, and an opening that answers raises no OnOpened.
         _isClosing = true;
 
         try
