@@ -154,8 +154,6 @@ jobs:
     with:
       commit: ${{ needs.commit.outputs.sha }}
       runs: ${{ needs.commit.outputs.runs }}
-      # Every part, for a checks.yml of dev's that still requires the input, which GitHub checks as any run starts.
-      parts: '{"checks":true,"documents":true}'
 
   # Every package dev restores, checked for known vulnerabilities on a night the run checks nothing else, since an
   # advisory published against a package that hasn't changed changes the answer whatever the commit. On a night dev
