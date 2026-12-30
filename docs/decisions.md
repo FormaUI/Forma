@@ -157,8 +157,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 *December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11` · Accepted · In force*
 
 - **Decision:** the full gate's runs, on a push to `candidate`, to a long-term line's branch or to the SDK taker's
-  integration branch, nightly and by hand, run every job, through Dev-Workflows' `schedule-plan`. Until a release
-  brings `main` this `full.yml`, the nightly run is `main`'s, whose reach names the parts `checks.yml` runs. A pull request from
+  integration branch, nightly and by hand, run every job, through Dev-Workflows' `schedule-plan`. A pull request from
   a fork runs `fast.yml`'s jobs whole. A nightly run whose commit an earlier run settled checks only every package
   `dev` restores for known vulnerabilities, since a new advisory changes that answer whatever the commit.
 - **Why:** `1.0.0-rc.11` replaces `actions/reach` with `actions/schedule-plan` and runs every job on each commit CI

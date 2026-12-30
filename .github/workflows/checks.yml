@@ -1,7 +1,6 @@
 # The full gate's checks of one commit, which full.yml calls: from its own commit for a push or a run dispatched by hand,
 # and on the nightly run from dev, so the jobs that check dev and the scripts they run come from the same commit, and a
-# change to a check reaches the nightly run before its release. A call runs every job, but for the parts a call names,
-# as the default branch's full.yml does on the schedule until a release brings it one that names none, and the jobs that pack and
+# change to a check reaches the nightly run before its release. A call runs every job, and the jobs that pack and
 # keep a release's packages keep them on every push to candidate or to a long-term line's branch, so the release
 # publishes packages built from its own commit. The candidate's packages are packed and kept here, and the report files
 # what failed as issues on the nightly run alone.
@@ -14,14 +13,6 @@ on:
         description: The commit the checks check
         type: string
         required: true
-      # The default branch's full.yml passes this input when it calls these checks at dev on the schedule, naming the parts
-      # its reach chose, which the jobs follow, and a call that passes an input the workflow doesn't declare fails, so it
-      # stays declared until a release brings the default branch a full.yml that doesn't pass it.
-      parts:
-        description: The parts of the gate the default branch's full.yml names, as Dev-Workflows' reach did, in JSON; every part where none is given
-        type: string
-        required: false
-        default: ''
       runs:
         description: The runs of each share of the browser checks and of the examples' checks, a JSON array of their numbers
         type: string
@@ -94,7 +85,6 @@ jobs:
   # The gate on each platform, its browser check left to the jobs below, which run beside it.
   gate:
     name: gate (${{ matrix.os }})
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
@@ -170,7 +160,6 @@ jobs:
   # so its shares start once it alone has finished.
   browser-build-linux:
     name: browser build (ubuntu-latest)
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -210,7 +199,6 @@ jobs:
 
   browser-build-windows:
     name: browser build (windows-latest)
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: windows-latest
     timeout-minutes: 45
     steps: *browser-build-steps
@@ -326,7 +314,6 @@ jobs:
   # MAUI part's job both read its decisions, so they follow it side by side.
   versions:
     name: package versions
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -407,7 +394,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((inputs.parts == '' || fromJSON(inputs.parts).checks) && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
         attempt: ${{ fromJSON(inputs.runs) }}
 
     steps:
@@ -640,7 +627,6 @@ jobs:
   # MAUI part packs for both its platforms and for each alone, so a change of the SDK's validator fails here.
   validation:
     name: package validation
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -815,7 +801,6 @@ jobs:
   # to, and reports Apple's.
   mobile:
     name: mobile (${{ matrix.platform }})
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     continue-on-error: ${{ matrix.platform != 'Android' }}
@@ -935,7 +920,6 @@ jobs:
   # browsers and WebView2, in two shares, each on an emulator of its own.
   android:
     name: components on Android (${{ matrix.share }} of 2)
-    if: inputs.parts == '' || fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -1069,7 +1053,7 @@ jobs:
     name: report
     needs: [dependencies, gate, browser-linux, browser-windows, versions, examples, maui-package, validation, packages, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
-    if: always() && !cancelled() && (inputs.parts == '' || fromJSON(inputs.parts).checks)
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -1103,7 +1087,6 @@ jobs:
   # history checked out gives.
   documents:
     name: documents
-    if: inputs.parts == '' || fromJSON(inputs.parts).documents
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
