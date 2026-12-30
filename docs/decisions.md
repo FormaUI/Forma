@@ -42,6 +42,24 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     the trigger, which shows no state's name, and not at all under forced colors;
   - releasing `1.0.0-rc.9` as it was and the mark in the next release.
 
+## A measured survey of the components' round trips and recovery starts once `1.0.0-rc.9` is on NuGet
+
+*December 30, 2026 · Decided by the maintainer, taking a session's proposal · Accepted · In force*
+
+- **Decision:** once `1.0.0-rc.9` is published on nuget.org, a survey measures every interactive component:
+  - the crossings each of its interactions makes, under a simulated latency;
+  - what it does as its circuit drops, pauses, resumes or is rejected, and as its script fails to load.
+
+  It ranks what it finds by cost. A design drawn from it then goes to the maintainer: a budget of crossings for each
+  interaction that a check holds, checks under latency and under a dropped circuit or a failed script, one rule for
+  the state that survives, and each component's degraded mode. Its fixes follow, worst first, each proven by its
+  numbers before and after.
+- **Why:** the maintainer wants the components as stable as they can be: fewer round trips and SignalR traffic, and
+  sound fallbacks, recovery and state. Forma measures none of these today, and its checks run where latency is near
+  zero. The survey's measures and checks outlive the move to DOMQL and show what it gains.
+- **Alternatives:** a browser bridge of its own built ahead of DOMQL, beside the DOM watcher and engine, which DOMQL
+  replaces; waiting for DOMQL.NET's release before any of it.
+
 ## Android's checks come to the machine, and Examples and packages come with the affected set's design
 
 *December 30, 2026 · Decided by the maintainer, taking a session's recommendations · Accepted · In force*
@@ -3547,6 +3565,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 ### Components and services
 
 - [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9)
+- [A measured survey of the components' round trips and recovery starts once `1.0.0-rc.9` is on NuGet](#a-measured-survey-of-the-components-round-trips-and-recovery-starts-once-100-rc9-is-on-nuget)
 - [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count)
 - [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page)
 - [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
