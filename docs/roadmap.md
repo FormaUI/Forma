@@ -10,7 +10,6 @@
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 79 | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects, as [its design](proposals/reconnect-notice-design.md) sets out | `1.0.0-rc.9` | Implementing | [Its plan](proposals/reconnect-notice-implementation-plan.md)'s component, script, browser check and Showcase page |
 | 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | Implementing | The popover's open in one crossing after its render, measured in paired runs |
 
 ### Next
@@ -41,6 +40,7 @@
 | 84 | A field's controls and icons centered on its box, the label set past an icon at its start, as [the decision](decisions.md#a-fields-controls-center-on-its-box) holds | `1.0.0-rc.9` | — |
 | 85 | A stepper drawing every name whole at any width, rendered statically or measured, for [a host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), as [the decision](decisions.md#a-stepper-draws-every-name-whole) holds | `1.0.0-rc.9` | — |
 | 80 | Content inside a text box at its line's end and inside a text area in its bottom strip, for [a host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), as [the decision](decisions.md#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip) holds | `1.0.0-rc.9` | — |
+| 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](proposals/reconnect-notice-design.md) sets out | `1.0.0-rc.9` | — |
 
 ## Outstanding work
 

@@ -120,7 +120,7 @@ project that answers it.
 
 ## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
 
-*In progress · `1.0.0-rc.9`*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for a host: a component that tells the reader when the circuit under Forma's components drops, while it
   retries, and when it can't reconnect, in place of .NET's own notice. It draws from Forma's tokens and reads in the
