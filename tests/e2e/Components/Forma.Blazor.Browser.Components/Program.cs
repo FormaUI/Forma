@@ -5,6 +5,7 @@ using Forma.Blazor.Browser.Components;
 using Forma.Blazor.Browser.Components.Checks;
 using Forma.Blazor.Browser.Components.Checks.Authorization;
 using Forma.Blazor.Browser.Components.Components;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Themes;
 using Forma.Framework.Themes.Blazor.Server;
 
@@ -28,6 +29,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
 builder.Services.AddCheckedComponents();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration(options =>
 {
     options.InputRouting = CheckServices.InputRouting;
@@ -45,8 +47,9 @@ IdleStop.Use(app);
 app.UseCheckContentSecurityPolicy();
 
 // A statically rendered check renders, and binds what its form posts, in the culture its address names in its culture query, so a
-// check can read a page in another culture; every other request stays in en-US.
-CultureInfo[] checkCultures = [CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("de-DE")];
+// check can read a page in another culture, or in another direction, as the reconnect notice's does in Hebrew; every other request
+// stays in en-US.
+CultureInfo[] checkCultures = [CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("de-DE"), CultureInfo.GetCultureInfo("he")];
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new("en-US"),

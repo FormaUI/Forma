@@ -1,0 +1,12 @@
+@page "/{Runtime}/reconnect-notice"
+
+@* A page whose circuit a check drops, the reconnect notice the host's App renders for it outside the circuit, a press the circuit
+   counts, which the check reads to see the circuit back, and the page's instance, which a resumed circuit draws anew. *@
+<FormaButton Id="count" OnClick="@(() => _count++)">Count</FormaButton>
+<output id="result">@_count</output>
+<output id="instance">@_instance</output>
+
+@code {
+    private readonly string _instance = Guid.NewGuid().ToString("N");
+    private int _count;
+}

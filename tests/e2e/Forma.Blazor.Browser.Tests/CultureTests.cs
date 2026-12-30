@@ -10,6 +10,15 @@ public sealed class CultureTests(BrowserHost host)
     /// <summary>The two ways the host routes its pages: islands under a static router, and an interactive router.</summary>
     public static TheoryData<string> Routing { get; } = ["islands", "interactive"];
 
+    /// <summary>Each way the host routes its pages, with the page loaded in Hebrew or loaded in English and switched to Hebrew in place.</summary>
+    public static TheoryData<string, string> RoutingByArrival { get; } = new()
+    {
+        { "islands", "loaded" },
+        { "interactive", "loaded" },
+        { "islands", "switched" },
+        { "interactive", "switched" },
+    };
+
     /// <summary>Each way the host routes its pages in each engine: Chromium, and WebKit, the engine of Safari and of Apple's web views.</summary>
     public static TheoryData<string, string> RoutingByEngine { get; } = new()
     {
@@ -526,6 +535,34 @@ public sealed class CultureTests(BrowserHost host)
         // Assert
         Assert.NotEqual("he/rtl", served);
         await ExpectDocumentAsync(page, served);
+    }
+
+    [Theory]
+    [MemberData(nameof(RoutingByArrival))]
+    public async Task Should_show_the_reconnect_notice_in_hebrew_in_a_page_loaded_in_it_or_switched_to_it_in_place(string routing, string arrival)
+    {
+        // Arrange — the circuit's connection carried through a route the check drops, Blazor's waits between its attempts held, and
+        // the page loaded in Hebrew, or loaded in English and switched to Hebrew in place
+        var server = new DroppableServer();
+        var (context, page) = await host.OpenPageAsync(await (routing == "interactive" ? host.GetInteractiveReconnectNoticeAddressAsync() : host.GetReconnectNoticeAddressAsync()));
+        await using var _ = context;
+        await TimerHold.InstallAsync(page, "blazor.web");
+        await server.CarryAsync(page);
+        await PageNavigations.GotoAsync(page, arrival == "loaded" ? "he/culture" : "culture");
+        await WaitForPanelAsync(page);
+
+        if (arrival == "switched")
+        {
+            await page.Locator("#lang-he").ClickAsync();
+            await WaitForDocumentAsync(page, "he/rtl");
+        }
+
+        // Act
+        await server.DropAsync();
+
+        // Assert — the notice's texts, the time to Blazor's next attempt and their direction are all Hebrew, the page's culture, however
+        // the page came to it
+        Assert.Equal(ReconnectNotices.Hebrew, await ReconnectNotices.ExpectReconnectingInOneCultureAsync(page));
     }
 
     private Task<Uri> GetAddressAsync(string routing)

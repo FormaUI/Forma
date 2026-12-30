@@ -22,4 +22,12 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Culture.Router.AspNetCore\Forma.Framework.Culture.Router.AspNetCore.csproj" />
     </ItemGroup>
 
+    <!-- The Hebrew the host switches to, and the localization that reads it, so the library's own texts, the reconnect notice's
+         among them, are written in it. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Locales\Forma.Blazor.Locales.Hebrew\Forma.Blazor.Locales.Hebrew.csproj" />
+    </ItemGroup>
+
 </Project>

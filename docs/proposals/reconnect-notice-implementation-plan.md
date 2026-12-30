@@ -13,7 +13,11 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
 2. **The script.** ✅ `ReconnectNotice.js` among `Forma.Framework.Browser.Interop`'s component scripts, installed by its
    initializer, with its script tests. Departures: the script opens the notice again where a browser closes it while
    Blazor still holds the circuit down, and it exports `whenSettled`, the Retry or Resume in flight, for its tests.
-3. **The browser check.** A check page renders the notice, and a check drops the page's circuit and brings it back.
+3. **The browser check.** ✅ A check page renders the notice, and a check drops the page's circuit and brings it back.
+   Departures: the check host renders the notice on that page alone, with three retries two seconds apart; the page
+   shows an id of its circuit, so the Resume check waits for the resumed circuit before it presses; the culture host
+   renders the notice with its router's cultures where a mode asks for it, so a culture check shows the notice in a
+   page loaded in Hebrew and in one switched to it in place; both hosts take Forma's localization and the Hebrew pack.
 4. **The Showcase and the records.** A Showcase page shows each state; the Showcase's own `App.razor` renders the
    notice; the README of `Forma.Blazor.Server` shows a host how to use it and set the retries; the changelog's entry
    names it.

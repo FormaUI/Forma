@@ -20,4 +20,12 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.Blazor.Server\Forma.Framework.Themes.Blazor.Server.csproj" />
     </ItemGroup>
 
+    <!-- The Hebrew a check reads a page in, right to left, and the localization that reads it, so the library's own texts are
+         written in it. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Locales\Forma.Blazor.Locales.Hebrew\Forma.Blazor.Locales.Hebrew.csproj" />
+    </ItemGroup>
+
 </Project>

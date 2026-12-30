@@ -8,6 +8,7 @@ using Forma.Framework.Culture;
 using Forma.Framework.Culture.Browser.Interop;
 using Forma.Framework.Culture.Router;
 using Forma.Framework.Culture.Router.AspNetCore;
+using Forma.Framework.Localization.Runtime;
 
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
@@ -23,6 +24,7 @@ builder.WebHost.UseStaticWebAssets();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration(options =>
 {
     options.CultureArrangement = HostModes.Arrangement;

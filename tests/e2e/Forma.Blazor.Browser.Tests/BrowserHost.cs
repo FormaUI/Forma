@@ -106,6 +106,16 @@ public sealed class BrowserHost : IAsyncLifetime
     public Task<Uri> GetInteractiveAddressAsync()
         => GetStartedHostAsync(nameof(GetInteractiveAddressAsync), () => StartAsync(routes: "interactive", culture: null));
 
+    /// <summary>The address of the host whose pages are islands under a static router, switching through culture addresses, rendering the reconnect notice, started as the first check asks for it.</summary>
+    /// <returns>The address.</returns>
+    public Task<Uri> GetReconnectNoticeAddressAsync()
+        => GetStartedHostAsync(nameof(GetReconnectNoticeAddressAsync), () => StartAsync(routes: null, culture: null, reconnectNotice: "on"));
+
+    /// <summary>The address of the host whose router is interactive on the Server, switching through culture addresses, rendering the reconnect notice, started as the first check asks for it.</summary>
+    /// <returns>The address.</returns>
+    public Task<Uri> GetInteractiveReconnectNoticeAddressAsync()
+        => GetStartedHostAsync(nameof(GetInteractiveReconnectNoticeAddressAsync), () => StartAsync(routes: "interactive", culture: null, reconnectNotice: "on"));
+
     /// <summary>The address of the host whose router is interactive on the Server, switching through culture addresses, whose switch in place times out a second after it navigates, started as the first check asks for it.</summary>
     /// <returns>The address.</returns>
     /// <remarks>Every other host switching through culture addresses waits five minutes for a switch's navigation to land, so only the check of the timeout itself meets one.</remarks>
@@ -418,7 +428,7 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null, string? switchTimeout = null)
+    private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null, string? switchTimeout = null, string? reconnectNotice = null)
         => StartProcessAsync(HostFolder, "Forma.Blazor.Browser.Host.dll", "_check/ready", new()
         {
             ["FORMA_BROWSER_ROUTES"] = routes,
@@ -426,6 +436,7 @@ public sealed class BrowserHost : IAsyncLifetime
             ["FORMA_BROWSER_REQUEST_CULTURE"] = requestCulture,
             ["FORMA_BROWSER_ARRANGEMENT"] = arrangement,
             ["FORMA_BROWSER_SWITCH_TIMEOUT"] = switchTimeout,
+            ["FORMA_BROWSER_RECONNECT_NOTICE"] = reconnectNotice,
         });
 
     // The components host the check loop keeps, where one is named and answers at its ready address, and otherwise one started from the

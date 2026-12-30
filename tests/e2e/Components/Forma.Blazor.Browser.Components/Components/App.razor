@@ -8,12 +8,25 @@
 </head>
 <body>
     <Routes @rendermode="PageRenderMode" />
-    @* Blazor's own reconnection display writes an inline style element, so the page shows one of its own, as a host under a strict policy does. *@
-    <div id="components-reconnect-modal" class="check-reconnect" role="status">Reconnecting…</div>
+    @* The reconnect notice's check page has Forma's notice, rendered here outside the circuit, as a host renders it. Every other page
+       shows a reconnection display of its own, since Blazor's own writes an inline style element, as a host under a strict policy does. *@
+    @if (IsReconnectNoticeCheck)
+    {
+        <FormaReconnectNotice />
+    }
+    else
+    {
+        <div id="components-reconnect-modal" class="check-reconnect" role="status">Reconnecting…</div>
+    }
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
-    @* A WebAssembly runtime downloads a file again where its download failed, the .NET loader's retry, which Blazor's start turns off. *@
+    @* A WebAssembly runtime downloads a file again where its download failed, the .NET loader's retry, which Blazor's start turns off. The
+       reconnect notice's check page retries its circuit three times, two seconds apart, so a check sees the notice count down and Blazor
+       give up within seconds; every other page keeps Blazor's own retries. *@
     <script nonce="@CheckContentSecurityPolicy.GetNonce(HttpContext)">
-        Blazor.start({ webAssembly: { configureRuntime: dotnet => dotnet.withConfig({ enableDownloadRetry: true }) } });
+        Blazor.start({
+            circuit: { reconnectionOptions: @ReconnectionOptions },
+            webAssembly: { configureRuntime: dotnet => dotnet.withConfig({ enableDownloadRetry: true }) }
+        });
     </script>
 </body>
 </html>
@@ -27,6 +40,12 @@
 
     private IComponentRenderMode? PageRenderMode
         => RenderModeOf(HttpContext?.Request.Path.Value);
+
+    private bool IsReconnectNoticeCheck
+        => HttpContext?.Request.Path.Value?.EndsWith("/reconnect-notice", StringComparison.Ordinal) == true;
+
+    private MarkupString ReconnectionOptions
+        => new(IsReconnectNoticeCheck ? "{ maxRetries: 3, retryIntervalMilliseconds: 2000 }" : "{}");
 
     private static IComponentRenderMode? RenderModeOf(string? path)
         => path?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() switch
