@@ -2,7 +2,7 @@
 
 ## Progress
 
-**Latest release** [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9) · **[On dev](#on-dev)** `1.0.0-rc.9` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+**Latest release** [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9) · **[On dev](#on-dev)** `1.0.0-rc.10` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
 **Current focus** *None.*
 
@@ -34,7 +34,9 @@
 
 ## On dev
 
-*None.*
+| # | Change | Target | Model time |
+| ---: | --- | --- | ---: |
+| 93 | A language picker's empty mark apart by 3:1 from its trigger, at rest, under the pointer and open, as from its menu, for [a host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](decisions.md#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10) holds | — | — |
 
 ## Outstanding work
 

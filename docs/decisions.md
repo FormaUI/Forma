@@ -27,9 +27,25 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`
+
+*December 30, 2026 · Decided by a session, for a host's suggestion after its pre-test of `1.0.0-rc.9` · Accepted · In force*
+
+- **Decision:** the part of a `FormaLanguagePicker` mark's circle a fill leaves is tinted with 70% of the mark's
+  color, so an empty mark's inside stands apart by 3:1 from every surface it sits on, in the light scheme and the
+  dark: the trigger at rest, under the pointer and open, and the menu. A browser check holds each.
+- **Why:** the trigger shows the chosen language's mark on every screen, on a surface darker than the menu's. At 60%
+  the inside stood apart from the trigger by 2.97:1 in the light scheme and 2.90:1 in the dark, and by 2.65:1 under
+  the pointer. 70% is the least tint that holds 3:1 on all four: 3.08:1 at its lowest, under the pointer in the dark
+  scheme.
+- **Alternatives:** 65%, which leaves the trigger under the pointer at 2.86:1 in the dark scheme; a tint mixed with
+  the surface beneath it rather than with transparency, which would tie the mark to one surface.
+- **Supersedes:** in part, [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9):
+  the 60% tint, and the menu as the only surface held to 3:1.
+
 ## A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`
 
-*December 30, 2026 · Decided by the maintainer, for a host's pre-test of `1.0.0-rc.9` · Accepted · In force*
+*December 30, 2026 · Decided by the maintainer, for a host's pre-test of `1.0.0-rc.9` · Accepted · Superseded in part on December 30, 2026, by [A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`](#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10): the tint, and the surfaces held to 3:1*
 
 - **Decision:** `FormaLanguagePicker`'s marks stay one circle at three fills, and the part a fill leaves is tinted
   with 60% of the mark's color, so an empty mark's inside stands apart from its menu by 3:1 in the light scheme and
@@ -3563,6 +3579,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`](#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10)
 - [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9)
 - [A measured survey of the components' round trips and recovery starts once `1.0.0-rc.9` is on NuGet](#a-measured-survey-of-the-components-round-trips-and-recovery-starts-once-100-rc9-is-on-nuget)
 - [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count)

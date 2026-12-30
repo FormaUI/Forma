@@ -76,7 +76,10 @@ project that answers it.
   chosen language at its start and the arrow at its end. Its marks are one circle, empty, half-filled and full, the
   part a fill leaves tinted with the mark's color, so the empty mark reads as a shape apart from an O. Component tests
   find the picker as wide as its width, and each language's mark by how much of its text is written. A browser check
-  finds the empty mark's inside apart from its menu by 3:1 in the light scheme and the dark.
+  finds the empty mark's inside apart from its menu by 3:1 in the light scheme and the dark. In
+  [`1.0.0-rc.10`](../CHANGELOG.md#100-rc10), the empty mark the trigger shows, which stood apart from the trigger by
+  2.97:1, stands apart by 3:1 at rest, under the pointer and open, its inside tinted with 70% of the mark's color. The
+  browser check finds it so on the trigger in each of those states and in the menu, in either scheme.
 
 ## 99. A text box and a text area take content inside the box
 

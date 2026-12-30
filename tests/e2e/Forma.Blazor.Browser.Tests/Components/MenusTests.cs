@@ -259,9 +259,9 @@ public sealed class MenusTests
             await WaitInPageAsync(page, $"() => {{ const ends = ({StateEnds})(); return ends.length === 3 && ends.every(end => Math.abs(end - ends[0]) < 0.5); }}", $"() => `the states end at ${{JSON.stringify(({StateEnds})())}}`", null, "The languages' states don't end at one edge");
         }
 
-        // The color scheme the open menu's empty mark draws in, and the contrast of its inside with the surface beneath it.
+        // The color scheme the empty mark a selector names draws in, and the contrast of its inside with the surface beneath it.
         private const string EmptyMarkReading = """
-            () => {
+            selector => {
                 const canvas = document.createElement('canvas');
                 canvas.width = canvas.height = 1;
                 const pen = canvas.getContext('2d', { willReadFrequently: true });
@@ -278,31 +278,52 @@ public sealed class MenusTests
                     }
                     return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255]);
                 };
-                const mark = document.querySelector('[role=menu] .forma-language-picker-fill-empty');
+                const mark = document.querySelector(selector);
                 const surface = surfaceBeneath(mark.parentElement);
                 return { scheme: getComputedStyle(mark).colorScheme, contrast: contrast(over(read(getComputedStyle(mark).backgroundColor), surface), surface) };
             }
             """;
 
+        private const string TriggerEmptyMark = "#language .forma-language-picker-fill-empty";
+        private const string MenuEmptyMark = "[role=menu] .forma-language-picker-fill-empty";
+
+        // Waits until the empty mark a selector names draws in a scheme, its inside apart from what it sits on by the 3:1 a part of a graphic a reader needs takes.
+        private static Task WaitForEmptyMarkApartAsync(IPage page, string selector, string scheme, string surface)
+            => WaitInPageAsync(page, $"({{ selector, scheme }}) => {{ const reading = ({EmptyMarkReading})(selector); return reading.scheme === scheme && reading.contrast >= 3; }}", $"({{ selector }}) => `the empty mark draws in ${{JSON.stringify(({EmptyMarkReading})(selector))}}`", new { selector, scheme }, $"An empty mark's inside reads as {surface} beneath it in the {scheme} scheme");
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_tint_the_inside_of_an_empty_mark_apart_from_its_menu_in_either_scheme(string runtime)
+        public async Task Should_tint_the_inside_of_an_empty_mark_apart_from_its_trigger_in_any_state_and_its_menu_in_either_scheme(string runtime)
         {
             // Arrange — Hebrew listed with nothing written, its mark one circle with an empty inside
             var (context, page) = await OpenAsync(host, runtime, "language-picker");
             await using var _ = context;
+            var trigger = page.Locator("#language");
             var menu = page.GetByRole(AriaRole.Menu);
+            var layer = page.Locator("[popover]").Filter(new() { Has = menu });
+            await trigger.ClickAsync();
+            await WaitForLayerAsync(layer);
 
-            // Act
-            await page.Locator("#language").ClickAsync();
-            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+            // Act — Hebrew chosen, so the trigger shows its mark on every screen
+            await menu.GetByRole(AriaRole.Menuitemradio).Nth(2).ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("he");
+            await Assertions.Expect(menu).ToBeHiddenAsync();
 
-            // Assert — in each scheme, the inside stands apart from the menu by the 3:1 a part of a graphic a reader needs takes, so the mark reads as a shape rather than the letter O
-            await Assertions.Expect(menu.Locator(".forma-language-picker-fill-empty")).ToBeVisibleAsync();
+            // Assert — in each scheme, the inside stands apart from the trigger at rest, under the pointer and open, and from the menu, so the mark reads as a shape rather than the letter O
             foreach (var scheme in new[] { "light", "dark" })
             {
+                await page.Mouse.MoveAsync(0, 0);
                 await page.EvaluateAsync("scheme => document.documentElement.setAttribute('data-forma-scheme', scheme)", scheme);
-                await WaitInPageAsync(page, $"scheme => {{ const reading = ({EmptyMarkReading})(); return reading.scheme === scheme && reading.contrast >= 3; }}", $"() => `the empty mark draws in ${{JSON.stringify(({EmptyMarkReading})())}}`", scheme, $"An empty mark's inside reads as the menu beneath it in the {scheme} scheme");
+                await WaitForEmptyMarkApartAsync(page, TriggerEmptyMark, scheme, "the closed trigger");
+                await trigger.HoverAsync();
+                await WaitForEmptyMarkApartAsync(page, TriggerEmptyMark, scheme, "the trigger under the pointer");
+                await trigger.ClickAsync();
+                await WaitForLayerAsync(layer);
+                await page.Mouse.MoveAsync(0, 0);
+                await WaitForEmptyMarkApartAsync(page, TriggerEmptyMark, scheme, "the open trigger");
+                await WaitForEmptyMarkApartAsync(page, MenuEmptyMark, scheme, "the menu");
+                await page.Keyboard.PressAsync("Escape");
+                await Assertions.Expect(menu).ToBeHiddenAsync();
             }
         }
     }

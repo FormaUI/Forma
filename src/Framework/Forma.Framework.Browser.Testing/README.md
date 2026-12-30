@@ -4,7 +4,7 @@ The stand-in for Forma's text fields a host's bUnit tests type through. A Forma 
 through its edits script, which a bUnit context doesn't run. `TextFieldDriver` takes the script's place: it sends the
 edits a reader's typing makes to the field, as the browser does, and holds an edit on its way, so a test can press a
 form's Save while an edit is still arriving and check what the save waits for, as
-[the browser transfer design's edit boundary](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/docs/proposals/browser-transfer-design.md#the-edit-boundary)
+[the browser transfer design's edit boundary](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.10/docs/proposals/browser-transfer-design.md#the-edit-boundary)
 sets out. It belongs in a test project, never in an application.
 
 ## Install
@@ -83,4 +83,4 @@ and the driver takes the text fields' calls on it.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.9/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.10/LICENSE).

@@ -45,7 +45,7 @@
 
 /* The part of the circle a fill leaves is tinted with the mark's color, so every mark, an empty one too, reads as a shape. */
 .forma-language-picker-fill {
-    --forma-language-picker-unfilled-color: color-mix(in srgb, currentColor 60%, transparent);
+    --forma-language-picker-unfilled-color: color-mix(in srgb, currentColor 70%, transparent);
     flex: none;
     inline-size: var(--space-3);
     block-size: var(--space-3);

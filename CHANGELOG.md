@@ -2,6 +2,16 @@
 
 [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions.md) · [Feature history](FEATURE-HISTORY.md)
 
+## `1.0.0-rc.10`
+
+*Unreleased*
+
+### Fixed issues
+
+- **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
+  trigger by 3:1, at rest, under the pointer and open, as it does from the menu. The part of the circle a fill leaves
+  is tinted with 70% of the mark's color, up from 60%.
+
 ## `1.0.0-rc.9`
 
 *December 30, 2026*
