@@ -419,9 +419,9 @@ finally {
 # The solution's build is skipped where its record holds and made where it doesn't, so it is made for real here, off a
 # one-project tree made for the purpose: a first build, a second that builds nothing, and one after a file is put back
 # with a time before the recorded build, as a copy keeping its source's time leaves it, and one with the environment
-# naming another configuration. A build that passes writes the time it ended into the record, and one the record holds
-# for says so.
-$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds, the Debug configuration whatever the environment names"
+# naming another configuration, then a test run on the build the record holds for and one after a change. A build that
+# passes writes the time it ended into the record, and one the record holds for says so.
+$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds, the Debug configuration whatever the environment names, and a test run takes that build where it holds"
 $solutionBuildTree = Join-Path $temporaryFolder ("forma-solution-build-" + [guid]::NewGuid().ToString('N'))
 $buildEnvironment = @{ MSBUILDDISABLENODEREUSE = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0'; UseSharedCompilation = 'false' }
 $savedEnvironment = @{}
@@ -491,6 +491,13 @@ try {
         $result.ConfiguredText = & $compiled 'configured-value'
         $result.ConfiguredHolds = & $holds
         $result.ConfiguredRelease = Test-Path -LiteralPath (Join-Path $Root 'Thing' 'obj' 'Release')
+
+        # A test run takes the build where the record holds and builds first where it doesn't. The tree holds no test
+        # project, so each run finds none to run, and what it says before it runs is what tells the two apart.
+        $testRun = { @(Test-Solution -Context $context 6>&1 | ForEach-Object { "$_" }) -join "`n" }
+        $result.OnBuild = & $testRun
+        Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "tested-value"; }'
+        $result.Unbuilt = & $testRun
         $result
     } $solutionBuildTree $valueFile
 
@@ -506,6 +513,8 @@ try {
         if (-not $built.Configured.Built -or -not $built.ConfiguredText) { "the build with the environment naming the Release configuration didn't build the Debug one: $($built.Configured.Said)" }
         if ($built.ConfiguredRelease) { 'the build with the environment naming the Release configuration built it' }
         if (-not $built.ConfiguredHolds) { 'the record of the build with the environment naming another configuration did not hold' }
+        if ($built.OnBuild -notmatch 'so the tests run on it') { "the test run where the record held didn't run on the build: $($built.OnBuild)" }
+        if ($built.Unbuilt -match 'so the tests run on it') { "the test run after a change ran on the build the record held for: $($built.Unbuilt)" }
     )
     $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
@@ -1540,6 +1549,59 @@ catch {
     $affectedTests = [pscustomobject]@{ Name = $affectedTestsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# affected.ps1 -Run runs its stages in turn, each once the one before passes, so the stages are run for real here on
+# what the change set is made to reach, with what each stage runs counted in its place: two test projects whose run
+# passes and then fails, beside a package, and every test project, which runs none.
+$affectedRunName = "affected.ps1 -Run runs the test projects the change set reaches first, checks the packages only once they pass, and runs none where the change reaches every test project"
+$moduleManifest = Join-Path (Split-Path -Parent (Get-Module Forma.Build).Path) 'Forma.Build.psd1'
+
+try {
+    $runs = & (Get-Module Forma.Build) {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $script:CaseCalls = [System.Collections.Generic.List[string]]::new()
+        $reached = { param($Name, $Everything) [pscustomobject]@{ Name = $Name; Project = "$Name.csproj"; Reasons = @('a reason'); Everything = $Everything } }
+        Set-Item -Path function:script:Get-ChangeSetPath -Value { param($Context, $Base) 'src/Thing/Thing.cs' }
+        Set-Item -Path function:script:Get-VersionOnlyChangePath -Value { param($Context, $Base, $ChangedPath) }
+        Set-Item -Path function:script:Get-AffectedCheck -Value { param($Context, $ChangedPath, $VersionOnlyPath) }
+        Set-Item -Path function:script:Get-ChangedPackage -Value { param($Context, $Base) $script:CasePackages }
+        Set-Item -Path function:script:Get-AffectedTestProject -Value { param($Context, $ChangedPath, $VersionOnlyPath) $script:CaseTests }
+        Set-Item -Path function:script:Test-Solution -Value { param($Context, $Project) $script:CaseCalls.Add("test $($Project -join ',')"); [pscustomobject]@{ Name = 'test'; Passed = $script:CaseTestPasses } }
+        Set-Item -Path function:script:Invoke-PackageFileCheck -Value { param($Context, $Package) $script:CaseCalls.Add("packages $($Package.PackageId -join ',')"); [pscustomobject]@{ Name = 'packages'; Passed = $true } }
+        $run = {
+            param($Tests, $Passes)
+            $script:CaseCalls.Clear()
+            $script:CaseTests = $Tests
+            $script:CaseTestPasses = $Passes
+            $script:CasePackages = @([pscustomobject]@{ PackageId = 'formaui-net.Thing'; Project = 'Thing.csproj'; Reason = 'a reason' })
+            $said = @(Invoke-AffectedCheck -Context $context -Run 6>&1 | ForEach-Object { "$_" }) -join "`n"
+            [pscustomobject]@{ Calls = @($script:CaseCalls); Said = $said }
+        }
+
+        @{
+            Passing    = & $run @((& $reached 'One.Tests' $false), (& $reached 'Two.Tests' $false)) $true
+            Failing    = & $run @((& $reached 'One.Tests' $false)) $false
+            Everything = & $run @((& $reached 'One.Tests' $true), (& $reached 'Two.Tests' $true)) $true
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if (($runs.Passing.Calls -join '; ') -ne 'test One.Tests,Two.Tests; packages formaui-net.Thing') { "the stages of a change reaching two test projects ran '$($runs.Passing.Calls -join '; ')' rather than the two, then the package" }
+        if ($runs.Passing.Said -notmatch 'test\.ps1 DotNet -Project One\.Tests, Two\.Tests') { "the change reaching two test projects didn't give test.ps1's command for them: $($runs.Passing.Said)" }
+        if (($runs.Failing.Calls -join '; ') -ne 'test One.Tests') { "the stages after a test run that failed ran '$($runs.Failing.Calls -join '; ')' rather than none" }
+        if (($runs.Everything.Calls -join '; ') -ne 'packages formaui-net.Thing') { "the stages of a change reaching every test project ran '$($runs.Everything.Calls -join '; ')' rather than the package alone" }
+        if ($runs.Everything.Said -notmatch 'every test project, since a reason') { "the change reaching every test project didn't say so: $($runs.Everything.Said)" }
+    )
+    $affectedRun = [pscustomobject]@{ Name = $affectedRunName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $affectedRun = [pscustomobject]@{ Name = $affectedRunName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    # The functions the case stood in for come back with the module.
+    Import-Module $moduleManifest -Force
+}
 # A test reading the repository is reached through the paths its code names, so a project whose code finds the
 # repository's folder and names none beyond the support project's, as a root built by interpolation, a using static or
 # a helper taking segments leaves it, would never be reached by what it reads; the build's own cases fail for it.
@@ -2789,7 +2851,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $readerPaths, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $readerPaths, $affectedRun, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
