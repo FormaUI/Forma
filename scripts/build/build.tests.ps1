@@ -1637,8 +1637,10 @@ finally {
 # A test reading the repository is reached through the paths its code names, so a project whose code names the
 # RepositoryFolder type, by a call of RepositoryFolder.Find or a using static of it, and names no path beyond the support
 # project's, as a root built by interpolation leaves it, would never be reached by what it reads; the build's own cases
-# fail for it.
-$readersName = "each project whose code names the RepositoryFolder type names a path it reads beyond the support project's"
+# fail for it. A project naming the type through a using static or an alias is read too, which runs for real here on a
+# tree made for the purpose.
+$readersName = "each project whose code names the RepositoryFolder type names a path it reads beyond the support project's, and one naming it through a using static or an alias reads the paths it names"
+$readersTree = Join-Path $temporaryFolder "forma-readers-$([guid]::NewGuid().ToString('N'))"
 
 try {
     $readers = & (Get-Module Forma.Build) {
@@ -1662,15 +1664,44 @@ try {
         }
     } $repositoryRoot
 
+    # Each form of naming the type, by the project that names it so.
+    $forms = [ordered]@{ Static = 'a using static'; Alias = 'an alias' }
+    $null = New-Item -ItemType Directory -Path (Join-Path $readersTree 'src' 'Thing') -Force
+
+    foreach ($project in $forms.Keys) {
+        $null = New-Item -ItemType Directory -Path (Join-Path $readersTree 'tests' "$project.Tests") -Force
+    }
+
+    Set-Content -LiteralPath (Join-Path $readersTree 'tests' 'Static.Tests' 'Reader.cs') -Value 'using static Forma.Tests.Shared.RepositoryFolder; public static class Reader { public static string Read() => System.IO.Path.Combine(Find(), "src", "Thing"); }'
+    Set-Content -LiteralPath (Join-Path $readersTree 'tests' 'Alias.Tests' 'Reader.cs') -Value 'using Repository = Forma.Tests.Shared.RepositoryFolder; public static class Reader { public static string Read() => System.IO.Path.Combine(Repository.Find(), "src", "Thing"); }'
+    git -C $readersTree init --quiet
+
+    $planted = & (Get-Module Forma.Build) {
+        param($Root, $Projects)
+
+        $folders = @($Projects | ForEach-Object { [pscustomobject]@{ Project = "tests/$_.Tests/$_.Tests.csproj"; Folder = "tests/$_.Tests/" } })
+        Get-TestReadPath -Context ([pscustomobject]@{ RepositoryRoot = $Root }) -ProjectFolder $folders
+    } $readersTree @($forms.Keys)
+
+    $unread = @(foreach ($project in $forms.Keys) {
+            $key = "tests/$project.Tests/$project.Tests.csproj"
+
+            if (-not ($planted.ContainsKey($key) -and $planted[$key].Contains('src/Thing'))) { $forms[$project] }
+        })
+
     $wrong = @(
         if ($readers.Declarers.Count -ne 1) { "RepositoryFolder was declared in $($readers.Declarers.Count) files rather than one: $($readers.Declarers -join ', ')" }
         if ($readers.Count -lt 2) { "$($readers.Count) projects were read as finding the repository's folder" }
         if ($readers.Unnamed.Count -gt 0) { "no change reaches $($readers.Unnamed -join ', ') through what it reads, since its code finds the repository's folder and names no path beyond the support project's: name each path in a string literal, or in the literals Path.Combine is given" }
+        if ($unread.Count -gt 0) { "a project naming RepositoryFolder through $($unread -join ' or ') wasn't read as reading the path it names" }
     )
     $readerPaths = [pscustomobject]@{ Name = $readersName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
     $readerPaths = [pscustomobject]@{ Name = $readersName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $readersTree -Recurse -Force -ErrorAction SilentlyContinue
 }
 # The composer's editor wrapper and the anchored popover's each declare a nested AttachOptions, so a change to either's
 # script, run for real here, tells the one its wrapper declares from the other's.
