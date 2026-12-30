@@ -32,7 +32,7 @@ const TimeHole = '{Time}';
  *     heard: EventTarget | null,
  *     state: { name: string, secondsToNextAttempt: number } | null,
  *     isLetGo: boolean,
- *     action: Promise<void> | null,
+ *     pending: Promise<void> | null,
  * } | null}
  */
 let installation = null;
@@ -48,7 +48,7 @@ export function install(blazor = null) {
 
     const controller = new AbortController();
     const { signal } = controller;
-    installation = { blazor, controller, drawAgain: () => drawAgain(), heard: null, state: null, isLetGo: true, action: null };
+    installation = { blazor, controller, drawAgain: () => drawAgain(), heard: null, state: null, isLetGo: true, pending: null };
     document.addEventListener(StateChangedEvent, hearFirst, { capture: true, signal });
     document.addEventListener('click', run, { signal });
 
@@ -76,7 +76,7 @@ export function uninstall() {
  * @returns {Promise<void>} A promise that settles once the action's outcome is drawn, at once where none is in flight.
  */
 export function whenSettled() {
-    return installation?.action ?? Promise.resolve();
+    return installation?.pending ?? Promise.resolve();
 }
 
 // The first state Blazor dispatches names the element it holds, which hears every later one, in the document or out of it. The
@@ -223,17 +223,17 @@ function run(event) {
 
 // Runs one action at a time, so a press while one is in flight starts nothing.
 function perform(action) {
-    if (installation.action !== null) {
+    if (installation.pending !== null) {
         return;
     }
 
     const current = installation;
     const running = action(current.blazor).finally(() => {
-        if (current.action === running) {
-            current.action = null;
+        if (current.pending === running) {
+            current.pending = null;
         }
     });
-    current.action = running;
+    current.pending = running;
 }
 
 // Reconnects the circuit, or resumes it where the server no longer holds it, and reloads the page where that fails too; where the
