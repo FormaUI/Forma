@@ -27,6 +27,18 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.9` is released once the take of Dev-Workflows `1.0.0-rc.11` lands
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.9` is released once Forma's take of Dev-Workflows `1.0.0-rc.11` lands on `dev`.
+  - Before its candidate is cut, the hosts' requests it answers, 96, 97, 99, 100 and 102, are closed as answered in
+    it.
+  - The host whose requests it answers pre-tests its candidate, and is told once it's published.
+- **Why:** the maintainer started the release, and asked for the requests it answers to be closed before it.
+- **Alternatives:** closing the requests once the release is published; the release waiting for request 98, which
+  the maintainer let wait for a later one.
+
 ## The check map keeps Forma's own selection, and leaves to CI what the machine can't run
 
 *December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11`, its `ci` checks for the maintainer
@@ -3292,6 +3304,7 @@ to confirm · Accepted · In force*
 
 ### Releases and packages
 
+- [`1.0.0-rc.9` is released once the take of Dev-Workflows `1.0.0-rc.11` lands](#100-rc9-is-released-once-the-take-of-dev-workflows-100-rc11-lands)
 - [Forma takes Dev-Workflows `1.0.0-rc.11` once it's published](#forma-takes-dev-workflows-100-rc11-once-its-published)
 - [`1.0.0-rc.9` carries request 101's first two items, and the rest wait for the release after it](#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it)
 - [`1.0.0-rc.9` carries the work in progress, next and on dev](#100-rc9-carries-the-work-in-progress-next-and-on-dev)

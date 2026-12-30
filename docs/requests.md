@@ -13,7 +13,7 @@ project that answers it.
 
 ## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
 
-*Open · `1.0.0-rc.9`*
+*Answered · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaStepper`, rendered statically, reads at any width and in any language without
   measuring its names. Either every step's name shows whole, or each step shows its number and the step in force is
@@ -28,6 +28,10 @@ project that answers it.
 - **Acceptance** — a Forma release whose stepper, rendered statically, shows every name whole or names the step in
   force whole at any width, in a left-to-right and a right-to-left language, with its tests. The host, having taken
   it, draws its steps with no styles of its own on the stepper.
+- **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): the stepper sets a step that doesn't fit its row on the
+  next, each name on one line where one holds it, and in the compact form the current step's name takes the room
+  beside the other steps' numbers. Browser checks draw every name whole on a static page whose names nothing measures,
+  and the current name whole at a phone's narrowest, left to right and right to left.
 
 ## 101. Forma's verification runs take less of the machine's time, each change measured
 
@@ -55,7 +59,7 @@ project that answers it.
 
 ## 100. A language picker takes its field's width, and its empty mark reads apart from the letter O
 
-*Open · `1.0.0-rc.9`*
+*Answered · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaLanguagePicker` can be drawn as wide as the field it stands in, as a text box is, with
   the chosen language at its start and its arrow at its end. The mark of a language with none of its text written
@@ -68,10 +72,14 @@ project that answers it.
   dot.
 - **Acceptance** — a Forma release whose picker takes its field's width where a host asks, and whose empty mark reads
   apart from an O, with its tests. The host, having taken it, draws its panel's picker with no styles of its own.
+- **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): the picker takes a `Width` and stands that wide, the
+  chosen language at its start and the arrow at its end. Its marks are one circle, empty, half-filled and full, the
+  part a fill leaves tinted with the mark's color, so the empty mark reads as a shape apart from an O. Component tests
+  find the picker as wide as its width, and each language's mark by how much of its text is written.
 
 ## 99. A text box and a text area take content inside the box
 
-*Open · `1.0.0-rc.9`*
+*Answered · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
   the box: at the end of a text box's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand in
@@ -84,6 +92,10 @@ project that answers it.
 - **Acceptance** — a Forma release whose tests show the content inside each box, the text kept clear of it, and the
   tab order going from the field to the content, left to right and right to left. The host, having taken it, draws a
   tagged field's @ inside its box, and a form's tagged and plain fields line up.
+- **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): both take `EndContent`. A text box holds it at its line's
+  end, centered on the box, and a text area at the start of the strip along its bottom, the count at the strip's end.
+  Browser checks find the content clear of the text and the label in either direction, a finger's target under a touch
+  screen, and the focus moving from the box to the content in either direction.
 
 ## 98. `Remove-Leftover`'s help states the window its items are judged by
 
@@ -105,7 +117,7 @@ project that answers it.
 
 ## 97. An authorize route view keeps its page when the authentication state carries the same person again
 
-*Open · `1.0.0-rc.9`*
+*Answered · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaAuthorizeRouteView` keeps the displayed page and its layout, their component instances
   and their state, when a new authentication state carries a principal equal to the one before it. It still withdraws
@@ -120,10 +132,14 @@ project that answers it.
 - **Acceptance** — a Forma release with tests in which a second authentication state carrying an equal principal keeps
   the page's instance and its state, and one carrying another principal rebuilds it. The host, having taken it, drops
   a workspace's connection mid-edit and keeps the typed text after the reconnect.
+- **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): a new completed authentication state carrying the same
+  person keeps the page and its layout, with their state, while the page is checked again, and another person, a
+  sign-out or a change of claims withdraws them at once. Component tests keep the layout and the page for the same
+  person in a new state and make them anew for the same claims under another authentication type.
 
 ## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
 
-*Open · `1.0.0-rc.9`*
+*Answered · `1.0.0-rc.9`*
 
 - **Need** — for a host: a component that tells the reader when the circuit under Forma's components drops, while it
   retries, and when it can't reconnect, in place of .NET's own notice. It draws from Forma's tokens and reads in the
@@ -134,6 +150,10 @@ project that answers it.
 - **Current workaround** — the host shows .NET's own notice.
 - **Acceptance** — a Forma release with the notice, proven by tests of each state. The host, having taken it, drops
   its workspace's connection and sees the notice in Spanish through each state to the reconnection.
+- **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): `FormaReconnectNotice`, in `Forma.Blazor.Server`, as
+  [its design](proposals/reconnect-notice-design.md) sets out. Browser checks drop a circuit beneath it and find it
+  opening, counting down to the next attempt and offering Retry once Blazor gives up, left to right and right to left,
+  and offering Resume while the server pauses the circuit, closing each time once the circuit is back.
 
 ## 95. A consumer's pre-test runs what its take of the candidate reaches
 
