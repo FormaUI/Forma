@@ -104,13 +104,12 @@
             using var ctx = new FormaPopoverTests();
             var router = ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js");
             var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
-            var popover = script.SetupModule("attach", _ => true);
             bool? isRegisteredWhenOpened = null;
-            popover.SetupVoid("open", _ =>
+            script.SetupModule("attach", _ =>
             {
                 isRegisteredWhenOpened ??= router.Invocations.Any(invocation => invocation.Identifier == "register");
                 return true;
-            }).SetVoidResult();
+            });
             var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
 
             // Act
@@ -121,41 +120,88 @@
         }
 
         [Fact]
-        public async Task Should_open_and_hand_its_content_the_focus_only_once_its_scope_is_registered_though_it_renders_again_meanwhile()
+        public async Task Should_open_in_one_call_behind_its_scope_s_active_registration_without_waiting_for_its_answer()
         {
-            // Arrange — rendered again while its scope's registration still waits on the browser
+            // Arrange — the scope's registration held unanswered, and the calls the opening makes, in order
             using var ctx = new FormaPopoverTests();
             var register = new HeldObjectReferenceHandler("register");
             ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(register);
             var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
-            var isRegistered = false;
-            bool? isRegisteredWhenOpened = null;
-            bool? isRegisteredWhenFocused = null;
-            script.SetupModule("attach", _ => true).SetupVoid("open", _ =>
+            var calls = new List<string>();
+            var popup = script.SetupModule("attach", _ =>
             {
-                isRegisteredWhenOpened ??= isRegistered;
+                calls.Add($"attach while {register.HeldCalls.Count} registration held");
                 return true;
-            }).SetVoidResult();
-            var cut = ctx.Render(@<FormaPopover Anchor="default" OnOpened="() => isRegisteredWhenFocused ??= isRegistered"><p>Content</p></FormaPopover>);
+            });
+            var opened = false;
+            var cut = ctx.Render(@<FormaPopover Anchor="default" OnOpened="() => opened = true"><p>Content</p></FormaPopover>);
             var popover = cut.FindComponent<FormaPopover>();
-            await popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
-            popover.Render();
 
             // Act
-            await cut.ReleaseAsync(() =>
+            await popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
+            var registration = Assert.Single(register.HeldCalls);
+            await cut.ReleaseAsync(() => register.Answer(registration, new FakeJSObjectReference((identifier, _) =>
             {
-                isRegistered = true;
-                register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null));
-            });
+                calls.Add(identifier);
+                return null;
+            })));
 
-            // Assert
+            // Assert — the placement attached and opened in one call while the registration, made active, was still unanswered
             Assert.Multiple(
-                () => Assert.True(isRegisteredWhenOpened),
-                () => Assert.True(isRegisteredWhenFocused));
+                () => Assert.Equal(["attach while 1 registration held"], calls),
+                () => Assert.Equal(true, registration.Arguments[4]),
+                () => Assert.Empty(popup.Invocations),
+                () => Assert.True(opened));
         }
 
         [Fact]
-        public async Task Should_stay_unopened_when_closed_while_its_scope_registers()
+        public void Should_load_the_scripts_an_opening_calls_as_it_first_renders()
+        {
+            // Arrange
+            using var ctx = new FormaPopoverTests();
+
+            // Act
+            ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
+
+            // Assert
+            var imports = ctx.JSInterop.Invocations.Where(invocation => invocation.Identifier == "import").Select(invocation => (string?)invocation.Arguments[0]).ToList();
+            Assert.Multiple(
+                () => Assert.Contains("./_content/forma/input/scripts/InputRouter.js", imports),
+                () => Assert.Contains("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js", imports));
+        }
+
+        [Fact]
+        public async Task Should_send_its_scope_s_registration_first_when_its_placement_s_script_loads_before_the_router_s()
+        {
+            // Arrange — opened while the router's import is still on its way, the placement's already answered
+            using var ctx = new FormaPopoverTests();
+            var routerImport = new HeldImport("./_content/forma/input/scripts/InputRouter.js");
+            ctx.JSInterop.AddInvocationHandler(routerImport);
+            var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
+            var calls = new List<string>();
+            script.SetupModule("attach", _ =>
+            {
+                calls.Add("attach");
+                return true;
+            });
+            var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
+            var popover = cut.FindComponent<FormaPopover>();
+            var opening = popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
+
+            // Act
+            await cut.ReleaseAsync(() => routerImport.Answer(new FakeJSObjectReference((identifier, _) =>
+            {
+                calls.Add(identifier);
+                return identifier == "register" ? new FakeJSObjectReference((_, _) => null) : null;
+            })));
+            await opening;
+
+            // Assert
+            Assert.Equal(["register", "attach"], calls);
+        }
+
+        [Fact]
+        public async Task Should_end_closed_with_its_placement_released_when_closed_while_its_scope_registers()
         {
             // Arrange — closed while its scope's registration still waits on the browser
             using var ctx = new FormaPopoverTests();
@@ -163,9 +209,7 @@
             ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(register);
             var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
             var popup = script.SetupModule("attach", _ => true);
-            popup.SetupVoid("open", _ => true).SetVoidResult();
-            var openedCount = 0;
-            var cut = ctx.Render(@<FormaPopover Anchor="default" OnOpened="() => openedCount++"><p>Content</p></FormaPopover>);
+            var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
             var popover = cut.FindComponent<FormaPopover>();
             await popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
             var closing = popover.InvokeAsync(() => popover.Instance.CloseAsync());
@@ -177,8 +221,9 @@
             // Assert
             Assert.Multiple(
                 () => Assert.False(popover.Instance.IsOpen),
-                () => Assert.Empty(popup.Invocations["open"]),
-                () => Assert.Equal(0, openedCount));
+                () => Assert.Empty(cut.FindAll(".forma-popover p")),
+                () => Assert.Single(popup.Invocations["close"]),
+                () => Assert.Single(popup.Invocations["dispose"]));
         }
 
         [Fact]
@@ -265,18 +310,21 @@
             // Arrange
             using var ctx = new FormaPopoverTests();
             var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
-            var popover = script.SetupModule("attach", _ => true);
-            var open = popover.SetupVoid("open", _ => true);
-            open.SetException(new Microsoft.JSInterop.JSException("The popover was not in the document."));
-            var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
+            var attach = new FailingFirstAttach(new Microsoft.JSInterop.JSException("The popover was not in the document."));
+            script.AddInvocationHandler(attach);
+            var opened = 0;
+            var cut = ctx.Render(@<FormaPopover Anchor="default" OnOpened="() => opened++"><p>Content</p></FormaPopover>);
             await cut.InvokeAsync(() => cut.FindComponent<FormaPopover>().Instance.OpenAsync(default));
-            open.SetVoidResult();
+            var openedOnFailure = opened;
 
             // Act
             cut.FindComponent<FormaPopover>().Render(parameters => parameters.Add(p => p.Class, "reopened"));
 
             // Assert
-            Assert.Equal(2, popover.Invocations["open"].Count);
+            Assert.Multiple(
+                () => Assert.Equal(2, attach.CallCount),
+                () => Assert.Equal(0, openedOnFailure),
+                () => Assert.Equal(1, opened));
         }
 
         [Fact]
@@ -345,5 +393,32 @@
                 () => Assert.Contains("host-popover", root.ClassList),
                 () => Assert.Equal("host-id", root.Id));
         }
+    }
+
+    /// <summary>Holds the import of the module at <c>path</c> until the test answers it.</summary>
+    private sealed class HeldImport(string path)
+        : JSRuntimeInvocationHandlerBase<IJSObjectReference>(invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], path), isCatchAllHandler: false)
+    {
+        // Plain, so the caller's continuation runs inline where the answer completes it.
+        private readonly TaskCompletionSource<IJSObjectReference> _answer = new();
+
+        public void Answer(IJSObjectReference module)
+            => _answer.SetResult(module);
+
+        protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
+            => _answer.Task;
+    }
+
+    /// <summary>Fails the first attach with <c>failure</c>, as a script that throws as it opens does, and answers each one after.</summary>
+    private sealed class FailingFirstAttach(Exception failure)
+        : JSRuntimeInvocationHandlerBase<IJSObjectReference>(invocation => invocation.Identifier == "attach", isCatchAllHandler: false)
+    {
+        /// <summary>How many attaches the script was asked for.</summary>
+        public int CallCount { get; private set; }
+
+        protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
+            => ++CallCount == 1
+                ? Task.FromException<IJSObjectReference>(failure)
+                : Task.FromResult<IJSObjectReference>(new FakeJSObjectReference((_, _) => null));
     }
 }

@@ -147,6 +147,61 @@ public sealed class JSModuleTests
         }
     }
 
+    public sealed class Preload
+    {
+        [Fact]
+        public async Task Should_import_once_ahead_of_the_calls_that_share_the_import()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var imports = 0;
+            await using var moduleReference = new FakeJSObjectReference((_, _) => null);
+            var js = new FakeJSRuntime((_, _) =>
+            {
+                imports++;
+                return moduleReference;
+            });
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+
+            // Act
+            var isLoaded = await module.PreloadAsync();
+            var importsBeforeCall = imports;
+            var ran = await module.TryInvokeVoidAsync("measure");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(isLoaded),
+                () => Assert.Equal(1, importsBeforeCall),
+                () => Assert.Equal(1, imports),
+                () => Assert.True(ran),
+                () => Assert.Empty(loggerFactory.Entries));
+        }
+
+        [Fact]
+        public async Task Should_report_and_log_a_module_that_could_not_be_imported_and_import_again_on_the_next_call()
+        {
+            // Arrange — a module that could not be fetched once
+            using var loggerFactory = new FakeLoggerFactory();
+            var imports = 0;
+            await using var moduleReference = new FakeJSObjectReference((_, _) => null);
+            var js = new FakeJSRuntime((_, _) => ++imports == 1 ? throw new JSException("Failed to fetch dynamically imported module") : moduleReference);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+
+            // Act
+            var isLoaded = await module.PreloadAsync();
+            var ran = await module.TryInvokeVoidAsync("measure");
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(
+                () => Assert.False(isLoaded),
+                () => Assert.Equal(LogLevel.Debug, entry.Level),
+                () => Assert.Contains("could not be imported", entry.Message, StringComparison.Ordinal),
+                () => Assert.True(ran),
+                () => Assert.Equal(2, imports));
+        }
+    }
+
     public sealed class TryInvoke
     {
         [Fact]

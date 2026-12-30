@@ -41,16 +41,30 @@ const PlacementAttributes = ['style', PlacedAttribute];
  *   keepsFocus?: boolean,
  *   side?: 'below' | 'above',
  *   align?: 'auto' | 'start' | 'end' | 'center',
- *   focusSelector?: string | null
+ *   focusSelector?: string | null,
+ *   opening?: { trigger?: Element | null, focus?: 'first' | 'last' | null } | null
  * }} options
  *   The element or the rectangle the popover hangs from, whether Tab moves between the popover's own controls, the side of the
  *   anchor the popover takes where there is room, flipping to the other where there isn't, which inline edge
  *   of the anchor the popover lines up with: its reading-start edge, its reading-end edge, the edge away from the
- *   nearer side of the viewport, or the anchor's middle, and the controls an opening's focus lands on, every
- *   focusable control of the popover's where none are named.
+ *   nearer side of the viewport, or the anchor's middle, the controls an opening's focus lands on, every
+ *   focusable control of the popover's where none are named, and the opening the popover shows with as it attaches, the
+ *   trigger and the focus `open()` takes, so a .NET caller attaches and opens in one call.
  */
 export function attach(target, options) {
-    return new AnchoredPopover(target, options);
+    const popover = new AnchoredPopover(target, options);
+
+    if (options.opening) {
+        // An opening that throws leaves nothing attached, since its caller gets no handle to release.
+        try {
+            popover.open(options.opening.trigger ?? null, options.opening.focus ?? null);
+        } catch (error) {
+            popover.dispose();
+            throw error;
+        }
+    }
+
+    return popover;
 }
 
 class AnchoredPopover {

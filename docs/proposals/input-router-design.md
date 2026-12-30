@@ -125,7 +125,8 @@ attached to the same element, add to it. A scope's routes are the union of its
 registrations'; it is active while any registration holds it through `activate()`; and
 disposing a registration removes only what it contributed. A disposed registration is
 inert: activating or updating it does nothing, so a stale handle cannot put an orphan
-into the active ordering.
+into the active ordering. A registration asked to be active from the start is held as
+`activate()` holds it, so a .NET owner registers and activates in one call.
 
 A registration is validated when it is added and when it is updated: an unqualified
 action, a binding that requires the primary modifier and requires it absent, a scope

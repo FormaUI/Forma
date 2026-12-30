@@ -44,16 +44,16 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         _hostHandler = hostHandler;
     }
 
-    /// <summary>Registers <paramref name="profile"/> on <paramref name="element"/>'s scope, inside <paramref name="parent"/> and with the <paramref name="within"/> elements counted as inside it, for <paramref name="owner"/> to receive actions through <c>HandleInputActionAsync</c> and dismissals through <c>HandleDismissAsync</c>.</summary>
-    /// <remarks>The registration is sent behind the host's policy and routes, without waiting for the script to answer them, so a scope registered as its page first becomes interactive answers its keys as soon as the script has it. A scope that landed where the policy and routes didn't is released, and the registration answers null.</remarks>
-    public async ValueTask<InputScope?> RegisterAsync<TOwner>(ElementReference element, InputProfile profile, DotNetObjectReference<TOwner>? owner = null, ElementReference? parent = null, IReadOnlyList<ElementReference>? within = null)
+    /// <summary>Registers <paramref name="profile"/> on <paramref name="element"/>'s scope, inside <paramref name="parent"/> and with the <paramref name="within"/> elements counted as inside it, held active from the start while <paramref name="isActive"/>, for <paramref name="owner"/> to receive actions through <c>HandleInputActionAsync</c> and dismissals through <c>HandleDismissAsync</c>.</summary>
+    /// <remarks>The registration is sent behind the host's policy and routes, without waiting for the script to answer them, so a scope registered as its page first becomes interactive answers its keys as soon as the script has it, and a scope registered active is active in the same call. A scope that landed where the policy and routes didn't is released, and the registration answers null.</remarks>
+    public async ValueTask<InputScope?> RegisterAsync<TOwner>(ElementReference element, InputProfile profile, DotNetObjectReference<TOwner>? owner = null, ElementReference? parent = null, IReadOnlyList<ElementReference>? within = null, bool isActive = false)
         where TOwner : class
     {
         ArgumentNullException.ThrowIfNull(profile);
 
         var configuration = ConfigureAsync();
-        var handle = await _module.TryInvokeReferenceAsync("register", element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] });
-        var scope = handle is null ? null : new InputScope(handle, _environment);
+        var handle = await _module.TryInvokeReferenceAsync("register", element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] }, isActive);
+        var scope = handle is null ? null : new InputScope(handle, _environment, isActive);
         var isConfigured = false;
 
         try
@@ -70,6 +70,10 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
 
         return isConfigured ? scope : null;
     }
+
+    /// <summary>Imports the router's script ahead of a first registration, so the registration crosses without waiting on the import, and reports whether it loaded.</summary>
+    public ValueTask<bool> PreloadAsync()
+        => _module.PreloadAsync();
 
     /// <summary>Carries the host's policy and routes to the script, returning whether the script has them.</summary>
     /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The policy and the routes are both sent before the call returns, the routes behind the policy, without waiting for the script to answer either, so a push made in the middle of a render reaches the page ahead of it.</remarks>

@@ -162,7 +162,8 @@ public sealed class InputRegistration : IAsyncDisposable
 
     private async Task RegisterAsync(Request request)
     {
-        var scope = await _router.RegisterAsync(request.Element, request.Profile, _selfReference, request.Parent, request.Within);
+        // Registered active in the same call where it is to be held, so it is active as soon as it is registered.
+        var scope = await _router.RegisterAsync(request.Element, request.Profile, _selfReference, request.Parent, request.Within, request.IsActive);
 
         if (scope is null)
         {
@@ -173,11 +174,6 @@ public sealed class InputRegistration : IAsyncDisposable
         _registeredProfile = request.Profile;
         _registeredElementId = request.Element.Id;
         _registeredPlacement = Placement.Of(request);
-
-        if (request.IsActive)
-        {
-            await scope.ActivateAsync();
-        }
     }
 
     private async Task KeepInStepAsync(InputScope scope, Request request)

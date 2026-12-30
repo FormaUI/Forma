@@ -203,6 +203,11 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
         return _import ??= js.InvokeAsync<IJSObjectReference>("import", path).AsTask();
     }
 
+    /// <summary>Imports the module ahead of its first call, so that call crosses without waiting on the import, and reports whether it loaded.</summary>
+    /// <remarks>An import that failed is logged as a call's is, and the next call imports again.</remarks>
+    public async ValueTask<bool> PreloadAsync()
+        => await TryImportAsync() is not null;
+
     /// <summary>Tries to import the module.</summary>
     private async ValueTask<IJSObjectReference?> TryImportAsync()
     {

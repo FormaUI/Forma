@@ -77,6 +77,13 @@ surface. One component owns them so no consumer can leave one out.
   out. A consumer can turn press-away dismissal off. The content's
   own keys, a list's arrows, Home, End and Tab, are routes it declares and answers through
   the popover.
+- **Open one round trip after its render.** The scope registers active in one call, and the
+  placement attaches and opens in another. The scope's call leaves first, and the placement's
+  follows without waiting for its answer, so the browser has the scope in place before the
+  focus moves into the content. The scripts both calls need load as the popover first renders.
+  A click on the Server then opens a popover after two round trips, the click's and the one
+  after its render, as [the decision](../decisions.md#a-popover-opens-a-round-trip-after-its-render)
+  sets out.
 - **Every close takes one path, and focus goes back when it was inside.** However the
   popover closes, a popover that returns focus gives it back to the trigger when focus is
   inside the popover at the close, on Escape, a chosen option or a picked day, and leaves

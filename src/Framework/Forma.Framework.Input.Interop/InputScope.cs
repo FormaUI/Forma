@@ -4,13 +4,13 @@ using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.JSInterop;
 
-/// <summary>An input scope registered with the router.</summary>
-public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environment) : IAsyncDisposable
+/// <summary>An input scope registered with the router, held active from the start where <c>isActive</c> says its registration made it so.</summary>
+public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environment, bool isActive = false) : IAsyncDisposable
 {
     private IJSObjectReference? _handle = handle;
 
     /// <summary>Whether the scope is held active.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive { get; private set; } = isActive;
 
     /// <summary>Holds the scope active, reporting whether the call ran.</summary>
     public async ValueTask<bool> ActivateAsync()

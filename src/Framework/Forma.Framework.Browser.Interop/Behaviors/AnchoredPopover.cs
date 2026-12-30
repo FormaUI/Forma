@@ -59,24 +59,18 @@ public sealed class AnchoredPopover(IJSEnvironment js)
 
     private async Task OpenAsync(ElementReference popover, ElementReference anchor, ElementReference trigger, Func<ValueTask>? onOpened, bool keepsFocus, PopoverAlignment alignment, PopoverFocus focus, string? focusSelector)
     {
-        // A failed attach leaves the popover closed, so the next sync attaches again.
-        _isOpen = await AttachCoreAsync(popover, new AttachOptions { Anchor = anchor, KeepsFocus = keepsFocus, Align = alignment switch { PopoverAlignment.Start => "start", PopoverAlignment.End => "end", _ => "auto" }, FocusSelector = focusSelector });
-
-        if (!_isOpen)
+        // The popover opens in the attach's own call. A failed attach or opening leaves the popover closed, with nothing attached, so the
+        // next sync opens it again.
+        _isOpen = await AttachCoreAsync(popover, new AttachOptions
         {
-            return;
-        }
+            Anchor = anchor,
+            KeepsFocus = keepsFocus,
+            Align = alignment switch { PopoverAlignment.Start => "start", PopoverAlignment.End => "end", _ => "auto" },
+            FocusSelector = focusSelector,
+            Opening = new OpeningOptions { Trigger = trigger, Focus = focus switch { PopoverFocus.First => "first", PopoverFocus.Last => "last", _ => null } },
+        });
 
-        // An open that didn't run leaves the popover closed, as a failed attach does, so the next sync opens it again.
-        if (!await InvokeAsync("open", trigger, focus switch { PopoverFocus.First => "first", PopoverFocus.Last => "last", _ => null }))
-        {
-            _isOpen = false;
-            await DetachAsync();
-
-            return;
-        }
-
-        if (onOpened is not null)
+        if (_isOpen && onOpened is not null)
         {
             await onOpened();
         }
@@ -93,5 +87,16 @@ public sealed class AnchoredPopover(IJSEnvironment js)
         public required string Align { get; init; }
 
         public required string? FocusSelector { get; init; }
+
+        public required OpeningOptions Opening { get; init; }
+    }
+
+    /// <summary>The opening the script shows the popover with as it attaches: the trigger focus returns to, and where the focus lands.</summary>
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
+    private sealed record OpeningOptions
+    {
+        public required ElementReference Trigger { get; init; }
+
+        public required string? Focus { get; init; }
     }
 }

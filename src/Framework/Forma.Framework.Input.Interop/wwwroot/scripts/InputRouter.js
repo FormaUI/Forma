@@ -226,8 +226,10 @@ export function configure(options = {}) {
  *   A .NET reference that receives actions no route handles in script, through HandleInputActionAsync, and dismissals through HandleDismissAsync.
  * @param {{ parent?: Element | null, within?: Element[] } | null} placement
  *   The parent and the elements counted as inside, given apart from the profile when the profile is shared between instances.
+ * @param {boolean} isActive
+ *   Whether the registration is held active from the start, as `activate()` holds it, so a .NET caller registers and activates in one call.
  */
-export function register(element, profile = {}, owner = null, placement = null) {
+export function register(element, profile = {}, owner = null, placement = null, isActive = false) {
     // A reference that resolved to nothing names an element already gone, which no scope can stand on.
     if (!(element instanceof Element)) {
         return null;
@@ -246,6 +248,10 @@ export function register(element, profile = {}, owner = null, placement = null) 
     }
 
     const registration = scope.add(contributedProfile, owner);
+
+    if (isActive) {
+        registration.activate();
+    }
 
     if (isFirst) {
         replayHeldKeys(element);

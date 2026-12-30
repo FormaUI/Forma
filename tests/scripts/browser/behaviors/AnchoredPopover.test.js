@@ -125,6 +125,36 @@ describe('AnchoredPopover', () => {
         });
     });
 
+    describe('opening as it attaches', () => {
+        it('shows the popover, lands the focus where the opening names and holds its trigger, in the attach', () => {
+            popover.innerHTML = '<button id="first">First</button><button id="last">Last</button>';
+            const handle = attach(popover, { anchor, opening: { trigger: anchor, focus: 'last' } });
+            const focused = document.activeElement?.id;
+
+            handle.close(true);
+
+            expect(popover.showPopover).toHaveBeenCalledOnce();
+            expect(focused).toBe('last');
+            expect(document.activeElement?.id).toBe('anchor');
+        });
+
+        it('stays closed where no opening is given', () => {
+            attach(popover, { anchor });
+
+            expect(popover.showPopover).not.toHaveBeenCalled();
+        });
+
+        it('throws an opening that fails, leaving nothing it observed', () => {
+            const failure = new Error('The anchor could not be measured.');
+            anchor.getBoundingClientRect = () => {
+                throw failure;
+            };
+
+            expect(() => attachAnchoredPopover(popover, { anchor, opening: { trigger: anchor } })).toThrow(failure);
+            expect(resizes.latest().isConnected).toBe(false);
+        });
+    });
+
     it('places the popover below the anchor when it fits', () => {
         const handle = attach(popover, { anchor });
 

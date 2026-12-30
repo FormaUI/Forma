@@ -25,6 +25,10 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
     public bool IsAttached
         => _handle is not null;
 
+    /// <summary>Imports the module ahead of its first attach, so the attach crosses without waiting on the import, and reports whether it loaded.</summary>
+    public ValueTask<bool> PreloadAsync()
+        => _module.PreloadAsync();
+
     /// <summary>Attaches the module and reports whether it attached.</summary>
     protected async ValueTask<bool> AttachCoreAsync(params object?[] args)
     {

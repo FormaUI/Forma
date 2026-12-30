@@ -179,11 +179,34 @@ public sealed class InputRegistrationTests
             var heldActive = registration.IsActive;
             await registration.SyncAsync(Element, Profile, isActive: false);
 
-            // Assert
+            // Assert — registered active in the one call that registers it
+            var register = Assert.Single(script.Module.Calls, call => call.Identifier == "register");
             Assert.Multiple(
                 () => Assert.True(heldActive),
+                () => Assert.Equal(true, register.Arguments![4]),
                 () => Assert.False(registration.IsActive),
-                () => Assert.Equal(["activate", "release"], script.Handle.Calls.Select(call => call.Identifier).Where(identifier => identifier is "activate" or "release")));
+                () => Assert.Equal(["release"], script.Handle.Calls.Select(call => call.Identifier).Where(identifier => identifier is "activate" or "release")));
+        }
+
+        [Fact]
+        public async Task Should_activate_a_registration_made_inactive_once_asked()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var script = new RecordingScript();
+            await using var router = CreateRouter(script, loggerFactory);
+            await using var registration = new InputRegistration(router, CreateOwner(loggerFactory));
+
+            // Act
+            await registration.SyncAsync(Element, Profile);
+            await registration.SyncAsync(Element, Profile, isActive: true);
+
+            // Assert
+            var register = Assert.Single(script.Module.Calls, call => call.Identifier == "register");
+            Assert.Multiple(
+                () => Assert.Equal(false, register.Arguments![4]),
+                () => Assert.True(registration.IsActive),
+                () => Assert.Equal(["activate"], script.Handle.Calls.Select(call => call.Identifier).Where(identifier => identifier is "activate" or "release")));
         }
     }
 

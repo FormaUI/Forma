@@ -553,7 +553,7 @@
             cut.Find(".forma-dropdown-menu-trigger").Click();
             var popover = cut.FindComponent<FormaPopover>().Instance;
             var items = cut.FindComponents<FormaDropDownMenuItem>().Select(item => item.Instance.RootElement.Id).ToList();
-            var opensOnFirst = ctx.JSInterop.Invocations.Any(invocation => invocation.Identifier == "open" && Equals(invocation.Arguments[^1], "first"));
+            var opensOnFirst = ctx.JSInterop.Invocations.Any(invocation => invocation.Identifier == "attach" && GetOpeningFocus(invocation) == "first");
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
             cut.FindAll("[role=menuitem]")[0].FocusIn();
 
@@ -741,6 +741,15 @@
         // The keys the items' elements carry, in the order the page holds them, which the browser answers the menu's order with.
         private static string[] GetItemKeys(IRenderedComponent<ContainerFragment> cut)
             => [.. cut.FindAll("[role^=menuitem]").Select(element => element.GetAttribute("data-rid")!)];
+
+        // Where an attach's opening lands the focus, as its options name it to the script.
+        private static string? GetOpeningFocus(JSRuntimeInvocation attach)
+        {
+            var options = attach.Arguments[1]!;
+            var opening = options.GetType().GetProperty("Opening")!.GetValue(options)!;
+
+            return (string?)opening.GetType().GetProperty("Focus")!.GetValue(opening);
+        }
 
         private static List<string> GetFocused(BunitJSInterop js)
             => [.. js.Invocations

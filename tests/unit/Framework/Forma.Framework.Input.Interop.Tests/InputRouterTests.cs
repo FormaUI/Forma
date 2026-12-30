@@ -148,6 +148,50 @@ public sealed class InputRouterTests
                 () => Assert.Null(scope),
                 () => Assert.True(handle.IsDisposed));
         }
+
+        [Fact]
+        public async Task Should_register_a_scope_held_active_in_the_one_call()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "register" ? handle : null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var scope = await router.RegisterAsync<object>(Element, Profile, isActive: true);
+
+            // Assert
+            var register = Assert.Single(module.Recorder.Calls);
+            Assert.Multiple(
+                () => Assert.Equal("register", register.Identifier),
+                () => Assert.Equal(true, register.Arguments![4]),
+                () => Assert.True(scope?.IsActive));
+        }
+
+        [Fact]
+        public async Task Should_import_its_script_ahead_once_for_the_registrations_after_it()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "register" ? handle : null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var isLoaded = await router.PreloadAsync();
+            var importsBefore = runtime.Recorder.GetCalls("import").Count;
+            var scope = await router.RegisterAsync<object>(Element, Profile);
+
+            // Assert — one import, made by the preload, and the registration sent on the module it loaded
+            Assert.Multiple(
+                () => Assert.True(isLoaded),
+                () => Assert.Equal(1, importsBefore),
+                () => Assert.Single(runtime.Recorder.GetCalls("import")),
+                () => Assert.NotNull(scope));
+        }
     }
 
     public sealed class KeyShortcuts

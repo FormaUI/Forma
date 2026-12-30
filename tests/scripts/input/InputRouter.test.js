@@ -932,6 +932,16 @@ describe('InputRouter registrations', () => {
         expect(describeScope(popup()).active).toBe(false);
     });
 
+    it('holds a registration made active from the start, as activating it at once does', () => {
+        const registration = register(popup(), {}, null, null, true);
+        handles.push(registration);
+        const unheld = scope(grid(), {});
+
+        expect([registration.isActive, describeScope(popup()).active]).toEqual([true, true]);
+        expect([unheld.isActive, describeScope(grid()).active]).toEqual([false, false]);
+        expect(stack()).toHaveLength(1);
+    });
+
     it('registers nothing on an element reference that resolved to nothing', () => {
         expect(register(null, { modal: true })).toBeNull();
         expect(stack()).toEqual([]);
