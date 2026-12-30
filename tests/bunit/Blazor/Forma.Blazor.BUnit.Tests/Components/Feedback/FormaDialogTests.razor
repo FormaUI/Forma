@@ -81,6 +81,22 @@
         }
 
         [Fact]
+        public void Should_be_named_by_the_element_its_host_names_when_it_has_no_title()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDialog Opened="false" OnClose="@(() => { })" aria-labelledby="notice-heading">
+                    <Body><h2 id="notice-heading">Connection Interrupted</h2></Body>
+                </FormaDialog>);
+
+            // Assert
+            Assert.Equal("notice-heading", cut.Find("dialog").GetAttribute("aria-labelledby"));
+        }
+
+        [Fact]
         public void Should_render_child_content()
         {
             // Arrange

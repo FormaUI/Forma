@@ -53,6 +53,11 @@
 
 - **A text area's scrolled lines** pass out of sight a step beneath its floated label, where they ran right up to it.
 
+### Fixed issues
+
+- **A `FormaDialog` with no `Title`** keeps the `aria-labelledby` its host gives it, so a heading in its body names it.
+  The dialog wrote its own label after the host's attributes, which took the host's away where it shows no title.
+
 ## `1.0.0-rc.8`
 
 *December 28, 2026*

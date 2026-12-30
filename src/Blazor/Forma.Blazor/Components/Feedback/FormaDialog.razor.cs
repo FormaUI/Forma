@@ -82,6 +82,10 @@ public sealed partial class FormaDialog : FormaElementBase
     private string CancelLabel =>
         CancelText ?? (Options.ShowCancelAction && !Options.ShowConfirmAction ? L["Close"] : L["Cancel"]);
 
+    // The title names a dialog that shows one, and a dialog without one keeps the name its host gives it.
+    private string? LabelledBy
+        => ShowHeader ? TitleId : AdditionalAttributes?.GetValueOrDefault("aria-labelledby")?.ToString();
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {

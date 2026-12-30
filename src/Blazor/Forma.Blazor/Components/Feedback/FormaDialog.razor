@@ -6,7 +6,7 @@
         style="@RootStyle"
         @attributes="AdditionalAttributes"
         @ref="RootElement"
-        aria-labelledby="@(ShowHeader ? TitleId : null)"
+        aria-labelledby="@LabelledBy"
         aria-busy="@(Busy ? "true" : null)"
         @onclose="HandleDialogClose">
     <div class="forma-dialog-dialog">
