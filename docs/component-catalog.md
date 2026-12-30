@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with one line of what it is. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**90 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**90 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -123,9 +123,8 @@ src/Blazor/
 │   └── ✅ FormaExplorer
 ├── (1 / 1) Forma.Blazor.Maps/
 │   └── ✅ FormaWorldMap
-└── (1 / 2) Forma.Blazor.Server/Components/Page/
-    ├── ✅ FormaPageHead
-    └── ◐ FormaReconnectNotice
+└── (1 / 1) Forma.Blazor.Server/Components/Page/
+    └── ✅ FormaPageHead
 ```
 
 ## Components
