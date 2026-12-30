@@ -3511,9 +3511,9 @@ function Get-PathOwner {
 # licenses and the list of each package's files.
 $script:UnbuiltPath = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1|eng/package-files\.txt)$'
 
-# Those the example hosts' checks read: the examples, and the list of each package's files, which the examples' pack
-# checks each package against.
-$script:ExampleInputPath = '^examples/|^eng/package-files\.txt$'
+# Those the example hosts' checks read: the examples but for their documents, and the list of each package's files,
+# which the examples' pack checks each package against.
+$script:ExampleInputPath = '^examples/(?!.*\.md$)|^eng/package-files\.txt$'
 
 <#
 .SYNOPSIS

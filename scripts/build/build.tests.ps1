@@ -1478,6 +1478,7 @@ try {
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
             Document  = & $names @('docs/proposals/verification-design.md')
+            ExamplesReadme = & $names @('examples/README.md')
             ReadDocument = & $names @('docs/component-catalog.md')
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
@@ -1493,6 +1494,7 @@ try {
         if ($reached.Page.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Page.Name -contains 'MenusTests+DropDownMenu') { "a check page reached $($reached.Page.Name -join ', ') rather than the checks opening it" }
         if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
+        if (@($reached.ExamplesReadme).Count -ne 0) { "the examples' README reached $(@($reached.ExamplesReadme).Name -join ', ')" }
         if ((@($reached.ReadDocument).Name -join ', ') -ne 'RenderModeInventoryTests') { "the component catalog reached $(@($reached.ReadDocument).Name -join ', ') rather than the inventory reading it" }
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
