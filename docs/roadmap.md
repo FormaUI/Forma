@@ -10,7 +10,6 @@
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | Implementing | The popover's open in one crossing after its render, measured in paired runs |
 | 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | `1.0.0-rc.9` | Implementing | The affected set naming the test projects a change reaches, then items 1 and 2, each measured in paired runs |
 
 ### Next
@@ -40,6 +39,7 @@
 | 85 | A stepper drawing every name whole at any width, rendered statically or measured, for [a host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), as [the decision](decisions.md#a-stepper-draws-every-name-whole) holds | `1.0.0-rc.9` | — |
 | 80 | Content inside a text box at its line's end and inside a text area in its bottom strip, for [a host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), as [the decision](decisions.md#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip) holds | `1.0.0-rc.9` | — |
 | 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](proposals/reconnect-notice-design.md) sets out and [its plan](proposals/reconnect-notice-implementation-plan.md) carries out | `1.0.0-rc.9` | — |
+| 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | — |
 
 ## Outstanding work
 
