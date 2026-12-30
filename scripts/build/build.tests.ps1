@@ -435,12 +435,15 @@ try {
     $null = New-Item -ItemType Directory -Path (Join-Path $solutionBuildTree 'Thing') -Force
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'global.json') -Destination $solutionBuildTree
     Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Build.props') -Value '<Project />'
-    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Build.targets') -Value '<Project />'
+    # Every build of a project marks it, so a test run that builds first is told from one that runs on the build on disk.
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Build.targets') -Value '<Project><Target Name="MarkBuild" AfterTargets="Build"><Touch Files="$(MSBuildProjectDirectory)/obj/built.mark" AlwaysCreate="true" /></Target></Project>'
     Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Packages.props') -Value '<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>'
     Set-Content -LiteralPath (Join-Path $solutionBuildTree '.editorconfig') -Value 'root = true'
     Set-Content -LiteralPath (Join-Path $solutionBuildTree '.gitignore') -Value 'obj/', 'bin/', 'artifacts/'
     Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Forma.slnx') -Value '<Solution><Project Path="Thing/Thing.csproj" /></Solution>'
-    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Thing' 'Thing.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>'
+    # A test project dotnet test builds and starts, which needs no package: it runs no test, and its run fails for that.
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Thing' 'Thing.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType><IsTestProject>true</IsTestProject><IsTestingPlatformApplication>true</IsTestingPlatformApplication></PropertyGroup></Project>'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Thing' 'Program.cs') -Value 'namespace Probe; public static class Program { public static int Main() => 0; }'
     $valueFile = Join-Path $solutionBuildTree 'Thing' 'Value.cs'
     Set-Content -LiteralPath $valueFile -Value 'namespace Probe; public static class Value { public const string Text = "first-value"; }'
     git -C $solutionBuildTree init --quiet
@@ -499,9 +502,13 @@ try {
         $result.ConfiguredHolds = & $holds
         $result.ConfiguredRelease = Test-Path -LiteralPath (Join-Path $Root 'Thing' 'obj' 'Release')
 
-        # A test run takes the build where the record holds and builds first where it doesn't. The tree holds no test
-        # project, so each run finds none to run, and what it says before it runs is what tells the two apart.
-        $testRun = { @(Test-Solution -Context $context 6>&1 | ForEach-Object { "$_" }) -join "`n" }
+        # A test run takes the build where the record holds and builds first where it doesn't, which the build's mark tells.
+        $mark = Join-Path $Root 'Thing' 'obj' 'built.mark'
+        $testRun = {
+            Remove-Item -LiteralPath $mark -Force -ErrorAction SilentlyContinue
+            $said = @(Test-Solution -Context $context 6>&1 | ForEach-Object { "$_" }) -join "`n"
+            [pscustomobject]@{ Built = Test-Path -LiteralPath $mark; Said = $said }
+        }
         $result.OnBuild = & $testRun
         Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "tested-value"; }'
         $result.Unbuilt = & $testRun
@@ -523,8 +530,8 @@ try {
         if (-not $built.Configured.Built -or -not $built.ConfiguredText) { "the build with the environment naming the Release configuration didn't build the Debug one: $($built.Configured.Said)" }
         if ($built.ConfiguredRelease) { 'the build with the environment naming the Release configuration built it' }
         if (-not $built.ConfiguredHolds) { 'the record of the build with the environment naming another configuration did not hold' }
-        if ($built.OnBuild -notmatch 'so the tests run on it') { "the test run where the record held didn't run on the build: $($built.OnBuild)" }
-        if ($built.Unbuilt -match 'so the tests run on it') { "the test run after a change ran on the build the record held for: $($built.Unbuilt)" }
+        if ($built.OnBuild.Built -or $built.OnBuild.Said -notmatch 'so the tests run on it') { "the test run where the record held built first: $($built.OnBuild.Said)" }
+        if (-not $built.Unbuilt.Built -or $built.Unbuilt.Said -match 'so the tests run on it') { "the test run after a change didn't build first: $($built.Unbuilt.Said)" }
     )
     $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
