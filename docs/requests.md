@@ -31,7 +31,7 @@ project that answers it.
 
 ## 101. Forma's verification runs take less of the machine's time, each change measured
 
-*In progress · `1.0.0-rc.9`*
+*In progress · items 1 and 2 in `1.0.0-rc.9`, items 3 to 7 after it, as [the decision](decisions.md#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) holds*
 
 - **Need** — for Dev-Workflows: Forma's builds, tests and gates take less of the machine's time. Each change is kept
   only where paired runs before and after it show it helps under the machine's usual load, and none gives up

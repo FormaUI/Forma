@@ -27,6 +27,64 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## Forma takes Dev-Workflows `1.0.0-rc.11` once it's published
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** Forma moves from Dev-Workflows `1.0.0-rc.10` to `1.0.0-rc.11` once that release is published, in a
+  commit of its own, `build: take Dev-Workflows 1.0.0-rc.11`, migrating as its notes say and closing the requests it
+  answers.
+- **Why:** the maintainer set it.
+- **Alternatives:** waiting for the maintainer's word on each release.
+
+## `1.0.0-rc.9` carries request 101's first two items, and the rest wait for the release after it
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.9` carries Dev-Workflows' request 101's items 1 and 2, a build and a test run that take the
+  build on disk where its record holds, with the affected set naming the test projects a change reaches. Its items 3 to
+  7 wait for the release after `1.0.0-rc.9`.
+- **Why:** items 1 and 2 are built and measured, a build with no change taking about 3 seconds where it took about
+  100, and a test run about 5 where it took about 30. Items 3 to 7 would hold the release for work not yet started.
+- **Alternatives:** `1.0.0-rc.9` waiting for every item.
+- **Supersedes:** in part, [`1.0.0-rc.9` carries the work in progress, next and on dev](#100-rc9-carries-the-work-in-progress-next-and-on-dev):
+  what it carries of request 101.
+
+## The affected set moves to Dev-Workflows' `Get-AffectedSet` after `1.0.0-rc.9`, from a design
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** after `1.0.0-rc.9`, Forma's affected set moves to Dev-Workflows' `Get-AffectedSet` and
+  `Invoke-AffectedSet`, with a check map, `.config/checks.json`, and a record of passes keyed by their inputs'
+  content. The move changes how the build is built, so it starts from a design the maintainer approves.
+- **Why:** the tooling every project follows already selects checks and skips a check whose inputs passed, so Forma's
+  own reach code would be one copy of it to keep.
+- **Alternatives:** keeping Forma's own affected set, `affected.ps1`, which
+  [the decision on the test projects](#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read)
+  extended.
+
+## This machine reads a path past 260 characters
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** Windows' `LongPathsEnabled` is 1 on the machine Forma is built on, so a build in a worktree slot reads
+  a path past 260 characters.
+- **Why:** three test projects' Microsoft.Testing.Platform input caches lie 272 to 276 characters deep in a slot,
+  which a build read as missing where the setting was 0, so those projects compiled again on every build. With it at
+  1, a build with no change leaves their assemblies as they were.
+- **Alternatives:** shorter slot paths, which every slot and the tooling that names them would follow.
+
+## Resume pressed during a Blazor pause reloads the page
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** the reconnect notice reloads the page where Blazor answers Resume with `false`, a pause still under
+  way among those answers, as [its design](proposals/reconnect-notice-design.md#the-states) states.
+- **Why:** Blazor answers `resumeCircuit()` with `false` during a pause as it does for a circuit the server can't
+  resume, and dispatches no state as the pause ends, so the notice can't tell the two apart.
+- **Alternatives:** waiting a fixed time and asking again, which guesses Blazor's timing; reading Blazor's private
+  state, which no contract holds.
+
 ## The affected set names the test projects a change reaches, by their references and the paths their tests read
 
 *December 30, 2026 · Decided by a session, building Dev-Workflows' request 101 · Accepted · In force*
@@ -55,8 +113,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     repository to say what its code already names.
   - Dev-Workflows' `Get-AffectedSet` and `Invoke-AffectedSet`, with a check map, `.config/checks.json`, that names
     each check, the command that runs it and what reaches it, and a record of passes keyed by their inputs' content,
-    which skips a check whose inputs already passed. Moving to them changes how the area is built, which is the
-    maintainer's to decide, and the session proposes it to him.
+    which skips a check whose inputs already passed. The affected set moves to them after `1.0.0-rc.9`, as
+    [the maintainer decided](#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design).
 
 ## A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it
 
@@ -108,7 +166,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## `1.0.0-rc.9` carries the work in progress, next and on dev
 
-*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+*December 30, 2026 · Decided by the maintainer · Accepted · Superseded in part on December 30, 2026, by [`1.0.0-rc.9` carries request 101's first two items, and the rest wait for the release after it](#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it): what it carries of request 101*
 
 - **Decision:** `1.0.0-rc.9` carries every change the roadmap plans: the work in progress, the hosts' requests 96, 99
   and 102 and the popover's open in one crossing; the work next, Dev-Workflows' request 101; and the changes on dev,
@@ -3157,6 +3215,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [Forma takes Dev-Workflows `1.0.0-rc.11` once it's published](#forma-takes-dev-workflows-100-rc11-once-its-published)
+- [`1.0.0-rc.9` carries request 101's first two items, and the rest wait for the release after it](#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it)
 - [`1.0.0-rc.9` carries the work in progress, next and on dev](#100-rc9-carries-the-work-in-progress-next-and-on-dev)
 - [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own)
 - [`1.0.0-rc.7`'s candidate takes the fixes its pre-test found](#100-rc7s-candidate-takes-the-fixes-its-pre-test-found)
@@ -3185,6 +3245,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [The affected set moves to Dev-Workflows' `Get-AffectedSet` after `1.0.0-rc.9`, from a design](#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design)
+- [This machine reads a path past 260 characters](#this-machine-reads-a-path-past-260-characters)
 - [The affected set names the test projects a change reaches, by their references and the paths their tests read](#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read)
 - [A commit re-signed with its tree unchanged lands on the full run its tree passed](#a-commit-re-signed-with-its-tree-unchanged-lands-on-the-full-run-its-tree-passed)
 - [The Linux tier removes, as it starts, what no run uses](#the-linux-tier-removes-as-it-starts-what-no-run-uses)
@@ -3338,6 +3400,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page)
 - [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
 - [A stepper draws every name whole](#a-stepper-draws-every-name-whole)
 - [A field's controls center on its box](#a-fields-controls-center-on-its-box)

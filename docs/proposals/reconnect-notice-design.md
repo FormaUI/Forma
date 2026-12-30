@@ -102,6 +102,10 @@ can't be reached, the notice stays in its failed state.
 **Resume asks Blazor to resume the circuit.** Where the server can't resume it, the page reloads. Where the server
 can't be reached, the notice shows its resume-failed state.
 
+**Resume pressed during a pause reloads the page.** Blazor answers `resumeCircuit()` with `false` while it is still
+pausing the circuit, as it answers for a circuit the server can't resume, and dispatches no state as the pause ends.
+The notice can't tell the two apart, so it reloads the page on `false`.
+
 **A page hidden while it failed retries once shown.** A phone that sleeps through Blazor's last attempt retries as the
 reader comes back to it, rather than waiting for the reader to press Retry.
 
@@ -156,13 +160,6 @@ language. Each language then says "1 second" and "5 seconds" in its own words an
 - **WebAssembly, and Auto once it runs in WebAssembly:** the page has no circuit, so the notice never opens.
 - **Static rendering:** the page has no circuit, so the notice never opens.
 - **Blazor Hybrid:** a web view has no circuit, and its host renders no `App.razor` for the notice.
-
-## Open points
-
-- **Resume pressed while Blazor is still pausing the circuit reloads the page.** Blazor answers `resumeCircuit()`
-  with `false` while a pause is under way, as it answers for a circuit the server can't resume, and dispatches no
-  state as the pause ends. The notice can't tell the two apart or wait for the pause, so it reloads on `false`, as
-  Blazor's own behavior leaves it.
 
 ## Verification
 

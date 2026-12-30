@@ -8,13 +8,14 @@
 
 ### In progress
 
-| # | Work | Target | Stage | Next step |
-| ---: | --- | --- | --- | --- |
-| 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | `1.0.0-rc.9` | Implementing | The affected set naming the test projects a change reaches, then items 1 and 2, each measured in paired runs |
+*None.*
 
 ### Next
 
-*None.*
+| # | Work | Target | Expected outcome |
+| ---: | --- | --- | --- |
+| 87 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 3 to 7, as [the decision](decisions.md#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) holds | After `1.0.0-rc.9` | Each item kept where its paired runs show it helps, and what was found for each left unchanged |
+| 88 | The affected set moved to Dev-Workflows' `Get-AffectedSet`, as [the decision](decisions.md#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design) holds | After `1.0.0-rc.9` | A design the maintainer approves, then Forma's checks in a check map that `Get-AffectedSet` reads, and `affected.ps1`'s own reach gone |
 
 ### Blocked
 
@@ -24,6 +25,7 @@
 | 51 | [NVDA's focus moves onto a field's suggestion list as the list opens, so whether it reads the caret's moves and a deleted character while the list is open is unchecked](decisions.md#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked) | — | Outstanding | The maintainer's check by hand |
 | 53 | `@field.suggestions`, the DOMQL vocabulary [the suggestions design](proposals/suggestions-design.md#where-each-part-lives) names, isn't built | — | Outstanding | #42, whose request model every capability's vocabulary lands with |
 | 59 | The locale lint takes 32 seconds, loading the solution | — | Outstanding | A Locali release whose lint takes less |
+| 89 | Forma taking Dev-Workflows `1.0.0-rc.11`, as [the decision](decisions.md#forma-takes-dev-workflows-100-rc11-once-its-published) holds | — | Outstanding | Dev-Workflows publishing `1.0.0-rc.11` |
 
 ## Needs a decision
 
@@ -40,6 +42,7 @@
 | 80 | Content inside a text box at its line's end and inside a text area in its bottom strip, for [a host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), as [the decision](decisions.md#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip) holds | `1.0.0-rc.9` | — |
 | 79 | A notice in Forma's style while the circuit reconnects, for [a host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), as [its design](proposals/reconnect-notice-design.md) sets out and [its plan](proposals/reconnect-notice-implementation-plan.md) carries out | `1.0.0-rc.9` | — |
 | 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | `1.0.0-rc.9` | — |
+| 82 | A build and a test run that take the build on disk where its record holds, and the affected set naming the test projects a change reaches, for [Dev-Workflows' request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 1 and 2, as [the decision](decisions.md#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read) holds | `1.0.0-rc.9` | — |
 
 ## Outstanding work
 
