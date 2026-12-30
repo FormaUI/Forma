@@ -355,9 +355,12 @@ public sealed class PickersTests
             await ComponentChecks.WaitForInputRouteAsync(page, "#check", "combobox.choose");
 
             // Assert — the field names an option that is drawn, and nothing is committed until Enter
-            await Assertions.Expect(page.Locator("#check-list [role=option]")).ToHaveCountAsync(1);
-            var activeId = await field.GetAttributeAsync("aria-activedescendant");
-            await Assertions.Expect(page.Locator($"#{activeId}")).ToHaveTextAsync("(UTC−05:00) Bogotá");
+            var option = page.Locator("#check-list [role=option]");
+            await Assertions.Expect(option).ToHaveCountAsync(1);
+            await Assertions.Expect(option).ToHaveTextAsync("(UTC−05:00) Bogotá");
+            var optionId = await option.GetAttributeAsync("id");
+            Assert.NotNull(optionId);
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", optionId);
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
             await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("3");
