@@ -50,6 +50,7 @@
   A host that reported the same person again to have the page built anew keys what has to be built anew by what
   changed instead, such as its tenant. This answers
   [a host's request 97](docs/requests.md#97-an-authorize-route-view-keeps-its-page-when-the-authentication-state-carries-the-same-person-again).
+
 - **A text area's scrolled lines** pass out of sight a step beneath its floated label, where they ran right up to it.
 
 ## `1.0.0-rc.8`
