@@ -370,7 +370,7 @@
     "Social post": "פוסט לרשת חברתית",
     "Comment": "תגובה",
     "Content Inside the Field": "תוכן בתוך השדה",
-    "EndContent stands at the start of the strip along the field's bottom, the count at its end, where a small button acts on what the field holds. Every line keeps the field's full width and stays clear of the strip, and Tab reaches the button after the field.": "EndContent עומד בתחילת הרצועה שלאורך תחתית השדה, והמונה בסופה, שם כפתור קטן פועל על מה שהשדה מחזיק. כל שורה שומרת על מלוא רוחב השדה ונשארת מחוץ לרצועה, ו-Tab מגיע לכפתור אחרי השדה.",
+    "EndContent stands at the end of the strip along the field's bottom, after the count, where a small button acts on what the field holds. Every line keeps the field's full width and stays clear of the strip, and Tab reaches the button after the field.": "EndContent עומד בסוף הרצועה שלאורך תחתית השדה, אחרי המונה, שם כפתור קטן פועל על מה שהשדה מחזיק. כל שורה שומרת על מלוא רוחב השדה ונשארת מחוץ לרצועה, ו-Tab מגיע לכפתור אחרי השדה.",
     "Add a Mention": "הוספת אזכור",
     "Validate": "אמת",
     "Updating on Change": "עדכון בשינוי",

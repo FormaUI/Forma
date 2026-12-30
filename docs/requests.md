@@ -83,19 +83,22 @@ project that answers it.
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
   the box: at the end of a text box's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand in
-  theirs, and at the start of the strip along a text area's bottom, where its count stands at the end. The typed text
-  never runs beneath it, the box keeps its full width, the content follows the field in the tab order, and it keeps its
-  touch target under a coarse pointer and its place in a right-to-left page.
+  theirs, and at the end of the strip along a text area's bottom, after its count with a gap between them. The typed
+  text never runs beneath it, the box keeps its full width, the content follows the field in the tab order, and it
+  keeps its touch target under a coarse pointer and its place in a right-to-left page.
   - The case: a host's workspace offers a field's tags through an @ button beside the box, which narrows the field, so
     a form's tagged and plain fields don't line up, and the button reads as apart from the field it writes into.
+  - A text area's strip reads `X / Y    @` left to right, the count, a gap, then the content, in the area's bottom
+    end corner, mirrored right to left. Where the area shows no count, the content still stands at the strip's end.
 - **Current workaround** — the host keeps the button beside the field, and lays nothing over Forma's box.
 - **Acceptance** — a Forma release whose tests show the content inside each box, the text kept clear of it, and the
   tab order going from the field to the content, left to right and right to left. The host, having taken it, draws a
   tagged field's @ inside its box, and a form's tagged and plain fields line up.
 - **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): both take `EndContent`. A text box holds it at its line's
-  end, centered on the box, and a text area at the start of the strip along its bottom, the count at the strip's end.
-  Browser checks find the content clear of the text and the label in either direction, a finger's target under a touch
-  screen, and the focus moving from the box to the content in either direction.
+  end, centered on the box, and a text area at the end of the strip along its bottom, after the count. Browser checks
+  find the content clear of the text and the label, and in a text area at the strip's end after its count, in either
+  direction, a finger's target under a touch screen, and the focus moving from the box to the content in either
+  direction.
 
 ## 98. `Remove-Leftover`'s help states the window its items are judged by
 

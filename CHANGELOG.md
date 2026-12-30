@@ -23,8 +23,8 @@
 - **Content inside a text box or a text area**, such as a small button, through the new `EndContent` of `FormaTextBox`
   and `FormaTextArea`. A text box holds it at its end, centered on the box where a password box's reveal stands, in a
   column as wide as the content, so the text, the placeholder and the label stop short of it whatever it holds. A text
-  area holds it at the start of the strip along its bottom, the count at the strip's end, every line keeping the area's
-  full width clear of the strip. The content follows the box in the tab order in either direction, and a bare box's
+  area holds it at the end of the strip along its bottom, after the count, every line keeping the area's full width
+  clear of the strip. The content follows the box in the tab order in either direction, and a bare box's
   `Width` sizes the box and its content together. This answers
   [a host's request 99](docs/requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box).
 

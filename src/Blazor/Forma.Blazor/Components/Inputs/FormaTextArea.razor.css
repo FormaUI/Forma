@@ -1,8 +1,8 @@
 /* ============================================================
    FormaTextArea — CSS isolation
    The multi-line field, beneath its label's room in the field's
-   box, and the strip along its bottom, content at its start
-   and the character counter at its end.
+   box, and the strip along its bottom, the character counter
+   and then content at its end.
    ============================================================ */
 
 /* The counter strip, read by the area and by the count beside it: the count's own line plus the space keeping it off the last line. */
@@ -86,10 +86,11 @@
 }
 
 /* ---------- strip ---------- */
-/* Content at the area's end stands at the start of the strip along its bottom, the count at its end, the strip as tall as a
-   target. It's lifted over the area's last line as the count alone is, the area's padding keeping the caret's line and the
-   last line scrolled to clear of it, so every line keeps the area's full width. The strip lets the scroll bar show beside
-   it, and the content is opaque, as the count is, so a line scrolled past passes behind it rather than beneath it. */
+/* Content at the area's end stands at the end of the strip along its bottom, a group's space after the count, the strip as
+   tall as a target. It's lifted over the area's last line as the count alone is, the area's padding keeping the caret's
+   line and the last line scrolled to clear of it, so every line keeps the area's full width. The strip lets the scroll bar
+   show beside it, and the content is opaque, as the count is, so a line scrolled past passes behind it rather than
+   beneath it. */
 .forma-textarea-end-content,
 .forma-textarea-strip {
     --forma-textarea-count-block-size: var(--target-size-sm);
@@ -100,11 +101,12 @@
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: flex-end;
+    gap: var(--space-3);
     /* Its line and the space beneath it, lifted by the same, so it takes no height in the box and the area keeps its corner. */
     block-size: calc(var(--forma-textarea-count-block-size) + var(--space-2));
     margin-block-start: calc(-1 * var(--forma-textarea-count-block-size) - var(--space-2));
-    /* Clears the resize grip, as the count alone does. */
+    /* Clears the resize grip, as the count alone does, and the scroll bar of an area that scrolls, under every pointer. */
     margin-inline: var(--space-2) var(--space-4);
     padding-block-end: var(--space-2);
     pointer-events: none;
@@ -121,18 +123,13 @@
 
 .forma-textarea-strip > .forma-textarea-count {
     flex-shrink: 0;
-    margin-block: 0;
-    margin-inline: auto 0;
+    margin: 0;
 }
 
 @media (pointer: coarse) {
     .forma-textarea-end-content,
     .forma-textarea-strip {
         --forma-textarea-count-block-size: var(--target-size-touch);
-    }
-
-    .forma-textarea-strip {
-        margin-inline-end: var(--space-2);
     }
 }
 

@@ -27,6 +27,19 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A text area holds a host's content at its strip's end, after the count
+
+*December 30, 2026 · Decided by the maintainer, for a host's correction to its request 99 · Accepted · In force*
+
+- **Decision:** content a host gives `FormaTextArea` stands at the end of the strip along the area's bottom, a group's
+  space after the character count, mirrored right to left. Where the area shows no count, the content still stands at
+  the strip's end. A text box's content stays at the end of its line.
+- **Why:** the host drew the strip as the count, a gap, then the content, in the area's bottom end corner, which
+  `1.0.0-rc.9` takes so the host's text areas hold their content inside the box in that release.
+- **Alternatives:** the content at the strip's start, the count at its end, which the host's correction turned down.
+- **Supersedes:** in part, [A host's content stands at a text box's line end and in a text area's bottom strip](#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip):
+  where a text area's strip holds the content.
+
 ## `1.0.0-rc.9` is released once the take of Dev-Workflows `1.0.0-rc.11` lands
 
 *December 30, 2026 · Decided by the maintainer · Accepted · In force*
@@ -337,7 +350,7 @@ to confirm · Accepted · In force*
 
 ## A host's content stands at a text box's line end and in a text area's bottom strip
 
-*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 99 · Accepted · In force*
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 99 · Accepted · Superseded in part on December 30, 2026, by [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count): where a text area's strip holds the content*
 
 - **Decision:** content a host gives a text box or a text area stands inside the box, where it reads as one of the
   box's own:
@@ -3492,6 +3505,7 @@ to confirm · Accepted · In force*
 
 ### Components and services
 
+- [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count)
 - [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page)
 - [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
 - [A stepper draws every name whole](#a-stepper-draws-every-name-whole)

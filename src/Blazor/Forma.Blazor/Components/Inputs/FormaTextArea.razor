@@ -34,13 +34,13 @@
         }
         @if (EndContent is not null)
         {
-            @* The strip along the area's bottom, the content at its start and the count at its end. *@
+            @* The strip along the area's bottom, the count and then the content at its end. *@
             <div class="forma-textarea-strip">
-                <div class="forma-textarea-end">@EndContent</div>
                 @if (ShowCharacterCount)
                 {
                     @count
                 }
+                <div class="forma-textarea-end">@EndContent</div>
             </div>
         }
         else if (ShowCharacterCount)

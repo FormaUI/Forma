@@ -410,7 +410,7 @@ public sealed partial class InputsTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_stand_the_content_at_the_start_of_the_strip_along_its_bottom_clear_of_its_lines_in_either_direction(string runtime)
+        public async Task Should_stand_the_content_after_its_count_at_the_end_of_the_strip_along_its_bottom_clear_of_its_lines_in_either_direction(string runtime)
         {
             // Arrange — an area in each direction with a button in its strip, and content wider than a button, with a count and without
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
@@ -953,9 +953,9 @@ public sealed partial class InputsTests
     // What keeps the content of the text area id names from standing in the strip along its bottom, read once its label has
     // settled: the area narrower than the box holding it; a line of its text, or a scrolled area's last line, reaching into the
     // strip, or the content letting a line scrolled past show through it; the content lying beneath a line of its label, over the
-    // area's scroll bar or its count, reaching past the box, standing anywhere but at the strip's start or off the count's
-    // middle; a button `${id}-tag` among it smaller than the page's pointer takes, a finger's where it's coarse; and the area's
-    // lines cut off less than a step beneath its label's room.
+    // area's scroll bar or its count, reaching past the box, standing anywhere but at the strip's end, before its count or less
+    // than a step after it, or off the count's middle; a button `${id}-tag` among it smaller than the page's pointer takes, a
+    // finger's where it's coarse; and the area's lines cut off less than a step beneath its label's room.
     private const string ReadStripProblems = """
         async id => {
             const area = document.getElementById(id);
@@ -1000,7 +1000,8 @@ public sealed partial class InputsTests
             const isScrolledToEnd = area.scrollHeight > area.clientHeight && area.scrollTop + area.clientHeight >= area.scrollHeight - 1;
             const lines = area.value.split(String.fromCharCode(10)).length;
             const lastLineBottom = bounds.top + area.clientTop + parseFloat(style.paddingTop) + lines * parseFloat(style.lineHeight) - area.scrollTop;
-            const fromStart = isRightToLeft ? frame.right - content.right : content.left - frame.left;
+            const fromEnd = isRightToLeft ? content.left - frame.left : frame.right - content.right;
+            const afterCount = count ? (isRightToLeft ? count.left - content.right : content.left - count.right) : Infinity;
             const target = document.getElementById(`${id}-tag`)?.getBoundingClientRect();
             const least = matchMedia('(pointer: coarse)').matches ? 44 : 24;
             const labelRoom = frameElement.querySelector(':scope > .forma-field-label-room')?.getBoundingClientRect();
@@ -1016,7 +1017,8 @@ public sealed partial class InputsTests
                 ...(count && isOverContent(count) ? ["the content lies over its count"] : []),
                 ...(content.left < frame.left - 0.5 || content.right > frame.right + 0.5 || content.top < frame.top - 0.5 || content.bottom > frame.bottom + 0.5
                     ? ["the content reaches past the box drawing the area's look"] : []),
-                ...(fromStart < -0.5 || fromStart > 12.5 ? [`the content stands ${fromStart}px in from the strip's start`] : []),
+                ...(fromEnd < -0.5 || fromEnd > 20.5 ? [`the content stands ${fromEnd}px in from the strip's end`] : []),
+                ...(afterCount < 3.5 ? [`the content stands ${afterCount}px after its count`] : []),
                 ...(count && Math.abs((content.top + content.bottom) / 2 - (count.top + count.bottom) / 2) > 1 ? ["the content stands off the middle of the count's line"] : []),
                 ...(target && (target.width < least - 0.5 || target.height < least - 0.5) ? [`its button's target is ${target.width} by ${target.height}, less than ${least}`] : []),
                 ...(belowLabelRoom < 3.5 ? [`its lines are cut off ${belowLabelRoom}px beneath its label's room`] : []),

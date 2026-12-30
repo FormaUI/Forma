@@ -376,7 +376,7 @@
     "Social post": "Publicación social",
     "Comment": "Comentario",
     "Content Inside the Field": "Contenido Dentro del Campo",
-    "EndContent stands at the start of the strip along the field's bottom, the count at its end, where a small button acts on what the field holds. Every line keeps the field's full width and stays clear of the strip, and Tab reaches the button after the field.": "EndContent se ubica al inicio de la franja a lo largo de la parte inferior del campo, con el contador al final, donde un botón pequeño actúa sobre lo que contiene el campo. Cada línea conserva todo el ancho del campo y se mantiene fuera de la franja, y Tab llega al botón después del campo.",
+    "EndContent stands at the end of the strip along the field's bottom, after the count, where a small button acts on what the field holds. Every line keeps the field's full width and stays clear of the strip, and Tab reaches the button after the field.": "EndContent se ubica al final de la franja a lo largo de la parte inferior del campo, después del contador, donde un botón pequeño actúa sobre lo que contiene el campo. Cada línea conserva todo el ancho del campo y se mantiene fuera de la franja, y Tab llega al botón después del campo.",
     "Add a Mention": "Agregar una Mención",
     "Validate": "Validar",
     "Updating on Change": "Actualización al Cambiar",

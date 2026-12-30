@@ -38,7 +38,7 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
     /// <summary>The provider of the suggestions the field offers as the reader types one of its triggers.</summary>
     [Parameter] public ISuggestionProvider? Suggestions { get; set; }
 
-    /// <summary>The content standing inside the area at the start of the strip along its bottom, such as a small button, the count standing at the strip's end and every line clear of the strip.</summary>
+    /// <summary>The content standing inside the area at the end of the strip along its bottom, after the count, such as a small button, every line clear of the strip.</summary>
     [Parameter] public RenderFragment? EndContent { get; set; }
 
     private DomTextEdits _edits = default!;
