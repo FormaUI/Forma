@@ -218,6 +218,13 @@
     --forma-field-floated-label-end-room: var(--forma-field-label-end-room);
 }
 
+/* A multiline element's buttons stand in a strip beneath its lines rather than at the box's end, so its label keeps the
+   box's whole width whatever the strip holds. */
+.forma-field-multiline > .forma-field-box.forma-field-box-floating-label {
+    --forma-field-label-end-room: 0px;
+    --forma-field-floated-label-end-room: 0px;
+}
+
 /* An icon at the box's start, centered on the box, sets the label after it, where the value starts. */
 .forma-field-box-floating-label:has(.forma-field-start-icon) {
     --forma-field-label-start-room: var(--forma-field-start-icon-room);

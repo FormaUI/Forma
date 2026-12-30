@@ -427,6 +427,27 @@ public sealed partial class InputsTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_label_s_full_width_whatever_its_strip_holds_in_either_direction(string runtime)
+        {
+            // Arrange — an area with a count alone, and areas with a button in their strip and with content wider than a button
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+
+            // Act — the room each area's label, resting and floated, keeps clear at its end
+            var rooms = await page.EvaluateAsync<string[]>("""
+                () => ['check', 'wide-ltr', 'ended-ltr', 'wide-rtl', 'ended-rtl'].map(id => {
+                    const box = document.getElementById(id).closest('.forma-field-box');
+                    const room = part => getComputedStyle(box.querySelector(`:scope > ${part}`)).paddingInlineEnd;
+                    return `${room('.forma-field-label')} ${room('.forma-field-label-room')}`;
+                })
+                """);
+
+            // Assert — each keeps the room an area with no strip keeps
+            Assert.All(rooms[1..], room => Assert.Equal(rooms[0], room));
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_move_the_focus_from_the_area_to_the_content_in_its_strip_in_either_direction(string runtime)
         {
             // Arrange
