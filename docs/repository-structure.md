@@ -822,7 +822,7 @@ needs one project's tests doesn't wait for the whole gate:
 
 | Script | Does |
 |--------|------|
-| `compile.ps1` | Builds the solution, without tests or the format check |
+| `compile.ps1` | Builds the solution, without tests or the format check, and builds nothing where the build on disk is the solution's build of what the working tree holds, which passed |
 | `test.ps1` | Runs the tests: the solution's, the script tests, or both |
 | `format.ps1` | Verifies formatting |
 | `tasks.ps1` | Builds the task programs written in C# |

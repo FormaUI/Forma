@@ -92,6 +92,7 @@ $cases = @(
     }
 
     @{ Name = 'compile builds and does no more'; Script = 'compile.ps1'; Arguments = @(); Expect = @('-- build'); Reject = @('-- test', '-- format') }
+    @{ Name = 'compile builds nothing where the build on disk is the solution''s passing build of what the working tree holds'; Script = 'compile.ps1'; Arguments = @(); Expect = @('dotnet build, unless the build on disk is the solution''s build of what the working tree holds, which passed') }
     @{ Name = 'format checks formatting and does no more'; Script = 'format.ps1'; Arguments = @(); Expect = @('-- format'); Reject = @('-- build', '-- test') }
     @{ Name = 'tasks builds the task programs and does no more'; Script = 'tasks.ps1'; Arguments = @(); Expect = @('-- tasks'); Reject = @('-- build', '-- test') }
     @{ Name = 'tasks runs each test program once every entry point has built'; Script = 'tasks.ps1'; Arguments = @(); Expect = @('then dotnet run, each test program') }

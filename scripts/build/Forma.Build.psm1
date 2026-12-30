@@ -110,6 +110,7 @@ function Initialize-BuildContext {
         GateResults    = Join-Path $RepositoryRoot 'artifacts' 'gate'
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
         TestSelection  = Join-Path $RepositoryRoot 'artifacts' 'test' 'Forma.Test.slnf'
+        SolutionBuild  = Join-Path $RepositoryRoot 'artifacts' 'build' 'solution-build.json'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
         TemporaryFolder = Join-Path $RepositoryRoot '.sandbox' 'tmp'
         Progress       = Join-Path $RepositoryRoot 'artifacts' 'progress'
@@ -811,10 +812,82 @@ function Get-RunFileArtifact {
 
 <#
 .SYNOPSIS
-Builds the solution.
+Tells whether the build on disk is the solution's build of what the working tree holds now.
+
+.DESCRIPTION
+It is where the solution's last build that passed recorded what it was built from, as Build-Solution records it, and
+it was built from the files the working tree holds now, as Get-ChangedPath compares them, with the SDK that resolves
+from the repository now; and where every project of the solution has an assembly in its obj/Debug folder, none of them
+written since that build ended, so no build has written over it since.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Current
+What the working tree holds now, as Get-WorkingTreeState reads it.
+
+.PARAMETER Sdk
+The version of the SDK that resolves from the repository now.
+
+.OUTPUTS
+Whether the build on disk is the solution's build of what the working tree holds now.
+#>
+function Test-SolutionBuildRecord {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [psobject] $Current,
+        [Parameter(Mandatory)] [string] $Sdk
+    )
+
+    if (-not (Test-Path -LiteralPath $Context.SolutionBuild -PathType Leaf)) {
+        return $false
+    }
+
+    try {
+        $record = Get-Content -LiteralPath $Context.SolutionBuild -Raw | ConvertFrom-Json -AsHashtable
+    }
+    catch {
+        return $false
+    }
+
+    if ($record['sdk'] -ne $Sdk -or -not $record['head'] -or $null -eq $record['builtAt']) {
+        return $false
+    }
+
+    $changed = Get-ChangedPath -Context $Context -Previous ([pscustomobject]@{ Head = $record['head']; Files = $record['files'] ?? @{} }) -Current $Current
+
+    if ($null -eq $changed -or @($changed).Count -gt 0) {
+        return $false
+    }
+
+    $solutionFolder = Split-Path -Parent $Context.Solution
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+
+    foreach ($project in ([xml](Get-Content -LiteralPath $Context.Solution -Raw)).SelectNodes('//Project')) {
+        $folder = Split-Path -Parent (Join-Path $solutionFolder ($project.GetAttribute('Path') -replace '[\\/]', $separator))
+        $assemblies = @(Get-ChildItem -LiteralPath (Join-Path $folder 'obj' 'Debug') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.dll' -File })
+
+        if ($assemblies.Count -eq 0 -or @($assemblies | Where-Object { $_.LastWriteTimeUtc.Ticks -gt $record['builtAt'] }).Count -gt 0) {
+            return $false
+        }
+    }
+
+    $true
+}
+
+<#
+.SYNOPSIS
+Builds the solution, where the build on disk isn't already its build of what the working tree holds.
 
 .DESCRIPTION
 Warnings are errors across the solution, so a diagnostic firing and the build breaking are one event.
+
+A build that passes records what it was built from: the working tree, as Get-WorkingTreeState reads it as the build
+starts, the SDK that resolved and when the build ended. A build where that record holds, as Test-SolutionBuildRecord
+decides, builds nothing and passes, since the build on disk is the one it would make. The record is removed as a build
+starts, so one that fails leaves none, and a clean removes it with the artifacts.
 
 .PARAMETER Context
 The build context.
@@ -830,9 +903,26 @@ function Build-Solution {
     )
 
     $solution = $Context.Solution
+    $recordPath = $Context.SolutionBuild
+    $getWorkingTreeState = ${function:Get-WorkingTreeState}
+    $testSolutionBuildRecord = ${function:Test-SolutionBuildRecord}
 
-    Invoke-BuildStep -Name 'build' -Target $solution -Description 'dotnet build' -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+    Invoke-BuildStep -Name 'build' -Target $solution -Description 'dotnet build, unless the build on disk is the solution''s build of what the working tree holds, which passed' -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        $current = & $getWorkingTreeState -Context $Context
+        $sdk = "$(dotnet --version)".Trim()
+
+        if (& $testSolutionBuildRecord -Context $Context -Current $current -Sdk $sdk) {
+            Write-Host '   the build on disk is the solution''s build of what the working tree holds, which passed, so nothing builds'
+            return
+        }
+
+        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
         dotnet build $solution --nologo -v:q
+
+        if ($LASTEXITCODE -eq 0) {
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $recordPath) -Force
+            [ordered]@{ head = $current.Head; files = $current.Files; sdk = $sdk; builtAt = [DateTime]::UtcNow.Ticks } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $recordPath
+        }
     }.GetNewClosure()
 }
 
