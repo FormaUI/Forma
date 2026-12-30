@@ -27,6 +27,7 @@
                     <p data-forma-reconnect-states="failed" hidden>@texts.Locale["Couldn't reconnect to the server. Check your connection, then retry."]</p>
                     <p data-forma-reconnect-states="paused" hidden>@texts.Locale["The server paused this session. Resume it to go on."]</p>
                     <p data-forma-reconnect-states="resume-failed" hidden>@texts.Locale["Couldn't resume the session. Check your connection, then resume it."]</p>
+                    <p data-forma-reconnect-states="rejected" hidden>@texts.Locale["The server couldn't restore this session. Reload the page to go on, or try resuming it again."]</p>
                 </div>
                 <p class="forma-reconnect-notice-time" data-forma-reconnect-states="retrying" data-forma-reconnect-time="@texts.Locale["Trying again in {Time}.", TimeHole]" hidden></p>
                 <div class="forma-reconnect-notice-action" data-forma-reconnect-states="failed" hidden>
@@ -34,6 +35,10 @@
                 </div>
                 <div class="forma-reconnect-notice-action" data-forma-reconnect-states="paused resume-failed" hidden>
                     <FormaButton Variant="ButtonVariant.Primary" data-forma-reconnect-command="resume">@texts.Locale["Resume"]</FormaButton>
+                </div>
+                <div class="forma-reconnect-notice-action" data-forma-reconnect-states="rejected" hidden>
+                    <FormaButton Variant="ButtonVariant.Secondary" data-forma-reconnect-command="resume">@texts.Locale["Resume"]</FormaButton>
+                    <FormaButton Variant="ButtonVariant.Primary" data-forma-reconnect-command="reload">@texts.Locale["Reload"]</FormaButton>
                 </div>
             </div>
         }

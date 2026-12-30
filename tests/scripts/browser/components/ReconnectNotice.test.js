@@ -24,10 +24,12 @@ describe('ReconnectNotice', () => {
                         <p data-forma-reconnect-states="failed" hidden>Couldn't reconnect to the server.</p>
                         <p data-forma-reconnect-states="paused" hidden>The server paused this session.</p>
                         <p data-forma-reconnect-states="resume-failed" hidden>Couldn't resume the session.</p>
+                        <p data-forma-reconnect-states="rejected" hidden>The server couldn't restore this session.</p>
                     </div>
                     <p class="forma-reconnect-notice-time" data-forma-reconnect-states="retrying" data-forma-reconnect-time="${nextAttemptSentences[culture.split('-')[0]] ?? 'Trying again in {Time}.'}" hidden></p>
                     <div data-forma-reconnect-states="failed" hidden><button type="button" data-forma-reconnect-command="retry">Retry</button></div>
                     <div data-forma-reconnect-states="paused resume-failed" hidden><button type="button" data-forma-reconnect-command="resume">Resume</button></div>
+                    <div data-forma-reconnect-states="rejected" hidden><button type="button" data-forma-reconnect-command="resume">Resume</button> <button type="button" data-forma-reconnect-command="reload">Reload</button></div>
                 </div>`).join('');
         document.body.innerHTML = `
             <dialog id="components-reconnect-modal" class="forma-dialog forma-reconnect-notice" aria-labelledby="components-reconnect-modal-heading-0" aria-describedby="components-reconnect-modal-status-0">${sets}
@@ -59,8 +61,15 @@ describe('ReconnectNotice', () => {
         return reload;
     }
 
+    // The button of the command in the part the notice shows, or the first of its buttons where no part shown holds one.
+    function findCommand(notice, command) {
+        const buttons = [...notice.querySelectorAll(`[data-forma-reconnect-command="${command}"]`)];
+
+        return buttons.find(button => button.closest('[hidden]') === null) ?? buttons[0];
+    }
+
     function pressCommand(notice, command) {
-        notice.querySelector(`[data-forma-reconnect-command="${command}"]`).click();
+        findCommand(notice, command).click();
 
         return whenSettled();
     }
@@ -195,7 +204,8 @@ describe('ReconnectNotice', () => {
             ['failed', ['Couldn\'t reconnect to the server.', 'Retry'], 'retry'],
             ['paused', ['The server paused this session.', 'Resume'], 'resume'],
             ['resume-failed', ['Couldn\'t resume the session.', 'Resume'], 'resume'],
-        ])('shows the %s state\'s message and action, the action taking the focus', (state, shown, command) => {
+            ['rejected', ['The server couldn\'t restore this session.', 'Resume Reload'], 'resume'],
+        ])('shows the %s state\'s message and actions, the first taking the focus', (state, shown, command) => {
             // Arrange
             const notice = drawNotice();
             dispatchState(notice, 'show');
@@ -206,7 +216,7 @@ describe('ReconnectNotice', () => {
             // Assert
             expect(notice.open).toBe(true);
             expect(readShown(notice)).toEqual(shown);
-            expect(document.activeElement).toBe(notice.querySelector(`[data-forma-reconnect-command="${command}"]`));
+            expect(document.activeElement).toBe(findCommand(notice, command));
         });
 
         it('closes as Blazor hides it', () => {
@@ -221,7 +231,7 @@ describe('ReconnectNotice', () => {
             expect(notice.open).toBe(false);
         });
 
-        it('reloads the page at once where the server rejects the circuit', () => {
+        it('keeps the page where the server rejects the circuit, and reloads it as Reload is pressed', async () => {
             // Arrange
             const reload = stubReload();
             const notice = drawNotice();
@@ -229,9 +239,30 @@ describe('ReconnectNotice', () => {
 
             // Act
             dispatchState(notice, 'rejected');
+            const reloadsBeforePress = reload.mock.calls.length;
+            await pressCommand(notice, 'reload');
 
             // Assert
+            expect(reloadsBeforePress).toBe(0);
             expect(reload).toHaveBeenCalledOnce();
+            expect(blazor.reconnect).not.toHaveBeenCalled();
+            expect(blazor.resumeCircuit).not.toHaveBeenCalled();
+        });
+
+        it('resumes the circuit as Resume is pressed where the server rejected it, as a pause that was still under way allows', async () => {
+            // Arrange
+            const reload = stubReload();
+            const notice = drawNotice();
+            dispatchState(notice, 'show');
+            dispatchState(notice, 'rejected');
+
+            // Act
+            await pressCommand(notice, 'resume');
+
+            // Assert
+            expect(blazor.resumeCircuit).toHaveBeenCalledOnce();
+            expect(notice.open).toBe(false);
+            expect(reload).not.toHaveBeenCalled();
         });
 
         it('ignores a state that arrives after the notice was hidden, until Blazor shows it again', () => {
@@ -295,7 +326,7 @@ describe('ReconnectNotice', () => {
             expect(notice.open).toBe(false);
         });
 
-        it('reloads the page where resuming the circuit fails too', async () => {
+        it('offers Reload, Resume taking the focus, and keeps the page where resuming the circuit fails too', async () => {
             // Arrange
             const reload = stubReload();
             blazor.reconnect.mockResolvedValue(false);
@@ -308,7 +339,10 @@ describe('ReconnectNotice', () => {
             await pressCommand(notice, 'retry');
 
             // Assert
-            expect(reload).toHaveBeenCalledOnce();
+            expect(notice.open).toBe(true);
+            expect(readShown(notice)).toEqual(['The server couldn\'t restore this session.', 'Resume Reload']);
+            expect(document.activeElement).toBe(findCommand(notice, 'resume'));
+            expect(reload).not.toHaveBeenCalled();
         });
 
         it('stays as it failed, Retry still offered, and reports why on the console\'s debug level, where the server can\'t be reached', async () => {
@@ -441,7 +475,7 @@ describe('ReconnectNotice', () => {
             expect(notice.open).toBe(false);
         });
 
-        it('reloads the page where the server can\'t resume the circuit', async () => {
+        it('offers Reload, Resume taking the focus, and keeps the page where the server can\'t resume the circuit', async () => {
             // Arrange
             const reload = stubReload();
             blazor.resumeCircuit.mockResolvedValue(false);
@@ -453,7 +487,26 @@ describe('ReconnectNotice', () => {
             await pressCommand(notice, 'resume');
 
             // Assert
-            expect(reload).toHaveBeenCalledOnce();
+            expect(notice.open).toBe(true);
+            expect(readShown(notice)).toEqual(['The server couldn\'t restore this session.', 'Resume Reload']);
+            expect(document.activeElement).toBe(findCommand(notice, 'resume'));
+            expect(reload).not.toHaveBeenCalled();
+        });
+
+        it('resumes the circuit as Resume is pressed again, once a pause that was still under way ends', async () => {
+            // Arrange — Blazor answers a resume pressed while its pause is under way as one that finds nothing
+            blazor.resumeCircuit.mockResolvedValueOnce(false);
+            const notice = drawNotice();
+            dispatchState(notice, 'show');
+            dispatchState(notice, 'paused');
+            await pressCommand(notice, 'resume');
+
+            // Act
+            await pressCommand(notice, 'resume');
+
+            // Assert
+            expect(blazor.resumeCircuit).toHaveBeenCalledTimes(2);
+            expect(notice.open).toBe(false);
         });
 
         it('shows that resuming failed, Resume taking the focus, and reports why on the console\'s debug level, where the server can\'t be reached', async () => {

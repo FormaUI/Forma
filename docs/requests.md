@@ -13,7 +13,7 @@ project that answers it.
 
 ## 104. A reconnect notice reloads the page only when Reload is pressed
 
-*Planned · `1.0.0-rc.10`*
+*Answered · `1.0.0-rc.10`*
 
 - **Need** — for a host: `FormaReconnectNotice` offers Reload where the server can't bring the screen back, neither
   the dropped circuit nor one resumed from what the server kept, and reloads the page only when Reload is pressed.
@@ -45,6 +45,13 @@ project that answers it.
     `enhancedload`.
   - A screen paused by `Blazor.pauseCircuit()` comes back with its unsaved state on Resume after the whole server
     restarted, since the pause hands the state to the browser.
+- **Answered in** — [`1.0.0-rc.10`](../CHANGELOG.md#100-rc10): where the server can't bring the circuit back, as Blazor
+  rejects it or a Retry, a Resume or the retry as the page is shown again finds nothing to resume, the notice says so
+  in each of its languages and offers Reload, with Resume beside it taking the focus. The page reloads only as Reload is
+  pressed. Blazor gives the notice nothing that tells a pause still under way from a resume that finds nothing, so
+  Resume stays offered, and pressed once the pause ends, it brings the circuit back. Browser checks press Resume while
+  Blazor is still pausing, find Reload offered and the page kept, then the circuit resumed, or the page reloaded as
+  Reload is pressed.
 
 ## 103. A reconnect notice in French, Italian, Chinese, German and Arabic
 

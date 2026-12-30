@@ -27,6 +27,19 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A reconnect notice that offers Reload gives Resume the focus
+
+*December 31, 2026 · Decided by a session, building a host's request 104 · Accepted · In force*
+
+- **Decision:** where the server can't bring the circuit back, `FormaReconnectNotice` shows Resume first, as its
+  secondary action, and Reload after it, as its primary one, and Resume takes the focus.
+  [The reconnect notice's design](proposals/reconnect-notice-design.md#the-states) states it.
+- **Why:** Reload drops whatever the screen showed and nobody saved, where Resume loses nothing, so an Enter pressed
+  as the state arrives keeps the screen. Reload stays the primary action, since it's the one that brings a working page
+  back where the server holds nothing. The order follows a dialog's footer, its secondary action before its primary.
+- **Alternatives:** the focus on Reload, the state's primary action, which an Enter pressed at once would carry out;
+  Reload first in the row.
+
 ## The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`
 
 *December 30, 2026 · Decided by the maintainer, for a host's request 104 · Accepted · In force*
@@ -3572,6 +3585,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Focus, keyboard and pointer
 
+- [A reconnect notice that offers Reload gives Resume the focus](#a-reconnect-notice-that-offers-reload-gives-resume-the-focus)
 - [A check box no label encloses takes a finger's press around it](#a-check-box-no-label-encloses-takes-a-fingers-press-around-it)
 - [A busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal)
 - [A closing dialog hands the focus to the element its owner names](#a-closing-dialog-hands-the-focus-to-the-element-its-owner-names)

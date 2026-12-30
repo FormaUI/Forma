@@ -24,3 +24,11 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
    Blazor's states on the notice, and pauses the circuit for the paused states; the Showcase's French locale file
    carries the notice's texts, since the Showcase serves French from its own files.
 5. **The review.** The component goes to the maintainer.
+6. **Reload on a press.** ✅ For
+   [a host's request 104](../requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed), the
+   notice's rejected state, with Resume and Reload, drawn as Blazor rejects the circuit and as a resume finds nothing,
+   and the page reloaded only as Reload is pressed. The texts are in each pack and the Showcase's French, with the
+   script's and bUnit's tests, two browser checks and the Showcase's rehearsal. Departures: the browser checks press
+   Resume as the paused state reaches the notice, while Blazor is still pausing the circuit, the one way a check
+   reaches a resume that finds nothing through Blazor itself; the Showcase rehearses the state over a paused circuit,
+   so its Resume resumes it.

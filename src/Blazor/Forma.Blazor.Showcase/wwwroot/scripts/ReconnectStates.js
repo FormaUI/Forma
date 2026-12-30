@@ -3,9 +3,9 @@
  *
  * The Showcase's circuit stays up, so a button marked with a state hands the page's reconnect notice that state as Blazor
  * would, dispatched on the notice's element. Reconnecting counts down to an attempt that succeeds, and closes; Couldn't
- * Reconnect waits for Retry, which reconnects the circuit already up. The paused states come from Blazor itself, which
- * pauses the circuit, so Resume resumes it; and a rejected circuit reloads the page. The buttons are heard at the document,
- * so a page an update draws again rehearses too.
+ * Reconnect waits for Retry, which reconnects the circuit already up. The paused states and the rejected one follow a pause
+ * Blazor itself makes of the circuit, so Resume resumes it, and Reload reloads the page. The buttons are heard at the
+ * document, so a page an update draws again rehearses too.
  */
 
 const NoticeId = 'components-reconnect-modal';
@@ -39,15 +39,12 @@ function rehearse(state) {
             Blazor.pauseCircuit();
             break;
         case 'resume-failed':
+        case 'rejected':
             Blazor.pauseCircuit().then(isPaused => {
                 if (isPaused) {
-                    dispatch('resume-failed');
+                    dispatch(state);
                 }
             });
-            break;
-        case 'rejected':
-            dispatch('show');
-            dispatch('rejected');
             break;
         default:
             throw new RangeError(`The Showcase rehearses no reconnect state named "${state}".`);

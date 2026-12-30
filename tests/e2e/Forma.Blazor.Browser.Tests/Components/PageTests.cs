@@ -9,6 +9,26 @@ public sealed partial class PageTests
     {
         private const string Notice = ReconnectNotices.Selector;
 
+        // The notice's message where the server can't bring the circuit back, in English.
+        private const string RejectedMessage = "The server couldn't restore this session. Reload the page to go on, or try resuming it again.";
+
+        // Marks the page, so a reload shows, and pauses its circuit, pressing Resume once as the paused state reaches the notice, while
+        // Blazor is still pausing; window.formaPausing holds the pause, settled true once it ends.
+        private const string PressResumeWhilePausing = """
+            () => {
+                window.formaKept = true;
+                const notice = document.querySelector('#components-reconnect-modal');
+                const pressResume = event => {
+                    if (event.detail?.state === 'paused') {
+                        notice.removeEventListener('components-reconnect-state-changed', pressResume);
+                        notice.querySelector('[data-forma-reconnect-states~="paused"] [data-forma-reconnect-command="resume"]').click();
+                    }
+                };
+                notice.addEventListener('components-reconnect-state-changed', pressResume);
+                window.formaPausing = Blazor.pauseCircuit();
+            }
+            """;
+
         /// <summary>The runtimes a circuit drops in, each left to right in English and right to left in Hebrew.</summary>
         public static TheoryData<string, string> CircuitRuntimes { get; } =
         [
@@ -207,6 +227,62 @@ public sealed partial class PageTests
             // that names the event handlers of the circuit paused, which the server no longer holds
             await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#instance")).Not.ToHaveTextAsync(instance!);
+            await page.Locator("#count").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
+        }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_offer_reload_beside_resume_where_a_resume_finds_nothing_and_resume_once_the_pause_ends(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "reconnect-notice");
+            await using var _ = context;
+            var notice = page.Locator(Notice);
+            var resume = notice.GetByRole(AriaRole.Button, new() { Name = "Resume" });
+            var instance = await page.Locator("#instance").TextContentAsync();
+
+            // Act — Resume pressed as the paused state arrives, while Blazor is still pausing the circuit, which Blazor answers as a resume
+            // that finds nothing
+            await page.EvaluateAsync(PressResumeWhilePausing);
+
+            // Assert — the notice offers Reload with Resume beside it, Resume taking the focus, and the page stays as it was
+            await Assertions.Expect(notice.GetByText(RejectedMessage)).ToBeVisibleAsync();
+            await Assertions.Expect(notice.GetByRole(AriaRole.Button, new() { Name = "Reload" })).ToBeVisibleAsync();
+            await ExpectFocusedAsync(page, resume);
+            Assert.True(await page.EvaluateAsync<bool>("() => window.formaPausing"));
+            Assert.True(await page.EvaluateAsync<bool>("() => window.formaKept === true"));
+
+            // Act — the pause over, the reader presses Resume again
+            await resume.ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#instance")).Not.ToHaveTextAsync(instance!);
+            Assert.True(await page.EvaluateAsync<bool>("() => window.formaKept === true"));
+            await page.Locator("#count").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
+        }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_reload_the_page_as_reload_is_pressed(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "reconnect-notice");
+            await using var _ = context;
+            var notice = page.Locator(Notice);
+            var instance = await page.Locator("#instance").TextContentAsync();
+            await page.EvaluateAsync(PressResumeWhilePausing);
+            await Assertions.Expect(notice.GetByText(RejectedMessage)).ToBeVisibleAsync();
+
+            // Act
+            await notice.GetByRole(AriaRole.Button, new() { Name = "Reload" }).ClickAsync();
+
+            // Assert — the page loads anew, with a circuit of its own and the notice closed
+            await Assertions.Expect(page.Locator("#instance")).Not.ToHaveTextAsync(instance!);
+            Assert.False(await page.EvaluateAsync<bool>("() => window.formaKept === true"));
+            await Assertions.Expect(page.Locator($"{Notice}[open]")).ToHaveCountAsync(0);
             await page.Locator("#count").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
         }

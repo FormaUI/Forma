@@ -33,7 +33,7 @@
     "Where resuming fails, the notice says so and offers Resume again. This button pauses the circuit and shows that state, so Resume resumes it.": "Si la reanudación falla, el aviso lo dice y vuelve a ofrecer Reanudar. Este botón pausa el circuito y muestra ese estado, así que Reanudar lo reanuda.",
     "Show Couldn't Resume": "Mostrar No se Pudo Reanudar",
     "Rejected": "Rechazado",
-    "Where the server no longer holds the circuit, nothing the reader presses brings it back, so the page reloads at once. This button reloads this page.": "Si el servidor ya no conserva el circuito, nada de lo que presione el lector lo recupera, así que la página se vuelve a cargar de inmediato. Este botón vuelve a cargar esta página.",
+    "Where the server can't bring the circuit back, the notice says so and offers Reload, with Resume beside it, which takes the focus. The page reloads only as Reload is pressed. This button pauses the circuit and shows that state, so Resume resumes it and Reload reloads this page.": "Si el servidor no puede recuperar el circuito, el aviso lo dice y ofrece Recargar, con Reanudar al lado, que recibe el foco. La página solo se vuelve a cargar al presionar Recargar. Este botón pausa el circuito y muestra ese estado, así que Reanudar lo reanuda y Recargar vuelve a cargar esta página.",
     "Show Rejected": "Mostrar Rechazado"
   }
 }

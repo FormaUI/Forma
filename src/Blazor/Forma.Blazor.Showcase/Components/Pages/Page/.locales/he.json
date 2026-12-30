@@ -33,7 +33,7 @@
     "Where resuming fails, the notice says so and offers Resume again. This button pauses the circuit and shows that state, so Resume resumes it.": "כשההמשך נכשל, ההודעה אומרת זאת ומציעה להמשיך שוב. הכפתור הזה משהה את המעגל ומציג את המצב הזה, ולכן המשך ממשיך אותו.",
     "Show Couldn't Resume": "הצג כשל בהמשך",
     "Rejected": "נדחה",
-    "Where the server no longer holds the circuit, nothing the reader presses brings it back, so the page reloads at once. This button reloads this page.": "כשהשרת כבר לא מחזיק את המעגל, שום לחיצה לא תחזיר אותו, ולכן הדף נטען מחדש מיד. הכפתור הזה טוען מחדש את הדף הזה.",
+    "Where the server can't bring the circuit back, the notice says so and offers Reload, with Resume beside it, which takes the focus. The page reloads only as Reload is pressed. This button pauses the circuit and shows that state, so Resume resumes it and Reload reloads this page.": "כשהשרת לא יכול להחזיר את המעגל, ההודעה אומרת זאת ומציעה טעינה מחדש, ולצידה המשך, שמקבל את המיקוד. הדף נטען מחדש רק בלחיצה על טעינה מחדש. הכפתור הזה משהה את המעגל ומציג את המצב הזה, ולכן המשך ממשיך אותו וטעינה מחדש טוענת מחדש את הדף הזה.",
     "Show Rejected": "הצג דחייה"
   }
 }

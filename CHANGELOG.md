@@ -14,6 +14,16 @@
   application gives it its own text in any culture, as it rewords any of Forma's strings. The README's
   [language notice](README.md#the-language-notice) shows it.
 
+### Changed behavior
+
+- **`FormaReconnectNotice` reloads the page only as Reload is pressed.** The server may fail to bring the circuit
+  back, as Blazor rejects it or a Retry, a Resume or the retry as the page is shown again finds nothing to resume. The
+  notice then says so and offers Reload, with Resume beside it taking the focus, where it reloaded the page at once.
+  Blazor answers a Resume pressed while its pause is still under way as one that finds nothing, so Resume pressed again
+  once the pause ends brings the circuit back. A script a host loads to hold the notice's reload back is no longer
+  needed. This answers
+  [a host's request 104](docs/requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed).
+
 ### Fixed issues
 
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the

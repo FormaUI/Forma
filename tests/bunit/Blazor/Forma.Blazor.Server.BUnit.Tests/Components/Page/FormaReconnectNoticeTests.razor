@@ -34,7 +34,7 @@
             // Assert
             Assert.Empty(cut.FindAll(".forma-dialog-header"));
             Assert.Empty(cut.FindAll(".forma-dialog-footer"));
-            Assert.Equal(["retry", "resume"], cut.FindAll("button").Select(button => button.GetAttribute("data-forma-reconnect-command")));
+            Assert.Equal(["retry", "resume", "resume", "reload"], cut.FindAll("button").Select(button => button.GetAttribute("data-forma-reconnect-command")));
         }
 
         [Fact]
@@ -88,6 +88,7 @@
                     ["failed"] = "Couldn't reconnect to the server. Check your connection, then retry.",
                     ["paused"] = "The server paused this session. Resume it to go on.",
                     ["resume-failed"] = "Couldn't resume the session. Check your connection, then resume it.",
+                    ["rejected"] = "The server couldn't restore this session. Reload the page to go on, or try resuming it again.",
                 },
                 messages);
         }
@@ -108,6 +109,22 @@
             Assert.Equal("failed", retry.Closest("[data-forma-reconnect-states]")!.GetAttribute("data-forma-reconnect-states"));
             Assert.Equal("Resume", resume.TextContent);
             Assert.Equal("paused resume-failed", resume.Closest("[data-forma-reconnect-states]")!.GetAttribute("data-forma-reconnect-states"));
+        }
+
+        [Fact]
+        public void Should_offer_resume_and_then_reload_where_the_server_cant_bring_the_circuit_back()
+        {
+            // Arrange
+            using var ctx = new FormaReconnectNoticeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaReconnectNotice />);
+
+            // Assert
+            var buttons = cut.Find("[data-forma-reconnect-states=rejected] button").ParentElement!.QuerySelectorAll("button");
+            Assert.Equal(["resume", "reload"], buttons.Select(button => button.GetAttribute("data-forma-reconnect-command")));
+            Assert.Equal(["Resume", "Reload"], buttons.Select(button => button.TextContent));
+            Assert.Contains("forma-button-primary", buttons[1].ClassList);
         }
 
         [Fact]
@@ -242,6 +259,7 @@
             Assert.Equal("Conexión Interrumpida", cut.Find("dialog h2").TextContent);
             Assert.Equal("Se volverá a intentar en {Time}.", cut.Find("[data-forma-reconnect-time]").GetAttribute("data-forma-reconnect-time"));
             Assert.Equal("Reintentar", cut.Find("button[data-forma-reconnect-command=retry]").TextContent);
+            Assert.Equal("Recargar", cut.Find("button[data-forma-reconnect-command=reload]").TextContent);
         }
 
         [Fact]
@@ -260,6 +278,7 @@
             Assert.Equal("rtl", set.GetAttribute("dir"));
             Assert.Equal("החיבור נקטע", cut.Find("dialog h2").TextContent);
             Assert.Equal("המשך", cut.Find("button[data-forma-reconnect-command=resume]").TextContent);
+            Assert.Equal("טעינה מחדש", cut.Find("button[data-forma-reconnect-command=reload]").TextContent);
         }
 
         [Fact]

@@ -7,8 +7,10 @@
  * the notice the id names as the state arrives, and again after each enhanced update, so a notice drawn anew shows what
  * Blazor said to the one before it: it opens the notice as a modal dialog, shows the set of texts of the page's
  * language then, whose heading names the notice and whose status describes it, shows each of the set's parts in the
- * states it names, writes the time to the next attempt in the set's language, and moves the focus to the action. Retry,
- * Resume and the dialog's cancel are heard at the document, so a new element's buttons work too. A state that arrives
+ * states it names, writes the time to the next attempt in the set's language, and moves the focus to the action. Where the
+ * server can't bring the circuit back, as it rejects the circuit or a resume finds nothing, the notice is drawn rejected,
+ * offering Reload with Resume beside it, and the page reloads only as Reload is pressed. Retry, Resume, Reload and the
+ * dialog's cancel are heard at the document, so a new element's buttons work too. A state that arrives
  * after `hide` and before the next `show` comes from a retry loop let go of, as something outside it reconnected the
  * circuit while it waited, and is ignored.
  */
@@ -107,15 +109,12 @@ function handleState(event) {
         case 'failed':
         case 'paused':
         case 'resume-failed':
+        case 'rejected':
             installation.state = { name, secondsToNextAttempt };
             draw(true);
             break;
         case 'hide':
             letGo();
-            break;
-        case 'rejected':
-            letGo();
-            location.reload();
             break;
     }
 }
@@ -216,8 +215,20 @@ function formatSeconds(language, seconds) {
 function run(event) {
     const button = event.target instanceof Element ? event.target.closest(`#${NoticeId}.${NoticeClass} [data-forma-reconnect-command]`) : null;
 
-    if (button !== null) {
-        perform(button.dataset.formaReconnectCommand === 'retry' ? retry : resume);
+    if (button === null) {
+        return;
+    }
+
+    switch (button.dataset.formaReconnectCommand) {
+        case 'retry':
+            perform(retry);
+            break;
+        case 'resume':
+            perform(resume);
+            break;
+        case 'reload':
+            location.reload();
+            break;
     }
 }
 
@@ -236,8 +247,8 @@ function perform(action) {
     current.pending = running;
 }
 
-// Reconnects the circuit, or resumes it where the server no longer holds it, and reloads the page where that fails too; where the
-// server can't be reached, the notice stays as it failed, its Retry still offered.
+// Reconnects the circuit, or resumes it where the server no longer holds it, and draws the notice rejected where that fails too; where
+// the server can't be reached, the notice stays as it failed, its Retry still offered.
 async function retry(blazor) {
     let isUp;
 
@@ -252,7 +263,7 @@ async function retry(blazor) {
     settle(isUp);
 }
 
-// Resumes the circuit, and reloads the page where the server can't; where the server can't be reached, the notice shows it.
+// Resumes the circuit, and draws the notice rejected where the server can't; where the server can't be reached, the notice shows it.
 async function resume(blazor) {
     let isUp;
 
@@ -272,14 +283,18 @@ async function resume(blazor) {
     settle(isUp);
 }
 
-// A circuit that's up again closes the notice, and one the server can't take back reloads the page.
+// A circuit that's up again closes the notice, and one the server can't take back draws it rejected. Blazor answers a resume pressed
+// while its pause is still under way as one that finds nothing, so the rejected notice still offers Resume.
 function settle(isUp) {
+    if (installation === null || installation.isLetGo) {
+        return;
+    }
+
     if (isUp) {
-        if (installation !== null) {
-            letGo();
-        }
+        letGo();
     } else {
-        location.reload();
+        installation.state = { name: 'rejected', secondsToNextAttempt: 0 };
+        draw(true);
     }
 }
 

@@ -19,7 +19,6 @@
 | 87 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 3 to 7, as [the decision](decisions.md#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) holds | After `1.0.0-rc.9` | Each item kept where its paired runs show it helps, and what was found for each left unchanged |
 | 88 | The affected set moved to Dev-Workflows' `Get-AffectedSet`, as [the decision](decisions.md#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design) holds | After `1.0.0-rc.9` | A design the maintainer approves, then Forma's checks in a check map that `Get-AffectedSet` reads, Examples and packages among them on the machine, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds, and `affected.ps1`'s own reach gone |
 | 91 | Android's browser checks on the machine, from an Android environment installed once in the main working tree's `.sandbox`, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds | After `1.0.0-rc.9` | A landing reaching a component runs its Android browser checks in the Reached check, and the check map has no Android check |
-| 94 | [Request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed): the reconnect notice offers Reload, with Resume beside it, where the server can't bring the screen back, and reloads only when Reload is pressed, as [the decision](decisions.md#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10) holds | `1.0.0-rc.10` | The notice's design, script, texts and checks in each of its ways in, and the host told |
 
 ### Blocked
 
@@ -38,6 +37,7 @@
 
 | # | Change | Target | Model time |
 | ---: | --- | --- | ---: |
+| 94 | [Request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed): the reconnect notice offers Reload, with Resume beside it, where the server can't bring the circuit back, and reloads only when Reload is pressed, as [the decision](decisions.md#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10) holds | `1.0.0-rc.10` | — |
 | 95 | The policy on grammatical gender in `forma-localizing`, and `FormaLanguageNotice`, the language notice a host shows, in English, Hebrew and Spanish, as [the decision](decisions.md#formas-texts-prefer-gender-neutral-wording-where-it-reads-naturally-and-forma-ships-a-language-notice) holds | `1.0.0-rc.10` | — |
 | 93 | A language picker's empty mark apart by 3:1 from its trigger, at rest, under the pointer and open, as from its menu, for [a host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](decisions.md#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10) holds | — | — |
 

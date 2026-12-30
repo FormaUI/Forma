@@ -39,5 +39,7 @@
 
 .forma-reconnect-notice-action {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    gap: var(--space-2);
 }

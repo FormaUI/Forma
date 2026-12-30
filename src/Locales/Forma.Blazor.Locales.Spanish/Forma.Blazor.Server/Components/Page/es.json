@@ -7,8 +7,10 @@
     "Couldn't reconnect to the server. Check your connection, then retry.": "No se pudo reconectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
     "The server paused this session. Resume it to go on.": "El servidor pausó esta sesión. Reanúdala para continuar.",
     "Couldn't resume the session. Check your connection, then resume it.": "No se pudo reanudar la sesión. Revisa tu conexión y vuelve a reanudarla.",
+    "The server couldn't restore this session. Reload the page to go on, or try resuming it again.": "El servidor no pudo restaurar esta sesión. Recarga la página para continuar o vuelve a intentar reanudarla.",
     "Trying again in {Time}.": "Se volverá a intentar en {Time}.",
     "Retry": "Reintentar",
-    "Resume": "Reanudar"
+    "Resume": "Reanudar",
+    "Reload": "Recargar"
   }
 }

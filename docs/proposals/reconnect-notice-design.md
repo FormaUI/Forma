@@ -71,8 +71,11 @@ The notice takes no parameter for them, so the retries the reader sees and the r
 - **A heading,** which names the dialog for a screen reader.
 - **A `FormaSpinner`,** shown while Blazor retries.
 - **A message for each state,** shown alone in the state it belongs to.
-- **Two `FormaButton`s,** Retry, shown once Blazor gives up, and Resume, shown while the server has paused the circuit
-  and once resuming it fails.
+- **Three `FormaButton`s:**
+  - Retry, shown once Blazor gives up;
+  - Resume, shown while the server has paused the circuit, once resuming it fails, and where the server can't bring
+    it back;
+  - Reload, the primary action beside Resume where the server can't bring the circuit back.
 
 The dialog shows no close button and no default actions. Closing the notice by hand would only uncover a page that
 doesn't respond.
@@ -89,22 +92,28 @@ map to the notice's as follows.
 | `failed` | Couldn't reconnect, with Retry | Moves the focus to Retry, and retries once the page is shown again |
 | `paused` | The server paused the session, with Resume | Moves the focus to Resume |
 | `resume-failed` | Couldn't resume the session, with Resume | Moves the focus to Resume |
-| `rejected` | — | Reloads the page at once |
+| `rejected` | The server couldn't restore the session, with Resume and Reload | Moves the focus to Resume |
 | `hide` | — | Closes |
 
-**A rejected circuit reloads the page.** The server reached the circuit and no longer holds it, so nothing the reader
-could press would bring it back. Reloading at once takes the reader back to a working page with no extra step.
+**The page reloads only as Reload is pressed.** Where the server can't bring the circuit back, the notice draws its
+rejected state. It does so as Blazor rejects the circuit, and as a Retry, a Resume or the retry once the page is shown
+again finds nothing to resume. A reload drops whatever the screen showed and nobody saved, so the notice says why it's
+needed and waits for the reader's press.
+
+**Resume takes the focus in the rejected state.** Pressing Resume loses nothing, where Reload drops the screen, so a
+reader who presses Enter at once keeps the screen. Reload is the primary action beside it, the one that brings a
+working page back where the server holds nothing.
 
 **Retry reconnects the circuit, or resumes it where it's gone.** Retry asks Blazor to reconnect. Where the server no
-longer holds the circuit, it asks Blazor to resume it, and reloads the page where that fails too. Where the server
-can't be reached, the notice stays in its failed state.
+longer holds the circuit, it asks Blazor to resume it, and offers Reload where that fails too. Where the server can't
+be reached, the notice stays in its failed state.
 
-**Resume asks Blazor to resume the circuit.** Where the server can't resume it, the page reloads. Where the server
-can't be reached, the notice shows its resume-failed state.
+**Resume asks Blazor to resume the circuit.** Where the server can't resume it, the notice offers Reload beside it.
+Where the server can't be reached, the notice shows its resume-failed state.
 
-**Resume pressed during a pause reloads the page.** Blazor answers `resumeCircuit()` with `false` while it is still
-pausing the circuit, as it answers for a circuit the server can't resume, and dispatches no state as the pause ends.
-The notice can't tell the two apart, so it reloads the page on `false`.
+**Resume stays offered beside Reload.** Blazor answers `resumeCircuit()` with `false` while it is still pausing the
+circuit, as it answers for a circuit the server can't resume, and dispatches no state as the pause ends. The notice
+can't tell the two apart, so a Resume pressed again once the pause ends brings the circuit back.
 
 **A page hidden while it failed retries once shown.** A phone that sleeps through Blazor's last attempt retries as the
 reader comes back to it, rather than waiting for the reader to press Retry.
@@ -166,7 +175,8 @@ language. Each language then says "1 second" and "5 seconds" in its own words an
 - **bUnit** shows the notice's markup: the element's id, each state's message and button, the heading naming the
   dialog, and the texts in another culture.
 - **The script's tests** drive each state through a dispatched event, and check what the notice shows, where the focus
-  goes, what Retry and Resume call, the reload on a rejection, a stale state ignored after `hide`, and a notice drawn
-  anew.
-- **A browser check** drops a page's circuit and brings it back, and sees the notice open, retry and close, left to
-  right and right to left.
+  goes, what Retry and Resume call, Reload offered where the server can't bring the circuit back and the page reloaded
+  only as Reload is pressed, a stale state ignored after `hide`, and a notice drawn anew.
+- **The browser checks** drop a page's circuit and bring it back, and see the notice open, retry and close, left to
+  right and right to left. They press Resume while Blazor is still pausing the circuit, and see Reload offered and the
+  page kept, then the circuit resumed once the pause ends, or the page reloaded as Reload is pressed.

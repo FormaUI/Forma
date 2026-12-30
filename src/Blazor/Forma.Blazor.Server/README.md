@@ -135,10 +135,11 @@ Without them, its texts are written in the culture of the request that rendered 
 - **As the circuit drops,** it opens as a modal dialog, reconnecting, and the page behind can't be used.
 - **Between Blazor's attempts,** it counts down to the next.
 - **Once Blazor gives up,** it offers Retry, which reconnects the circuit, or resumes it where the server no longer
-  holds it, and reloads the page where that fails too. A page hidden meanwhile, as a phone that slept, retries once
-  it's shown again.
+  holds it. A page hidden meanwhile, as a phone that slept, retries once it's shown again.
 - **While the server pauses the circuit,** it offers Resume, and says where resuming failed.
-- **Where the server rejects the circuit,** the page reloads at once.
+- **Where the server can't bring the circuit back,** as it rejects the circuit or a resume finds nothing, it says so
+  and offers Reload, with Resume beside it. The page reloads only as Reload is pressed, so a screen whose work isn't
+  saved stays until the reader chooses.
 
 The notice takes no parameter for the retries. Blazor's own reconnection options set them, where a host starts Blazor
 itself:

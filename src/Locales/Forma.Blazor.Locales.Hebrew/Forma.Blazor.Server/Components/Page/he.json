@@ -7,8 +7,10 @@
     "Couldn't reconnect to the server. Check your connection, then retry.": "לא ניתן היה להתחבר מחדש לשרת. בדוק את החיבור ונסה שוב.",
     "The server paused this session. Resume it to go on.": "השרת השהה את ההפעלה הזו. המשך אותה כדי להמשיך לעבוד.",
     "Couldn't resume the session. Check your connection, then resume it.": "לא ניתן היה להמשיך את ההפעלה. בדוק את החיבור והמשך אותה שוב.",
+    "The server couldn't restore this session. Reload the page to go on, or try resuming it again.": "השרת לא הצליח לשחזר את ההפעלה הזו. כדי להמשיך, אפשר לטעון מחדש את הדף או לנסות שוב להמשיך אותה.",
     "Trying again in {Time}.": "ניסיון נוסף בעוד {Time}.",
     "Retry": "נסה שוב",
-    "Resume": "המשך"
+    "Resume": "המשך",
+    "Reload": "טעינה מחדש"
   }
 }

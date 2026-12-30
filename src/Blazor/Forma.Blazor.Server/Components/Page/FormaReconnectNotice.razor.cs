@@ -7,13 +7,13 @@ using Forma.Framework.Localization;
 
 using Microsoft.AspNetCore.Components;
 
-/// <summary>The notice a page shows while its circuit is down, in place of .NET's own: as the circuit drops, while Blazor retries, when Blazor gives up, and when the server pauses the circuit or can't resume it.</summary>
+/// <summary>The notice a page shows while its circuit is down, in place of .NET's own: as the circuit drops, while Blazor retries, when Blazor gives up, and when the server pauses the circuit, can't resume it or can't bring it back.</summary>
 /// <remarks>
 /// <para>
 /// A host renders it once, statically, in <c>App.razor</c> after its routes, so it stands outside every circuit and works while
 /// the circuit is down. Blazor finds it by its id, <c>components-reconnect-modal</c>, and hands it each state, which the browser's
-/// script draws: it opens the notice as a modal dialog, shows the state's message, and runs Retry and Resume. A rejected circuit
-/// reloads the page.
+/// script draws: it opens the notice as a modal dialog, shows the state's message, and runs Retry and Resume. Where the server
+/// can't bring the circuit back, the notice offers Reload beside Resume, and the page reloads only as Reload is pressed.
 /// </para>
 /// <para>
 /// A culture switched in place doesn't render the notice again, so it writes its texts once for the culture the page was
