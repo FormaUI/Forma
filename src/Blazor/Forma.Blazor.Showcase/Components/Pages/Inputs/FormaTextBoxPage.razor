@@ -233,6 +233,31 @@
     </div>
 </div>
 
+<div class="demo-section">
+    <h2>@L["Content Inside the Box"]</h2>
+    <p class="description">@L["EndContent stands inside the box at the end of its line, where a password box's reveal stands, and a small button there acts on what the box holds. The box gives the content a column as wide as it is, so the text, the placeholder and the label stop short of it whatever it holds, and Tab reaches the button after the box."]</p>
+    <div class="demo-box">
+        <div class="demo-stack">
+            <EditForm Model="_model" FormName="textbox-end-content" class="demo-stack">
+                <FormaTextBox @bind-Value="_model.Greeting" Label="@L["Greeting"]">
+                    <EndContent>
+                        <FormaButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="@L["Add a Mention"]" OnClick="AddMention">
+                            <FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" />
+                        </FormaButton>
+                    </EndContent>
+                </FormaTextBox>
+                <FormaTextBox @bind-Value="_model.Signature" Label="@L["Signature"]" />
+            </EditForm>
+            <FormaTextBox @bind-Value="_model.Filter" Placeholder="@L["Filter..."]" aria-label="@L["Filter"]">
+                <EndContent>
+                    <FormaCloseButton Label="@L["Clear Filter"]" Size="ButtonSize.Mini" Disabled="string.IsNullOrEmpty(_model.Filter)" OnClick="@(() => _model.Filter = null)" />
+                </EndContent>
+            </FormaTextBox>
+            <p class="demo-note">@L["Value"]: <code>@_model.Greeting</code></p>
+        </div>
+    </div>
+</div>
+
 @code {
     private readonly DemoModel _model = new();
     private readonly List<string> _tags = [];
@@ -275,6 +300,10 @@
         _model.ReadOnlyValue = L["Generated on save"].Value;
     }
 
+    // Writes the sign a mention starts with at the end of the greeting.
+    private void AddMention()
+        => _model.Greeting = $"{_model.Greeting}@";
+
     private void AddTag()
     {
         if (!string.IsNullOrWhiteSpace(_model.Tag))
@@ -312,6 +341,9 @@
         public string? Postcode { get; set; }
         public string? HalfWidthValue { get; set; }
         public string? ShortLabelledValue { get; set; }
+        public string? Greeting { get; set; }
+        public string? Signature { get; set; }
+        public string? Filter { get; set; }
     }
 
     private sealed class PatternModel(IStringLocale localizer) : IValidatableObject

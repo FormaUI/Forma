@@ -52,6 +52,21 @@
     </div>
 
     <div class="demo-section">
+        <h2>@L["Content Inside the Field"]</h2>
+        <p class="description">@L["EndContent stands at the start of the strip along the field's bottom, the count at its end, where a small button acts on what the field holds. Every line keeps the field's full width and stays clear of the strip, and Tab reaches the button after the field."]</p>
+        <div class="demo-box">
+            <FormaTextArea @bind-Value="_model.Message" Label="@L["Message"]" MaxLength="280" ShowCharacterCount="true">
+                <EndContent>
+                    <FormaButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="@L["Add a Mention"]" OnClick="AddMention">
+                        <FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" />
+                    </FormaButton>
+                </EndContent>
+            </FormaTextArea>
+            <p class="demo-note">@L["Value"]: <code>@_model.Message</code></p>
+        </div>
+    </div>
+
+    <div class="demo-section">
         <h2>@L["Updating on Change"]</h2>
         <p class="description">@L["A long text reaches the component as its edit commits: as the field loses the focus, or before a shortcut or a button press runs. The count still follows every keystroke, kept in the browser, so the whole text never travels with each one."]</p>
         <div class="demo-box">
@@ -126,6 +141,10 @@
         }
     }
 
+    // Writes the sign a mention starts with at the end of the message.
+    private void AddMention()
+        => _model.Message = $"{_model.Message}@";
+
     private void Validate()
     {
         var excerpt = _editContext.Field(nameof(DemoModel.Excerpt));
@@ -151,5 +170,6 @@
         public string? Body { get; set; }
         public string? LockedValue { get; set; }
         public string? Terms { get; set; }
+        public string? Message { get; set; }
     }
 }
