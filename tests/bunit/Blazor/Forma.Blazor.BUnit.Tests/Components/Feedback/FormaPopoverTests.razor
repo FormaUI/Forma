@@ -249,27 +249,37 @@
         [Fact]
         public async Task Should_end_closed_with_its_placement_released_when_closed_while_its_scope_registers()
         {
-            // Arrange — closed while its scope's registration still waits on the browser
+            // Arrange — closed while its scope's registration and its placement's opening still wait on the browser
             using var ctx = new FormaPopoverTests();
             var register = new HeldObjectReferenceHandler("register");
             ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(register);
-            var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
-            var popup = script.SetupModule("attach", _ => true);
-            var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
+            var attach = new HeldObjectReferenceHandler("attach");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js").AddInvocationHandler(attach);
+            var popupCalls = new List<string>();
+            var openedCount = 0;
+            var cut = ctx.Render(@<FormaPopover Anchor="default" OnOpened="() => openedCount++"><p>Content</p></FormaPopover>);
             var popover = cut.FindComponent<FormaPopover>();
             await popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
             var closing = popover.InvokeAsync(() => popover.Instance.CloseAsync());
 
             // Act
-            await cut.ReleaseAsync(() => register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null)));
+            await cut.ReleaseAsync(() =>
+            {
+                attach.Answer(Assert.Single(attach.HeldCalls), new FakeJSObjectReference((identifier, _) =>
+                {
+                    popupCalls.Add(identifier);
+                    return null;
+                }));
+                register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null));
+            });
             await closing;
 
             // Assert
             Assert.Multiple(
                 () => Assert.False(popover.Instance.IsOpen),
                 () => Assert.Empty(cut.FindAll(".forma-popover p")),
-                () => Assert.Single(popup.Invocations["close"]),
-                () => Assert.Single(popup.Invocations["dispose"]));
+                () => Assert.Equal(["close", "dispose"], popupCalls),
+                () => Assert.Equal(0, openedCount));
         }
 
         [Fact]

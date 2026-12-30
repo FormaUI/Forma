@@ -237,7 +237,16 @@ public sealed partial class FormaPopover : FormaElementBase
 
         if (!_isClosing)
         {
-            await _popup.SyncAsync(IsOpen, RootElement, Anchor, _trigger, async () => await OnOpened.InvokeAsync(), KeepsFocus, Alignment, _openingFocus, FocusSelector);
+            await _popup.SyncAsync(IsOpen, RootElement, Anchor, _trigger, AnnounceOpenedAsync, KeepsFocus, Alignment, _openingFocus, FocusSelector);
+        }
+    }
+
+    // OnOpened is raised for a popover still open with no close begun, since an opening that answers once a close began is the close's.
+    private async ValueTask AnnounceOpenedAsync()
+    {
+        if (IsOpen && !_isClosing)
+        {
+            await OnOpened.InvokeAsync();
         }
     }
 
