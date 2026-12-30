@@ -2,14 +2,15 @@
  * ReconnectNotice — the states Blazor hands a reconnect notice while a page's circuit is down
  *
  * Blazor finds the notice's element by its id at the circuit's first drop, keeps it for the page's life, and dispatches
- * each state on it. This hears the first state at the document, in the capture phase, then listens on the element it came
- * from, so an element enhanced navigation took out of the document still hears Blazor. It draws each state into the notice
- * the id names as the state arrives, and again after each enhanced update, so a notice drawn anew shows what Blazor said
- * to the one before it: it opens the notice as a modal dialog, shows the set of texts of the page's language then, which
- * names the notice, shows each of the set's parts in the states it names, writes the time to the next attempt in the set's
- * language, and moves the focus to the action. Retry, Resume and the dialog's cancel are heard at the document,
- * so a new element's buttons work too. A state that arrives after `hide` and before the next `show` comes from a retry
- * loop already let go of, as a reconnect the reader started succeeded, and is ignored.
+ * each state on it. This hears the first state at the document, in the capture phase, then listens on the element it
+ * came from, so an element enhanced navigation took out of the document still hears Blazor. It draws each state into
+ * the notice the id names as the state arrives, and again after each enhanced update, so a notice drawn anew shows what
+ * Blazor said to the one before it: it opens the notice as a modal dialog, shows the set of texts of the page's
+ * language then, whose heading names the notice and whose status describes it, shows each of the set's parts in the
+ * states it names, writes the time to the next attempt in the set's language, and moves the focus to the action. Retry,
+ * Resume and the dialog's cancel are heard at the document, so a new element's buttons work too. A state that arrives
+ * after `hide` and before the next `show` comes from a retry loop already let go of, as a reconnect the reader started
+ * succeeded, and is ignored.
  */
 
 const NoticeId = 'components-reconnect-modal';
@@ -171,8 +172,9 @@ function letGo() {
     }
 }
 
-// Shows the notice's set of texts of the page's language alone, and names the notice by its heading: the set whose culture is the
-// page's, else the one whose language is, else the first, the culture the page was rendered in.
+// Shows the notice's set of texts of the page's language alone, names the notice by its heading and describes it by its status, so
+// the state current as the notice opens is read with its name: the set whose culture is the page's, else the one whose language is,
+// else the first, the culture the page was rendered in.
 function showTexts(notice) {
     const sets = [...notice.querySelectorAll('[data-forma-reconnect-texts]')];
     const culture = document.documentElement.lang.toLowerCase();
@@ -187,9 +189,14 @@ function showTexts(notice) {
     }
 
     const heading = shown === notice ? null : shown.querySelector('[data-forma-reconnect-heading]');
+    const status = shown === notice ? null : shown.querySelector('[data-forma-reconnect-status]');
 
     if (heading !== null) {
         notice.setAttribute('aria-labelledby', heading.id);
+    }
+
+    if (status !== null) {
+        notice.setAttribute('aria-describedby', status.id);
     }
 
     return shown;

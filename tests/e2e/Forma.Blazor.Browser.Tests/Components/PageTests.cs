@@ -61,6 +61,9 @@ public sealed partial class PageTests
             var texts = await ReconnectNotices.ExpectReconnectingInOneCultureAsync(page);
             Assert.Equal(ReconnectNotices.InDirection(direction), texts);
 
+            // Assert — the state current as the notice opens describes it, so it is read with the notice's name
+            await Assertions.Expect(notice).ToHaveAccessibleDescriptionAsync(texts.Reconnecting);
+
             // Act — the server back, and Blazor's wait for its attempt ended as a page shown again ends it
             server.Restore();
             await page.EvaluateAsync("() => document.dispatchEvent(new Event('visibilitychange'))");

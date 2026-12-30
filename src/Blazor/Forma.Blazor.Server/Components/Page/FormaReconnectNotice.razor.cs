@@ -56,13 +56,14 @@ public sealed partial class FormaReconnectNotice : FormaComponentBase
         [
             .. cultures
                 .DistinctBy(culture => culture.Name, StringComparer.OrdinalIgnoreCase)
-                .Select((culture, index) => new NoticeTexts(culture, L.WithCulture(culture, culture), $"{NoticeId}-heading-{index}")),
+                .Select((culture, index) => new NoticeTexts(culture, L.WithCulture(culture, culture), $"{NoticeId}-heading-{index}", $"{NoticeId}-status-{index}")),
         ];
     }
 
     // The texts of one culture, which the script shows where the page's language is the culture's; the first set's culture is the
-    // one the page was rendered in, whose set names the notice until the script shows another, and stands in where none is the page's.
-    private sealed record NoticeTexts(CultureInfo Culture, IStringLocale Locale, string HeadingId)
+    // one the page was rendered in, whose heading names the notice and whose status describes it until the script shows another set,
+    // and which stands in where none is the page's.
+    private sealed record NoticeTexts(CultureInfo Culture, IStringLocale Locale, string HeadingId, string StatusId)
     {
         public string Direction
             => Culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";

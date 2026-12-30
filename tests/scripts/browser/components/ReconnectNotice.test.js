@@ -19,7 +19,7 @@ describe('ReconnectNotice', () => {
                 <div class="forma-reconnect-notice-content" data-forma-reconnect-texts lang="${culture}" dir="${culture.startsWith('he') ? 'rtl' : 'ltr'}"${index === 0 ? '' : ' hidden'}>
                     <div class="forma-reconnect-notice-spinner" data-forma-reconnect-states="show retrying" hidden><span class="forma-spinner" role="status">Reconnecting</span></div>
                     <h2 id="components-reconnect-modal-heading-${index}" data-forma-reconnect-heading>Connection Interrupted</h2>
-                    <div class="forma-reconnect-notice-status" role="status">
+                    <div id="components-reconnect-modal-status-${index}" class="forma-reconnect-notice-status" role="status" data-forma-reconnect-status>
                         <p data-forma-reconnect-states="show retrying" hidden>Reconnecting to the server…</p>
                         <p data-forma-reconnect-states="failed" hidden>Couldn't reconnect to the server.</p>
                         <p data-forma-reconnect-states="paused" hidden>The server paused this session.</p>
@@ -30,7 +30,7 @@ describe('ReconnectNotice', () => {
                     <div data-forma-reconnect-states="paused resume-failed" hidden><button type="button" data-forma-reconnect-command="resume">Resume</button></div>
                 </div>`).join('');
         document.body.innerHTML = `
-            <dialog id="components-reconnect-modal" class="forma-dialog forma-reconnect-notice" aria-labelledby="components-reconnect-modal-heading-0">${sets}
+            <dialog id="components-reconnect-modal" class="forma-dialog forma-reconnect-notice" aria-labelledby="components-reconnect-modal-heading-0" aria-describedby="components-reconnect-modal-status-0">${sets}
             </dialog>`;
 
         return document.querySelector('#components-reconnect-modal');
@@ -77,7 +77,7 @@ describe('ReconnectNotice', () => {
     ));
 
     describe('Cultures', () => {
-        it('shows the texts of the page\'s culture alone, names the notice by their heading and writes the time in their language', () => {
+        it('shows the texts of the page\'s culture alone, names the notice by their heading, describes it by their status and writes the time in their language', () => {
             // Arrange
             const notice = drawNotice(['en-US', 'es-419', 'he'], 'he');
             dispatchState(notice, 'show');
@@ -90,6 +90,7 @@ describe('ReconnectNotice', () => {
             expect(readShownTexts(notice)).toHaveLength(1);
             expect(shown.lang).toBe('he');
             expect(notice.getAttribute('aria-labelledby')).toBe('components-reconnect-modal-heading-2');
+            expect(notice.getAttribute('aria-describedby')).toBe('components-reconnect-modal-status-2');
             expect(shown.querySelector('[data-forma-reconnect-time]').textContent).toBe('ניסיון נוסף בעוד שתי שניות.');
         });
 

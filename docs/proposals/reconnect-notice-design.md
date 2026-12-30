@@ -140,7 +140,9 @@ language. Each language then says "1 second" and "5 seconds" in its own words an
   takes the page behind it out of reach of the pointer and of a screen reader.
 - **Escape doesn't close it.** The dialog's cancel is prevented, since the page behind it doesn't respond.
 - **Each change of state is announced once.** A polite status region inside the notice holds the state's message.
-  The time to the next attempt changes each second outside that region, so it isn't announced at every tick.
+  The time to the next attempt changes each second outside that region, so it isn't announced at every tick. The
+  region also describes the dialog, so the state current as the notice opens, which enters the page with the region,
+  is read with the notice's name.
 - **The focus goes to the action.** Retry takes the focus as Blazor gives up, and Resume as the server pauses the
   circuit or resuming it fails.
 - **Nothing depends on color.** Each state is told by its words, and the spinner is labeled.

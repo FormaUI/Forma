@@ -12,6 +12,7 @@
              Size="DialogSize.Small"
              Options="NoticeOptions"
              aria-labelledby="@_textSets[0].HeadingId"
+             aria-describedby="@_textSets[0].StatusId"
              data-nosnippet>
     <Body>
         @foreach (var texts in _textSets)
@@ -21,7 +22,7 @@
                     <FormaSpinner Label="@texts.Locale["Reconnecting"]" Size="SpinnerSize.Large" />
                 </div>
                 <h2 id="@texts.HeadingId" class="forma-reconnect-notice-heading" data-forma-reconnect-heading>@texts.Locale["Connection Interrupted"]</h2>
-                <div class="forma-reconnect-notice-status" role="status">
+                <div id="@texts.StatusId" class="forma-reconnect-notice-status" role="status" data-forma-reconnect-status>
                     <p data-forma-reconnect-states="show retrying" hidden>@texts.Locale["Reconnecting to the server…"]</p>
                     <p data-forma-reconnect-states="failed" hidden>@texts.Locale["Couldn't reconnect to the server. Check your connection, then retry."]</p>
                     <p data-forma-reconnect-states="paused" hidden>@texts.Locale["The server paused this session. Resume it to go on."]</p>

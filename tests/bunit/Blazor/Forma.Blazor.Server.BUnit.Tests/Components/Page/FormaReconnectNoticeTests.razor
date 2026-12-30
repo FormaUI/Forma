@@ -38,7 +38,7 @@
         }
 
         [Fact]
-        public void Should_be_named_by_its_heading()
+        public void Should_be_named_by_its_heading_and_described_by_its_status()
         {
             // Arrange
             using var ctx = new FormaReconnectNoticeTests();
@@ -50,6 +50,9 @@
             var heading = cut.Find("dialog h2");
             Assert.Equal(heading.Id, cut.Find("dialog").GetAttribute("aria-labelledby"));
             Assert.Equal("Connection Interrupted", heading.TextContent);
+            var status = cut.Find("dialog .forma-reconnect-notice-status");
+            Assert.Equal("status", status.GetAttribute("role"));
+            Assert.Equal(status.Id, cut.Find("dialog").GetAttribute("aria-describedby"));
         }
 
         [Fact]
@@ -189,7 +192,7 @@
         }
 
         [Fact]
-        public void Should_be_named_by_the_heading_of_the_page_s_culture_each_heading_its_own()
+        public void Should_be_named_by_the_heading_of_the_page_s_culture_and_described_by_its_status_each_its_own()
         {
             // Arrange
             using var ctx = new FormaReconnectNoticeTests();
@@ -202,6 +205,9 @@
             var headings = cut.FindAll("dialog h2");
             Assert.Equal(2, headings.Select(heading => heading.Id).Distinct().Count());
             Assert.Equal(headings[0].Id, cut.Find("dialog").GetAttribute("aria-labelledby"));
+            var statuses = cut.FindAll("dialog .forma-reconnect-notice-status");
+            Assert.Equal(2, statuses.Select(status => status.Id).Distinct().Count());
+            Assert.Equal(statuses[0].Id, cut.Find("dialog").GetAttribute("aria-describedby"));
         }
 
         [Fact]
