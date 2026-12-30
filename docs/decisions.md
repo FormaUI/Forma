@@ -42,6 +42,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     the trigger, which shows no state's name, and not at all under forced colors;
   - releasing `1.0.0-rc.9` as it was and the mark in the next release.
 
+## Android's checks come to the machine, and Examples and packages come with the affected set's design
+
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendations · Accepted · In force*
+
+- **Decision:**
+  - **Android:** the Android environment is installed once, in the main working tree's `.sandbox`, and the build
+    reads it from there, where a landing's snapshot finds it as it finds the record of passes. The Reached check then
+    runs the Android browser checks, with what the Android check reads, and the check map's Android check goes. This
+    comes after `1.0.0-rc.9`.
+  - **Examples and packages** stays a `ci` check until the design that moves the affected set to Dev-Workflows'
+    `Get-AffectedSet` brings it to the machine.
+- **Why:** Dev-Workflows `1.0.0-rc.11` holds a check the machine can run in local integration, and an environment
+  installed once serves every landing. A check of its own over the packages is that design's subject, and would
+  reverse [the decision](#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
+  that a change's landing packs one package rather than the examples' whole step. CI's nightly and candidate runs
+  check both meanwhile.
+- **Alternatives:** both kept as `ci` checks; Examples and packages brought to the machine on its own, ahead of that
+  design.
+- **Supersedes:** in part, [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run):
+  Android as a `ci` check, and the `ci` checks left for the maintainer to confirm.
+
 ## A text area holds a host's content at its strip's end, after the count
 
 *December 30, 2026 · Decided by the maintainer, for a host's correction to its request 99 · Accepted · In force*
@@ -70,7 +91,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 ## The check map keeps Forma's own selection, and leaves to CI what the machine can't run
 
 *December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11`, its `ci` checks for the maintainer
-to confirm · Accepted · In force*
+to confirm · Accepted · Superseded in part on December 30, 2026, by
+[Android's checks come to the machine, and Examples and packages come with the affected set's design](#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design):
+Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 - **Decision:** `.config/checks.json`, the check map Dev-Workflows' `Complete-Landing` runs a change's affected set
   from, names three kinds of check, as
@@ -3365,6 +3388,7 @@ to confirm · Accepted · In force*
 
 ### The build and its checks
 
+- [Android's checks come to the machine, and Examples and packages come with the affected set's design](#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design)
 - [The check map keeps Forma's own selection, and leaves to CI what the machine can't run](#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run)
 - [Every CI run that checks a commit runs every job](#every-ci-run-that-checks-a-commit-runs-every-job)
 - [The take of Dev-Workflows `1.0.0-rc.11` lands on a full run in CI](#the-take-of-dev-workflows-100-rc11-lands-on-a-full-run-in-ci)

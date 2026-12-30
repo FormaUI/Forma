@@ -15,7 +15,8 @@
 | # | Work | Target | Expected outcome |
 | ---: | --- | --- | --- |
 | 87 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 3 to 7, as [the decision](decisions.md#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) holds | After `1.0.0-rc.9` | Each item kept where its paired runs show it helps, and what was found for each left unchanged |
-| 88 | The affected set moved to Dev-Workflows' `Get-AffectedSet`, as [the decision](decisions.md#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design) holds | After `1.0.0-rc.9` | A design the maintainer approves, then Forma's checks in a check map that `Get-AffectedSet` reads, and `affected.ps1`'s own reach gone |
+| 88 | The affected set moved to Dev-Workflows' `Get-AffectedSet`, as [the decision](decisions.md#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design) holds | After `1.0.0-rc.9` | A design the maintainer approves, then Forma's checks in a check map that `Get-AffectedSet` reads, Examples and packages among them on the machine, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds, and `affected.ps1`'s own reach gone |
+| 91 | Android's browser checks on the machine, from an Android environment installed once in the main working tree's `.sandbox`, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds | After `1.0.0-rc.9` | A landing reaching a component runs its Android browser checks in the Reached check, and the check map has no Android check |
 
 ### Blocked
 
@@ -28,10 +29,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| Does Android stay a `ci` check in [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), where `1.0.0-rc.11` holds a check the machine can run in local integration? | Install the Android environment once, and have the build read it from the main working tree's `.sandbox`, where the landing's snapshot finds it as it finds the record of passes, so the Reached check runs the Android browser checks, and remove the map's Android check. It can wait: CI's nightly and candidate runs check Android meanwhile | The check map, and how long a landing reaching a component takes |
-| Does Examples and packages stay a `ci` check in [the check map](decisions.md#the-check-map-keeps-formas-own-selection-and-leaves-to-ci-what-the-machine-cant-run), where the machine can pack the release's packages, run the examples' smoke checks, their locale lint and the locale file format checks on them, and compare and validate the packages? | Bring them to the machine with [#88](#next)'s design, which moves the affected set to `Get-AffectedSet`, since a check of its own over the packages is that design's subject, and which would reverse [the decision](decisions.md#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands) that a change's landing packs one package rather than the examples' whole step. It can wait: CI's nightly and candidate runs check them before a release publishes the packages | The check map, and #88 |
+*None.*
 
 ## On dev
 
