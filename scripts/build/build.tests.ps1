@@ -1614,10 +1614,11 @@ finally {
     # The functions the case stood in for come back with the module.
     Import-Module $moduleManifest -Force
 }
-# A test reading the repository is reached through the paths its code names, so a project whose code finds the
-# repository's folder and names none beyond the support project's, as a root built by interpolation, a using static or
-# a helper taking segments leaves it, would never be reached by what it reads; the build's own cases fail for it.
-$readersName = "each project whose code finds the repository's folder names a path it reads beyond the support project's"
+# A test reading the repository is reached through the paths its code names, so a project whose code names the
+# RepositoryFolder type, by a call of RepositoryFolder.Find or a using static of it, and names no path beyond the support
+# project's, as a root built by interpolation leaves it, would never be reached by what it reads; the build's own cases
+# fail for it.
+$readersName = "each project whose code names the RepositoryFolder type names a path it reads beyond the support project's"
 
 try {
     $readers = & (Get-Module Forma.Build) {

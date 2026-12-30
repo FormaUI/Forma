@@ -5925,7 +5925,8 @@ repository's folder through RepositoryFolder.
 .DESCRIPTION
 A project's code names a path from the repository's root in a string literal, or in the literals Path.Combine is given
 one after another, joined as one path's segments, whose first segment is an entry at the root, the path ending where its
-first space does. A project whose code doesn't call RepositoryFolder.Find reads nothing, and isn't listed.
+first space does. A project whose code never names the RepositoryFolder type, by a call of RepositoryFolder.Find or a
+using static of it, reads nothing, and isn't listed.
 
 .PARAMETER Context
 The build context.
@@ -5967,7 +5968,7 @@ function Get-TestReadPath {
             if ([System.IO.File]::Exists($full)) { $texts[$file] = [System.IO.File]::ReadAllText($full) }
         }
 
-        if (@($texts.Values | Where-Object { $_.Contains('RepositoryFolder.Find', [System.StringComparison]::Ordinal) }).Count -eq 0) {
+        if (@($texts.Values | Where-Object { $_ -cmatch '\bRepositoryFolder\b' }).Count -eq 0) {
             continue
         }
 
