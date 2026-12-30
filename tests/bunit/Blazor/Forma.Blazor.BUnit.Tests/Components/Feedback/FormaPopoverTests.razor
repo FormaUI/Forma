@@ -216,6 +216,37 @@
         }
 
         [Fact]
+        public async Task Should_send_its_scope_s_registration_first_when_the_router_s_script_failed_to_load_and_the_placement_s_loaded()
+        {
+            // Arrange — the router's load failed as the popover first rendered, so its registration imports again as it opens
+            using var ctx = new FormaPopoverTests();
+            var routerImport = new HeldImport("./_content/forma/input/scripts/InputRouter.js");
+            ctx.JSInterop.AddInvocationHandler(routerImport);
+            var script = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/AnchoredPopover.js");
+            var calls = new List<string>();
+            script.SetupModule("attach", _ =>
+            {
+                calls.Add("attach");
+                return true;
+            });
+            var cut = ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>);
+            await cut.ReleaseAsync(() => routerImport.Fail(new Microsoft.JSInterop.JSException("The router's script was not found.")));
+            var popover = cut.FindComponent<FormaPopover>();
+            var opening = popover.InvokeAsync(() => popover.Instance.OpenAsync(default));
+
+            // Act
+            await cut.ReleaseAsync(() => routerImport.Answer(new FakeJSObjectReference((identifier, _) =>
+            {
+                calls.Add(identifier);
+                return identifier == "register" ? new FakeJSObjectReference((_, _) => null) : null;
+            })));
+            await opening;
+
+            // Assert
+            Assert.Equal(["register", "attach"], calls);
+        }
+
+        [Fact]
         public async Task Should_end_closed_with_its_placement_released_when_closed_while_its_scope_registers()
         {
             // Arrange — closed while its scope's registration still waits on the browser
@@ -410,18 +441,26 @@
         }
     }
 
-    /// <summary>Holds the import of the module at <c>path</c> until the test answers it.</summary>
+    /// <summary>Holds each import of the module at <c>path</c> until the test answers it, the oldest first.</summary>
     private sealed class HeldImport(string path)
         : JSRuntimeInvocationHandlerBase<IJSObjectReference>(invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], path), isCatchAllHandler: false)
     {
         // Plain, so the caller's continuation runs inline where the answer completes it.
-        private readonly TaskCompletionSource<IJSObjectReference> _answer = new();
+        private readonly Queue<TaskCompletionSource<IJSObjectReference>> _heldImports = new();
 
         public void Answer(IJSObjectReference module)
-            => _answer.SetResult(module);
+            => _heldImports.Dequeue().SetResult(module);
+
+        public void Fail(Exception failure)
+            => _heldImports.Dequeue().SetException(failure);
 
         protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
-            => _answer.Task;
+        {
+            var answer = new TaskCompletionSource<IJSObjectReference>();
+            _heldImports.Enqueue(answer);
+
+            return answer.Task;
+        }
     }
 
     /// <summary>Fails the import of the module at <c>path</c> with <c>failure</c> as it is asked for.</summary>

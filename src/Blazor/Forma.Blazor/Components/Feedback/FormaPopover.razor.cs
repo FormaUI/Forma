@@ -59,7 +59,7 @@ public sealed partial class FormaPopover : FormaElementBase
     private PopoverFocus _openingFocus;
     private bool _isClosing;
     private DrawnPopover? _drawn;
-    private Task _loading = Task.CompletedTask;
+    private Task<bool[]>? _loading;
 
     /// <summary>What the popover drew: whether it was open, its content, its root, and what its render placed and registered it by.</summary>
     private readonly record struct DrawnPopover(
@@ -217,23 +217,28 @@ public sealed partial class FormaPopover : FormaElementBase
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The scripts an opening calls load as the popover first renders, so a first opening waits on no import.
-        if (firstRender)
-        {
-            _loading = Task.WhenAll(InputRouter.PreloadAsync().AsTask(), _popup.PreloadAsync().AsTask());
-        }
+        _loading ??= Task.WhenAll(InputRouter.PreloadAsync().AsTask(), _popup.PreloadAsync().AsTask());
 
-        // Each call goes out once its script has loaded, so the scope's leaves first however their imports answer, and a load that threw
-        // is reported by the render that waits on it.
-        await _loading;
+        // Each call goes out once the loads have answered, and a load that threw is reported by the render that waits on it.
+        var loaded = await _loading;
 
         // The scope's call leaves before the placement's, without waiting for its answer, and the browser carries them out in that
         // order, so the scope is in place before the focus moves into the content and a key typed as it moves is routed to the popover.
+        // Where the router's script didn't load, the scope's call waits on an import of its own, so the placement waits for its answer.
         var registering = _inputRegistration.SyncAsync(RootElement, _inputProfile, shouldRegister: IsOpen, isActive: IsOpen, within: [_trigger]);
-        var placing = _isClosing
-            ? Task.CompletedTask
-            : _popup.SyncAsync(IsOpen, RootElement, Anchor, _trigger, async () => await OnOpened.InvokeAsync(), KeepsFocus, Alignment, _openingFocus, FocusSelector).AsTask();
+        var placing = PlaceAsync(loaded is [true, _] ? Task.CompletedTask : registering);
 
         await Task.WhenAll(registering, placing);
+    }
+
+    private async Task PlaceAsync(Task ahead)
+    {
+        await ahead;
+
+        if (!_isClosing)
+        {
+            await _popup.SyncAsync(IsOpen, RootElement, Anchor, _trigger, async () => await OnOpened.InvokeAsync(), KeepsFocus, Alignment, _openingFocus, FocusSelector);
+        }
     }
 
     /// <inheritdoc />
