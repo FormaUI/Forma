@@ -812,6 +812,33 @@ function Get-RunFileArtifact {
 
 <#
 .SYNOPSIS
+Reads the record of the solution's last build that passed, as Build-Solution writes it.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+The record, by its keys head, files, sdk and builtAt, or nothing where there is none or it can't be read.
+#>
+function Read-SolutionBuildRecord {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    if (-not (Test-Path -LiteralPath $Context.SolutionBuild -PathType Leaf)) {
+        return
+    }
+
+    try {
+        Get-Content -LiteralPath $Context.SolutionBuild -Raw | ConvertFrom-Json -AsHashtable
+    }
+    catch {
+        return
+    }
+}
+
+<#
+.SYNOPSIS
 Tells whether the build on disk is the solution's build of what the working tree holds now.
 
 .DESCRIPTION
@@ -841,18 +868,9 @@ function Test-SolutionBuildRecord {
         [Parameter(Mandatory)] [string] $Sdk
     )
 
-    if (-not (Test-Path -LiteralPath $Context.SolutionBuild -PathType Leaf)) {
-        return $false
-    }
+    $record = Read-SolutionBuildRecord -Context $Context
 
-    try {
-        $record = Get-Content -LiteralPath $Context.SolutionBuild -Raw | ConvertFrom-Json -AsHashtable
-    }
-    catch {
-        return $false
-    }
-
-    if ($record['sdk'] -ne $Sdk -or -not $record['head'] -or $null -eq $record['builtAt']) {
+    if (-not $record -or $record['sdk'] -ne $Sdk -or -not $record['head'] -or $null -eq $record['builtAt']) {
         return $false
     }
 
@@ -889,6 +907,10 @@ starts, the SDK that resolved and when the build ended. A build where that recor
 decides, builds nothing and passes, since the build on disk is the one it would make. The record is removed as a build
 starts, so one that fails leaves none, and a clean removes it with the artifacts.
 
+A build compiles an input only where it's newer than the outputs it was built into, so each file changed since the
+recorded build and dated before it, as a copy keeping its source's time leaves it, is given the current time first, as
+Update-ChangedFileTime gives it.
+
 .PARAMETER Context
 The build context.
 
@@ -906,6 +928,9 @@ function Build-Solution {
     $recordPath = $Context.SolutionBuild
     $getWorkingTreeState = ${function:Get-WorkingTreeState}
     $testSolutionBuildRecord = ${function:Test-SolutionBuildRecord}
+    $readSolutionBuildRecord = ${function:Read-SolutionBuildRecord}
+    $getChangedPath = ${function:Get-ChangedPath}
+    $updateChangedFileTime = ${function:Update-ChangedFileTime}
 
     Invoke-BuildStep -Name 'build' -Target $solution -Description 'dotnet build, unless the build on disk is the solution''s build of what the working tree holds, which passed' -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
         $current = & $getWorkingTreeState -Context $Context
@@ -914,6 +939,18 @@ function Build-Solution {
         if (& $testSolutionBuildRecord -Context $Context -Current $current -Sdk $sdk) {
             Write-Host '   the build on disk is the solution''s build of what the working tree holds, which passed, so nothing builds'
             return
+        }
+
+        $record = & $readSolutionBuildRecord -Context $Context
+
+        if ($record -and $record['head'] -and $null -ne $record['builtAt']) {
+            $changed = & $getChangedPath -Context $Context -Previous ([pscustomobject]@{ Head = $record['head']; Files = $record['files'] ?? @{} }) -Current $current
+            $dated = @(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $record['builtAt'])
+
+            if ($dated.Count -gt 0) {
+                Write-Host "   the current time is given to what changed since the recorded build and is dated before it: $($dated -join ', ')"
+                $current = & $getWorkingTreeState -Context $Context
+            }
         }
 
         Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue

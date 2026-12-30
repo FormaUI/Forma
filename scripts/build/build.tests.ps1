@@ -416,6 +416,89 @@ finally {
     Remove-Item -LiteralPath $recordTree -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The solution's build is skipped where its record holds and made where it doesn't, so it is made for real here, off a
+# one-project tree made for the purpose: a first build, a second that builds nothing, and one after a file is put back
+# with a time before the recorded build, as a copy keeping its source's time leaves it. A build that passes writes the
+# time it ended into the record, and one the record holds for says so.
+$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds"
+$solutionBuildTree = Join-Path $temporaryFolder ("forma-solution-build-" + [guid]::NewGuid().ToString('N'))
+$buildEnvironment = @{ MSBUILDDISABLENODEREUSE = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0'; UseSharedCompilation = 'false' }
+$savedEnvironment = @{}
+
+try {
+    foreach ($name in $buildEnvironment.Keys) {
+        $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, $buildEnvironment[$name])
+    }
+
+    $null = New-Item -ItemType Directory -Path (Join-Path $solutionBuildTree 'Thing') -Force
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot 'global.json') -Destination $solutionBuildTree
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Build.props') -Value '<Project />'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Build.targets') -Value '<Project />'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Directory.Packages.props') -Value '<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree '.editorconfig') -Value 'root = true'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree '.gitignore') -Value 'obj/', 'bin/', 'artifacts/'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Forma.slnx') -Value '<Solution><Project Path="Thing/Thing.csproj" /></Solution>'
+    Set-Content -LiteralPath (Join-Path $solutionBuildTree 'Thing' 'Thing.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>'
+    $valueFile = Join-Path $solutionBuildTree 'Thing' 'Value.cs'
+    Set-Content -LiteralPath $valueFile -Value 'namespace Probe; public static class Value { public const string Text = "first-value"; }'
+    git -C $solutionBuildTree init --quiet
+    git -C $solutionBuildTree -c core.autocrlf=false add --all
+    git -C $solutionBuildTree -c user.name=case -c user.email=case@example.invalid -c commit.gpgsign=false commit --quiet -m 'a tree'
+
+    $built = & (Get-Module Forma.Build) {
+        param($Root, $ValueFile)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $assembly = Join-Path $Root 'Thing' 'obj' 'Debug' 'net11.0' 'Thing.dll'
+        $holds = { Test-SolutionBuildRecord -Context $context -Current (Get-WorkingTreeState -Context $context) -Sdk "$(dotnet --version)".Trim() }
+        $compiled = { param($Text) $bytes = [System.IO.File]::ReadAllBytes($assembly); [System.Text.Encoding]::Unicode.GetString($bytes).Contains($Text) -or [System.Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Contains($Text) }
+        $builtAt = { if (Test-Path -LiteralPath $context.SolutionBuild) { (Get-Content -LiteralPath $context.SolutionBuild -Raw | ConvertFrom-Json).builtAt } }
+
+        # Each build's outcome, whether it ran dotnet build, as the record's end time moving shows, and what it said.
+        $build = {
+            $before = & $builtAt
+            $said = @(Build-Solution -Context $context 6>&1 | ForEach-Object { "$_" })
+            [pscustomobject]@{ Passed = $null -ne (& $builtAt) -and (Test-Path -LiteralPath $assembly); Built = (& $builtAt) -ne $before; Said = $said -join "`n" }
+        }
+
+        $result = [ordered]@{ First = & $build; FirstHolds = & $holds; FirstText = & $compiled 'first-value' }
+        $result.Second = & $build
+
+        # A copy keeps its source's time, so the file it puts back is dated before the recorded build.
+        $copy = Join-Path $Root 'Value.copy'
+        Set-Content -LiteralPath $copy -Value 'namespace Probe; public static class Value { public const string Text = "copied-value"; }'
+        (Get-Item -LiteralPath $copy).LastWriteTimeUtc = [DateTime]::UtcNow.AddHours(-1)
+        Copy-Item -LiteralPath $copy -Destination $ValueFile -Force
+        Remove-Item -LiteralPath $copy
+        $result.Copied = & $build
+        $result.CopiedText = & $compiled 'copied-value'
+        $result.CopiedHolds = & $holds
+        $result
+    } $solutionBuildTree $valueFile
+
+    $wrong = @(
+        if (-not $built.First.Passed -or -not $built.First.Built) { "the first build didn't pass: $($built.First.Said)" }
+        if (-not $built.FirstHolds) { 'the record of the first build did not hold' }
+        if (-not $built.FirstText) { 'the first build did not compile the file' }
+        if ($built.Second.Built -or $built.Second.Said -notmatch 'so nothing builds') { "the build where the record held built: $($built.Second.Said)" }
+        if (-not $built.Copied.Built) { "the build after the copy did not run: $($built.Copied.Said)" }
+        if ($built.Copied.Said -notmatch 'is dated before it: Thing/Value\.cs') { "the build after the copy didn't say it gave the copied file the current time: $($built.Copied.Said)" }
+        if (-not $built.CopiedText) { 'the build after the copy left the file dated before the recorded build uncompiled' }
+        if (-not $built.CopiedHolds) { 'the record of the build after the copy did not hold' }
+    )
+    $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    foreach ($name in $savedEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name])
+    }
+
+    Remove-Item -LiteralPath $solutionBuildTree -Recurse -Force -ErrorAction SilentlyContinue
+}
 # The rates are read off the results files each run writes, so they are read for real here off two runs' files made
 # for the purpose: a check that passed and then failed, one this machine skipped in both, a theory's two rows, one
 # failing with a message over several lines, and a test whose results carry no runtime.
@@ -2640,7 +2723,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $record, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $record, $solutionBuild, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
