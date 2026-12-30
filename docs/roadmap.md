@@ -19,6 +19,8 @@
 | 87 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured)'s items 3 to 7, as [the decision](decisions.md#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) holds | After `1.0.0-rc.9` | Each item kept where its paired runs show it helps, and what was found for each left unchanged |
 | 88 | The affected set moved to Dev-Workflows' `Get-AffectedSet`, as [the decision](decisions.md#the-affected-set-moves-to-dev-workflows-get-affectedset-after-100-rc9-from-a-design) holds | After `1.0.0-rc.9` | A design the maintainer approves, then Forma's checks in a check map that `Get-AffectedSet` reads, Examples and packages among them on the machine, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds, and `affected.ps1`'s own reach gone |
 | 91 | Android's browser checks on the machine, from an Android environment installed once in the main working tree's `.sandbox`, as [the decision](decisions.md#androids-checks-come-to-the-machine-and-examples-and-packages-come-with-the-affected-sets-design) holds | After `1.0.0-rc.9` | A landing reaching a component runs its Android browser checks in the Reached check, and the check map has no Android check |
+| 94 | [Request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed): the reconnect notice offers Reload, with Resume beside it, where the server can't bring the screen back, and reloads only when Reload is pressed, as [the decision](decisions.md#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10) holds | `1.0.0-rc.10` | The notice's design, script, texts and checks in each of its ways in, and the host told |
+| 95 | The policy on grammatical gender in `forma-localizing`, and the language notice as a localized text a host shows, in English, Hebrew and Spanish, as [the decision](decisions.md#formas-texts-prefer-gender-neutral-wording-where-it-reads-naturally-and-forma-ships-a-language-notice) holds | `1.0.0-rc.10` | The rule every text follows, and the notice in the README and the packs |
 
 ### Blocked
 
@@ -31,11 +33,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| Does the reconnect notice reload the page only when Reload is pressed, where the server can't bring the screen back, as [request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed) asks? | Yes. Where nothing is left to resume, the notice says so and offers Reload, with Resume beside it, since Blazor answers a Resume during a pause as it answers a lost circuit. It reloads only on a press, so what a reader typed stays until they choose, superseding in part the two decisions [request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed) names | `FormaReconnectNotice`, its script and its texts in each language pack |
-| Does Forma carry the reconnect notice's texts in French, Italian, Chinese, German and Arabic, as [request 103](requests.md#103-a-reconnect-notice-in-french-italian-chinese-german-and-arabic) asks? | No. A language pack carries every component's texts, so five packs holding the notice's texts alone would read as complete where they aren't, and five whole packs add every new text to five more languages for good. A host carries its own locale files for a language Forma has no pack of, as the README sets out and this host does. Add a pack once a host needs one whole | The language packs |
-| Does Forma's Hebrew pack write gender-neutrally, labels as infinitives or nouns and prose in the plural, as the host of [request 103](requests.md#103-a-reconnect-notice-in-french-italian-chinese-german-and-arabic) does, rather than addressing a man? | Yes, in one pass over the pack, with the rule in `forma-localizing`, so every reader is addressed alike. The host offers its texts for the notice as a start | `Forma.Blazor.Locales.Hebrew`, and the localization standard |
+*None.*
 
 ## On dev
 

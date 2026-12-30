@@ -1,6 +1,6 @@
 ---
 name: forma-localizing
-description: The localization standard — reading library strings through the base's L, sharing a composite's file through LocaleSourceType, shipping a locale file per language for each category folder, sectioned by component and keyed by English source text, passing interpolation holes positionally in PascalCase, the Title Case versus sentence case rule that separates labels from prose across every Latin-script language, and linting the files against their call sites. Use when adding or changing any user-facing string, editing a locale file, or naming an interpolation hole.
+description: The localization standard — reading library strings through the base's L, sharing a composite's file through LocaleSourceType, shipping a locale file per language for each category folder, sectioned by component and keyed by English source text, passing interpolation holes positionally in PascalCase, the Title Case versus sentence case rule that separates labels from prose across every Latin-script language, gender-neutral wording where it reads naturally in every language, and linting the files against their call sites. Use when adding or changing any user-facing string, editing a locale file, or naming an interpolation hole.
 ---
 
 # Localization
@@ -49,3 +49,13 @@ A string is a **label** when it names a thing the user acts on or reads as a hea
 - Do leave a script without letter case alone, such as Hebrew.
 - Do treat Title Case as the library's own typographic style rather than any language's orthographic standard: English prose would write `Select an option`, and most Latin-script languages sentence-case titles by convention, yet every label is Title Case because it reads better and keeps one rule across the product.
 - Don't Title Case a sentence, and don't sentence-case a label.
+
+## Grammatical gender
+
+The rule holds for every language Forma writes in, one added later among them.
+
+- Do write gender-neutral wording wherever it reads naturally, within the grammatical conventions of the language.
+- Do use a language's conventional gendered form where it reads clearer, shorter or more naturally, and keep a gender distinction where it carries meaning.
+- Do put natural, clear and idiomatic language ahead of neutrality.
+- Don't force neutrality: no awkward construction, and no doubled gendered forms joined by a slash or a parenthesis.
+- Don't rewrite an existing text for neutrality alone; its wording changes where something else changes it.

@@ -13,7 +13,7 @@ project that answers it.
 
 ## 104. A reconnect notice reloads the page only when Reload is pressed
 
-*Open · Unscheduled*
+*Planned · `1.0.0-rc.10`*
 
 - **Need** — for a host: `FormaReconnectNotice` offers Reload where the server can't bring the screen back, neither
   the dropped circuit nor one resumed from what the server kept, and reloads the page only when Reload is pressed.
@@ -29,9 +29,10 @@ project that answers it.
   settles. It then hides the notice and opens a dialog of its own, which reloads on a press of Reload alone. It relies
   on the order of the notice's listeners and on its actions reading `Blazor.resumeCircuit` as they run, so a release
   that changes either tells the host first.
-- **Related record** — the decisions it would supersede in part:
+- **Related record** — [the decision that takes it](decisions.md#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10),
+  superseding in part
   [the reconnect notice's](decisions.md#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor),
-  where a rejected circuit reloads the page at once, and
+  where a rejected circuit reloads the page at once, and superseding
   [Resume pressed during a Blazor pause reloads the page](decisions.md#resume-pressed-during-a-blazor-pause-reloads-the-page).
 - **Acceptance** — a Forma release whose notice offers Reload, in its own words and languages, in each of those ways,
   and reloads only when Reload is pressed, with its tests. The host, having taken it, draws the notice with no script
@@ -47,7 +48,7 @@ project that answers it.
 
 ## 103. A reconnect notice in French, Italian, Chinese, German and Arabic
 
-*Open · Unscheduled*
+*Rejected · Unscheduled*
 
 - **Need** — for a host: `FormaReconnectNotice`'s texts in French, Italian, Chinese, German and Arabic, as Forma's
   Spanish and Hebrew language packs carry them, so a host whose pages are read in those languages shows the notice in
@@ -61,6 +62,10 @@ project that answers it.
   and its Hebrew for a paused circuit "השרת השהה את ההפעלה הזו. אפשר לחדש אותה כדי להמשיך."
 - **Acceptance** — a Forma release that carries the notice's texts in the five languages. The host, having taken it,
   draws the notice in each of them without texts of its own, where Forma's match its rules for the language.
+- **Answered in** — [its decision](decisions.md#a-hosts-request-103-is-left-with-the-host), the five languages staying
+  in the host's files. The host's gender-neutral Hebrew is answered by
+  [Forma's policy on grammatical gender](decisions.md#formas-texts-prefer-gender-neutral-wording-where-it-reads-naturally-and-forma-ships-a-language-notice),
+  which keeps Forma's Hebrew as it is and leaves a host its own conventions.
 
 ## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
 

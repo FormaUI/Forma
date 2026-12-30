@@ -27,6 +27,61 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`
+
+*December 30, 2026 · Decided by the maintainer, for a host's request 104 · Accepted · In force*
+
+- **Decision:** where the server can't bring the screen back, `FormaReconnectNotice` says so and offers Reload, with
+  Resume beside it, and reloads the page only when Reload is pressed. That holds however the notice learns it: from
+  Blazor's `rejected` state, and from a Retry, a Resume or the retry as the tab is shown again whose resume finds
+  nothing. [Request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed) states the
+  need.
+- **Why:** a deployment restarts the server, and a notice that reloads at once drops what every open editor showed,
+  unsaved text among it, without saying why. A reload the reader presses keeps the screen until they choose. Blazor
+  answers a Resume pressed while its pause is still under way as it answers one that finds nothing, so Resume stays
+  offered beside Reload for the reader to press again.
+- **Alternatives:** reloading at once, as the notice did; waiting a fixed time and asking Blazor again, which guesses
+  its timing.
+- **Supersedes:** [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page).
+- **Supersedes:** in part,
+  [The reconnect notice composes Forma's dialog and leaves the retries to Blazor](#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor):
+  a rejected circuit reloading the page at once.
+
+## Forma's texts prefer gender-neutral wording where it reads naturally, and Forma ships a language notice
+
+*December 30, 2026 · Decided by the maintainer, for a host's offer in request 103 · Accepted · In force*
+
+- **Decision:** every language Forma writes in, one added later among them, follows one policy on grammatical gender,
+  which [`forma-localizing`](../.claude/skills/forma-localizing/SKILL.md#grammatical-gender) states:
+  - gender-neutral wording wherever it reads naturally, within each language's grammatical conventions;
+  - a conventional gendered form where it reads clearer, shorter or more naturally, and a gender distinction kept
+    where it carries meaning;
+  - no forced neutrality, awkward construction or doubled gendered forms;
+  - natural, clear and idiomatic language ahead of the rest.
+
+  Existing texts aren't rewritten for neutrality alone, so Forma's Hebrew stays as it is. Forma ships a language
+  notice, in English, Hebrew and Spanish: that some texts use gender-specific forms, as each language's grammar asks,
+  and are meant for everyone. A host places and presents it, and a host may follow conventions of its own, overriding
+  Forma's texts with its own files.
+- **Why:** the host of request 103 writes its Hebrew gender-neutrally, where Forma's addresses a man, and offered its
+  texts. One policy for every language keeps the texts natural in each, and the notice tells a reader the gendered
+  forms include them.
+- **Alternatives:** rewriting the Hebrew pack gender-neutrally, about 890 texts; changing the reconnect notice's
+  Hebrew alone; no policy.
+
+## A host's request 103 is left with the host
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** Forma carries the reconnect notice in no language beyond its packs', so
+  [request 103](requests.md#103-a-reconnect-notice-in-french-italian-chinese-german-and-arabic)'s French, Italian,
+  Chinese, German and Arabic stay in the host's own locale files, as the README sets out for a language Forma has no
+  pack of.
+- **Why:** a language pack carries every component's texts, about 890 of them. A pack holding the notice's 9 texts
+  alone would read as complete where it isn't, and five whole packs, about 4,450 texts, would rest on writing no
+  reader of those languages has reviewed.
+- **Alternatives:** five packs that start with the notice's texts; five whole packs.
+
 ## A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`
 
 *December 30, 2026 · Decided by a session, for a host's suggestion after its pre-test of `1.0.0-rc.9` · Accepted · In force*
@@ -251,7 +306,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ## Resume pressed during a Blazor pause reloads the page
 
-*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded on December 30, 2026, by [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10)*
 
 - **Decision:** the reconnect notice reloads the page where Blazor answers Resume with `false`, a pause still under
   way among those answers, as [its design](proposals/reconnect-notice-design.md#the-states) states.
@@ -444,7 +499,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ## The reconnect notice composes Forma's dialog and leaves the retries to Blazor
 
-*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 96 · Accepted · In force*
+*December 30, 2026 · Decided by the maintainer, taking a session's recommendations, for a host's request 96 · Accepted · Superseded in part on December 30, 2026, by [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10): a rejected circuit reloading the page at once*
 
 - **Decision:** `FormaReconnectNotice` is built as [its design](proposals/reconnect-notice-design.md) sets out, in the steps of
   [its plan](proposals/reconnect-notice-implementation-plan.md):
@@ -3569,6 +3624,8 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Localization
 
+- [Forma's texts prefer gender-neutral wording where it reads naturally, and Forma ships a language notice](#formas-texts-prefer-gender-neutral-wording-where-it-reads-naturally-and-forma-ships-a-language-notice)
+- [A host's request 103 is left with the host](#a-hosts-request-103-is-left-with-the-host)
 - [A plural field naming an argument it isn't given is a text that can't be evaluated](#a-plural-field-naming-an-argument-it-isnt-given-is-a-text-that-cant-be-evaluated)
 - [A satellite assembly that can't load is logged](#a-satellite-assembly-that-cant-load-is-logged)
 - [A localized text a translator broke shows its key's text](#a-localized-text-a-translator-broke-shows-its-keys-text)
@@ -3579,11 +3636,11 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10)
 - [A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`](#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10)
 - [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9)
 - [A measured survey of the components' round trips and recovery starts once `1.0.0-rc.9` is on NuGet](#a-measured-survey-of-the-components-round-trips-and-recovery-starts-once-100-rc9-is-on-nuget)
 - [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count)
-- [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page)
 - [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
 - [A stepper draws every name whole](#a-stepper-draws-every-name-whole)
 - [A field's controls center on its box](#a-fields-controls-center-on-its-box)
