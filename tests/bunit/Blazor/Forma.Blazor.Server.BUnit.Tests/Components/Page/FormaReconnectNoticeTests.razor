@@ -142,10 +142,11 @@
         }
 
         [Fact]
-        public void Should_write_one_set_of_texts_in_the_page_s_culture_without_cultures()
+        public async Task Should_write_one_set_of_texts_in_the_page_s_culture_without_cultures()
         {
             // Arrange
             using var ctx = new FormaReconnectNoticeTests();
+            await ctx.ChangeCultureAsync("en-US");
 
             // Act
             var cut = ctx.Render(@<FormaReconnectNotice />);
@@ -158,10 +159,11 @@
         }
 
         [Fact]
-        public void Should_write_one_set_of_texts_for_each_culture_in_its_own_language_and_direction()
+        public async Task Should_write_one_set_of_texts_for_each_culture_in_its_own_language_and_direction()
         {
             // Arrange
             using var ctx = new FormaReconnectNoticeTests();
+            await ctx.ChangeCultureAsync("en-US");
             IReadOnlyList<CultureInfo> cultures = [new("es"), new("he")];
 
             // Act
@@ -178,10 +180,11 @@
         }
 
         [Fact]
-        public void Should_write_the_page_s_culture_once_where_the_host_serves_it_too()
+        public async Task Should_write_the_page_s_culture_once_where_the_host_serves_it_too()
         {
             // Arrange
             using var ctx = new FormaReconnectNoticeTests();
+            await ctx.ChangeCultureAsync("en-US");
             IReadOnlyList<CultureInfo> cultures = [new("he"), new("en-US")];
 
             // Act
