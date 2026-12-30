@@ -258,6 +258,53 @@ public sealed class MenusTests
             await Assertions.Expect(menu.GetByRole(AriaRole.Menuitemradio).Nth(0)).ToHaveAttributeAsync("aria-checked", "true");
             await WaitInPageAsync(page, $"() => {{ const ends = ({StateEnds})(); return ends.length === 3 && ends.every(end => Math.abs(end - ends[0]) < 0.5); }}", $"() => `the states end at ${{JSON.stringify(({StateEnds})())}}`", null, "The languages' states don't end at one edge");
         }
+
+        // The color scheme the open menu's empty mark draws in, and the contrast of its inside with the surface beneath it.
+        private const string EmptyMarkReading = """
+            () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const pen = canvas.getContext('2d', { willReadFrequently: true });
+                const read = color => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = color; pen.fillRect(0, 0, 1, 1); const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
+                const over = (top, under) => top.slice(0, 3).map((channel, index) => channel * top[3] + under[index] * (1 - top[3]));
+                const luminance = rgb => { const [r, g, b] = rgb.map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+                const contrast = (first, second) => { const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a); return (lighter + 0.05) / (darker + 0.05); };
+                const surfaceBeneath = element => {
+                    const layers = [];
+                    for (let current = element; current; current = current.parentElement) {
+                        const layer = read(getComputedStyle(current).backgroundColor);
+                        if (layer[3] > 0) { layers.push(layer); }
+                        if (layer[3] === 1) { break; }
+                    }
+                    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255]);
+                };
+                const mark = document.querySelector('[role=menu] .forma-language-picker-fill-empty');
+                const surface = surfaceBeneath(mark.parentElement);
+                return { scheme: getComputedStyle(mark).colorScheme, contrast: contrast(over(read(getComputedStyle(mark).backgroundColor), surface), surface) };
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_tint_the_inside_of_an_empty_mark_apart_from_its_menu_in_either_scheme(string runtime)
+        {
+            // Arrange — Hebrew listed with nothing written, its mark one circle with an empty inside
+            var (context, page) = await OpenAsync(host, runtime, "language-picker");
+            await using var _ = context;
+            var menu = page.GetByRole(AriaRole.Menu);
+
+            // Act
+            await page.Locator("#language").ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+
+            // Assert — in each scheme, the inside stands apart from the menu by the 3:1 a part of a graphic a reader needs takes, so the mark reads as a shape rather than the letter O
+            await Assertions.Expect(menu.Locator(".forma-language-picker-fill-empty")).ToBeVisibleAsync();
+            foreach (var scheme in new[] { "light", "dark" })
+            {
+                await page.EvaluateAsync("scheme => document.documentElement.setAttribute('data-forma-scheme', scheme)", scheme);
+                await WaitInPageAsync(page, $"scheme => {{ const reading = ({EmptyMarkReading})(); return reading.scheme === scheme && reading.contrast >= 3; }}", $"() => `the empty mark draws in ${{JSON.stringify(({EmptyMarkReading})())}}`", scheme, $"An empty mark's inside reads as the menu beneath it in the {scheme} scheme");
+            }
+        }
     }
 
     public sealed class ShareMenu(BrowserHost host)

@@ -75,7 +75,8 @@ project that answers it.
 - **Answered in** — [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9): the picker takes a `Width` and stands that wide, the
   chosen language at its start and the arrow at its end. Its marks are one circle, empty, half-filled and full, the
   part a fill leaves tinted with the mark's color, so the empty mark reads as a shape apart from an O. Component tests
-  find the picker as wide as its width, and each language's mark by how much of its text is written.
+  find the picker as wide as its width, and each language's mark by how much of its text is written. A browser check
+  finds the empty mark's inside apart from its menu by 3:1 in the light scheme and the dark.
 
 ## 99. A text box and a text area take content inside the box
 

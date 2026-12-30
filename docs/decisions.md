@@ -27,6 +27,21 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`
+
+*December 30, 2026 · Decided by the maintainer, for a host's pre-test of `1.0.0-rc.9` · Accepted · In force*
+
+- **Decision:** `FormaLanguagePicker`'s marks stay one circle at three fills, and the part a fill leaves is tinted
+  with 60% of the mark's color, so an empty mark's inside stands apart from its menu by 3:1 in the light scheme and
+  the dark. `1.0.0-rc.9` waits for it.
+- **Why:** the host's pre-test found the empty mark, its inside tinted with 25%, still read as the letter O at a
+  desktop's pixel density, which request 100's acceptance turns down. Its inside is the part a reader needs to tell
+  the mark from an O, and 3:1 is the contrast such a part of a graphic takes.
+- **Alternatives:**
+  - a filled dot for the empty mark, which the host draws, where a red dot and a green one differ by color alone in
+    the trigger, which shows no state's name, and not at all under forced colors;
+  - releasing `1.0.0-rc.9` as it was and the mark in the next release.
+
 ## A text area holds a host's content at its strip's end, after the count
 
 *December 30, 2026 · Decided by the maintainer, for a host's correction to its request 99 · Accepted · In force*
@@ -3507,6 +3522,7 @@ to confirm · Accepted · In force*
 
 ### Components and services
 
+- [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9)
 - [A text area holds a host's content at its strip's end, after the count](#a-text-area-holds-a-hosts-content-at-its-strips-end-after-the-count)
 - [Resume pressed during a Blazor pause reloads the page](#resume-pressed-during-a-blazor-pause-reloads-the-page)
 - [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
