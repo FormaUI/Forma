@@ -27,6 +27,20 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A commit re-signed with its tree unchanged lands on the full run its tree passed
+
+*December 30, 2026 · Decided by a session · Accepted · In force*
+
+- **Decision:** where dev's ruleset refuses an integration branch for a commit with no signature, the session re-signs
+  the branch from that commit with `git rebase --force-rebase`. It checks that every re-signed commit's tree is the
+  same as its original's, pushes dev to the re-signed tip on the full run that passed the original tip, and deletes the
+  integration branch, as `Complete-IntegrationBranch` would.
+  - A commit made with `git commit-tree`, as a split is, passes `-S`, since only `git commit` reads `commit.gpgsign`.
+- **Why:** a signature changes a commit's hash and nothing a check reads, so the full run verified what lands. Full
+  run 52675666123 passed 4d3a16427, and dev took 718f69f0f, each of its 38 commits' trees the same as before.
+- **Alternatives:** pushing the re-signed branch and waiting for a full run on its tip, about an hour that verifies
+  nothing the first run didn't.
+
 ## A stepper draws every name whole
 
 *December 30, 2026 · Decided by a session, on the maintainer's word to build a host's request 102 · Accepted · In force*
@@ -3126,6 +3140,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [A commit re-signed with its tree unchanged lands on the full run its tree passed](#a-commit-re-signed-with-its-tree-unchanged-lands-on-the-full-run-its-tree-passed)
 - [The Linux tier removes, as it starts, what no run uses](#the-linux-tier-removes-as-it-starts-what-no-run-uses)
 - [A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands](#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)
 - [Each script's heavy part runs through `Invoke-HeavyRun`](#each-scripts-heavy-part-runs-through-invoke-heavyrun)
