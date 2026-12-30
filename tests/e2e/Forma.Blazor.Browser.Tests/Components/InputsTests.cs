@@ -325,6 +325,37 @@ public sealed partial class InputsTests
             // Act and assert
             await ExpectTabToEndContentAsync(page, "ended-ltr", "wide-ltr", "bare-ltr", "ended-rtl", "bare-rtl");
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_focus_the_box_from_a_press_on_its_label_or_beside_the_content_at_its_end_in_either_direction(string runtime)
+        {
+            // Arrange — a labeled box in each direction with a button at its end, and one with content wider than a button
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+
+            // Act
+            var problems = await ReadLabelPressProblemsAsync(page, LongSubject, "ended-ltr", "wide-ltr", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_focus_the_box_from_a_press_on_its_label_or_beside_the_content_at_its_end_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+            await TouchScreen.OpenAsync(page);
+
+            // Act
+            var problems = await ReadLabelPressProblemsAsync(page, LongSubject, "ended-ltr", "wide-ltr", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
     }
 
     public sealed class TextArea(BrowserHost host)
@@ -393,7 +424,6 @@ public sealed partial class InputsTests
             // Assert
             Assert.Empty(problems);
         }
-
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
@@ -1020,6 +1050,59 @@ public sealed partial class InputsTests
 
     private static async Task<IEnumerable<string>> ReadProblemsInStateAsync(IPage page, string script, string id, string state)
         => (await page.EvaluateAsync<string[]>(script, id)).Select(problem => $"{id} {state}: {problem}");
+
+    // The point a press lands on in the labeled box id names: the top of its label's text, where it rests above the value, or the
+    // middle of that text, where it floats, or the middle of the room between the box's top and the button `${id}-tag` at its end,
+    // none where the button's target reaches the box's top, as a finger's can.
+    private const string ReadPressPoint = """
+        ([id, part]) => {
+            const box = document.getElementById(id).closest('.forma-field-box');
+            const top = box.getBoundingClientRect().top + box.clientTop;
+            const text = box.querySelector(':scope > .forma-field-label > .forma-field-label-text').getBoundingClientRect();
+            const button = document.getElementById(`${id}-tag`).getBoundingClientRect();
+            if (part === 'beside the content') {
+                return button.top - top >= 2 ? [(button.left + button.right) / 2, (top + button.top) / 2] : null;
+            }
+            return [(text.left + text.right) / 2, part === 'on its resting label' ? text.top + 2 : (text.top + text.bottom) / 2];
+        }
+        """;
+
+    // The presses on each labeled box ids names that leave the focus anywhere but on the box: one on its resting label and one
+    // beside the content at its end, each with the box empty, and one on its floated label, the box holding text.
+    private static async Task<List<string>> ReadLabelPressProblemsAsync(IPage page, string text, params string[] ids)
+    {
+        var problems = new List<string>();
+
+        foreach (var id in ids)
+        {
+            foreach (var part in new[] { "on its resting label", "beside the content", "on its floated label" })
+            {
+                if (part == "on its floated label")
+                {
+                    await page.Locator($"#{id}").FillAsync(text);
+                }
+
+                await page.EvaluateAsync("() => document.activeElement?.blur()");
+                await page.Locator($"#{id}").ScrollIntoViewIfNeededAsync();
+                var point = await page.EvaluateAsync<double[]?>(ReadPressPoint, new[] { id, part });
+
+                if (point is null)
+                {
+                    continue;
+                }
+
+                await page.Mouse.ClickAsync((float)point[0], (float)point[1]);
+                var focused = await page.EvaluateAsync<string>("() => document.activeElement?.id || document.activeElement?.tagName");
+
+                if (focused != id)
+                {
+                    problems.Add($"{id}: a press {part} leaves the focus on {focused}");
+                }
+            }
+        }
+
+        return problems;
+    }
 
     // Tab from each box ids names reaches the button `${id}-tag` at its end.
     private static async Task ExpectTabToEndContentAsync(IPage page, params string[] ids)

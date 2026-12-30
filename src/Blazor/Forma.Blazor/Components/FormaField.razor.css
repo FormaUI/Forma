@@ -229,10 +229,13 @@
    label rests and floats over the element's column alone, an absolutely placed child of a grid taking the area its lines
    name as its containing block, so neither the label nor the element's text runs beneath the content, whatever its width.
    Both lines are named, since an automatic line names the box's edge for such a child. The column keeps the label clear,
-   so the label keeps no room for a button of its own. */
+   so the label keeps no room for a button of its own.
+   A press the element and the content don't take passes through the row to the label beneath it, which reaches past its
+   column's end beneath the content, so a press beside the content is the label's too; the box clips it at its own end. */
 .forma-field-box.forma-field-box-floating-label:has(> .forma-field-row) {
     display: grid;
     grid-template: auto auto / minmax(0, 1fr) auto;
+    overflow-x: clip;
     --forma-field-label-end-room: 0px;
     --forma-field-floated-label-end-room: 0px;
 }
@@ -245,10 +248,23 @@
     grid-column: 1 / 2;
 }
 
+.forma-field-box-floating-label:has(> .forma-field-row) > .forma-field-label > .forma-field-label-text::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    inline-size: 100vw;
+}
+
 .forma-field-box-floating-label ::deep .forma-field-row {
     display: grid;
     grid-area: 1 / 1 / span 2 / -1;
     grid-template: subgrid / subgrid;
+    pointer-events: none;
+}
+
+.forma-field-box-floating-label ::deep .forma-field-row > * {
+    pointer-events: auto;
 }
 
 .forma-field-box-floating-label > .forma-field-label::before,
