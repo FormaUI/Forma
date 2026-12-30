@@ -1,8 +1,10 @@
 @page "/{Runtime}/field-label"
 
 @* A number input in each direction, each labeled at more length than a phone's width holds on one line, its label resting
-   until the input takes the focus, a password box in each direction labeled in one line, its toggle at the value's end, and
-   a text box and a text area labeled in one line. *@
+   until the input takes the focus, a password box in each direction labeled in one line, its toggle at its end, a search box
+   in each direction holding text, its glyph at its start and its clear at its end, a select, its arrow at its end, a date
+   picker holding a date, its arrow at its start and its clear at its end, and a text box and a text area labeled in one
+   line. *@
 <div dir="ltr">
     <FormaNumberInput TValue="decimal?" Id="ltr" Label="Selling price to the public, value added tax, delivery and every other charge the store collects included" @bind-Value="_ltrPrice" />
 </div>
@@ -16,6 +18,18 @@
     <FormaPasswordBox Id="rtl-password" Label="סיסמה" @bind-Value="_rtlPassword" />
 </div>
 <div dir="ltr">
+    <FormaSearchBox Id="ltr-search" Label="Search Orders" @bind-Value="_ltrSearch" />
+</div>
+<div dir="rtl">
+    <FormaSearchBox Id="rtl-search" Label="חיפוש הזמנות" @bind-Value="_rtlSearch" />
+</div>
+<div dir="ltr">
+    <FormaSelect TValue="string" Id="size" Label="Size" Options="Sizes" @bind-Value="_size" />
+</div>
+<div dir="ltr">
+    <FormaDatePicker TValue="DateOnly?" Id="starts" Label="Starts" @bind-Value="_starts" />
+</div>
+<div dir="ltr">
     <FormaTextBox Id="title" Label="Title" @bind-Value="_title" />
 </div>
 <div dir="ltr">
@@ -23,10 +37,16 @@
 </div>
 
 @code {
+    private static readonly IReadOnlyList<SelectOption<string>> Sizes = [new("small", "Small"), new("large", "Large")];
+
     private decimal? _ltrPrice;
     private decimal? _rtlPrice;
     private string? _ltrPassword;
     private string? _rtlPassword;
+    private string? _ltrSearch = "road";
+    private string? _rtlSearch = "כביש";
+    private string? _size;
+    private DateOnly? _starts = new DateOnly(2026, 12, 30);
     private string? _title;
     private string? _notes;
 }

@@ -72,6 +72,11 @@
     color: var(--button-quiet-text-color);
 }
 
+/* In a box whose label floats, the arrow rises half the label's room, to the middle of the box above the tags. */
+.forma-field-box-floating-label > .forma-multi-select ::deep .forma-multi-select-arrow {
+    transform: translateY(calc(var(--forma-field-label-room-block-size) / -2));
+}
+
 /* ---------- popover ---------- */
 /* The panel inside the FormaPopover, at least as wide as its field, which the popover's placement publishes, so it reads as
    the field's own. */

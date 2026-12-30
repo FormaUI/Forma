@@ -32,11 +32,20 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 *December 30, 2026 · Decided by the maintainer · Accepted · In force*
 
 - **Decision:** a control or an icon that stands inside a field's box beside its value, such as `FormaPasswordBox`'s
-  reveal, `FormaSearchBox`'s icon and clear, a select's arrow, a date or time picker's trigger and clear, and a host's
-  content at a text box's line end, centers on the box's height. The value keeps its row beneath the label's room.
-- **Why:** the maintainer saw the reveal sitting low in its box. Centered on the value's row, every such control
-  stood half the label's room below the box's middle, and read as placed at the box's bottom.
-- **Alternatives:** centering each control on the value's row, beside the text it acts on.
+  reveal, `FormaSearchBox`'s glyph and clear, a select's arrow, a date or time picker's arrow, toggle and clear, and a
+  host's content at a text box's line end, centers on the box's height. The value keeps its row beneath the label's
+  room.
+  - An icon at the box's start sets the label after it, where the value starts, so the two never meet.
+  - The label keeps clear of a button at the box's end under every pointer, since the centered button reaches into
+    the label's room.
+  - A box that holds more beneath its value, as a multi-select's tags, centers its arrow on the part above them.
+  - What shows the value itself keeps the value's row: a chosen option's icon, a color picker's swatch, a number's
+    adornment.
+- **Why:** the maintainer saw the reveal sitting low in its box and asked for it in the middle. Centered on the
+  value's row, every such control stood half the label's room below the box's middle, and read as placed at the box's
+  bottom, so one rule takes them all.
+- **Alternatives:** centering each control on the value's row, beside the text it acts on; leaving a start icon on
+  the value's row, where the label stood over it.
 
 ## A popover opens a round trip after its render
 

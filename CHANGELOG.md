@@ -19,6 +19,13 @@
   language with nothing written reads as a shape beside the language's name, apart from the letter O. The three marks
   stay one circle, empty, half-filled and full.
 
+- **A field's controls center on its box.** In a field whose label floats or is pinned, `FormaPasswordBox`'s reveal,
+  `FormaSearchBox`'s glyph and clear, the select's, multi-select's and combo box's arrows, and the date, date range and
+  time pickers' arrows, clears and toggles stand in the middle of the field's box, where they stood on the value's row
+  beneath the label. An icon at the box's start, as the search box's glyph is, sets the label after it, where the value
+  starts, and the label keeps clear of a button at the box's end under every pointer. A multi-select's arrow centers
+  on the box above its tags.
+
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
   layout, with their state, while the page is checked again, where every new state built them anew. A circuit that
   reconnects after a short drop sets its user again this way, so what the reader typed stays where the host's

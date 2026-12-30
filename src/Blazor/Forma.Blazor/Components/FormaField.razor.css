@@ -4,7 +4,8 @@
    element the wrapping component renders, reached with ::deep, spaced from
    its neighbors by the layout that holds it, with one message line's room
    beneath the element wherever it shows a form's messages. The element and
-   its label share a box, which what overlays the element is placed in. A box
+   its label share a box, which what overlays the element is placed in and
+   centers on. A box
    whose label floats draws the element's look and its states, and keeps the
    room that label takes above the value, so the label wraps onto as many
    lines as it needs and the box keeps its height as the label floats.
@@ -18,14 +19,17 @@
     --forma-field-label-room-block-size: calc(var(--forma-field-label-offset) + var(--font-size-xs) * var(--line-height-target));
     /* The value's row: what the field's step leaves once a one-line label's room and the box's two hairlines are taken. */
     --forma-field-value-block-size: calc(var(--target-size-xl) - var(--forma-field-label-room-block-size) - 2px);
-    /* A button standing at the value's end, as a password's toggle does. */
+    /* A button standing at the box's end, as a password's toggle does. */
     --forma-field-end-target-size: var(--target-size-sm);
     /* The room a floated label keeps clear at its end. */
     --forma-field-floated-label-end-room: 0px;
+    /* The room an icon at the box's start takes before the value, as a search's glyph does. */
+    --forma-field-start-icon-room: calc(var(--icon-size-sm) + var(--space-2));
+    /* The room the label keeps before its text. */
+    --forma-field-label-start-room: 0px;
 }
 
-/* A button at the value's end grows to a touch target under a coarse pointer, centered on the value's row and reaching
-   past it, while the field keeps its height. */
+/* A button at the box's end grows to a touch target under a coarse pointer, while the field keeps its height. */
 @media (pointer: coarse) {
     .forma-field {
         --forma-field-end-target-size: var(--target-size-touch);
@@ -67,7 +71,7 @@
 .forma-field-label-room {
     display: block;
     padding-block-start: var(--forma-field-label-offset);
-    padding-inline: var(--space-3) calc(var(--space-3) + var(--forma-field-floated-label-end-room));
+    padding-inline: calc(var(--space-3) + var(--forma-field-label-start-room)) calc(var(--space-3) + var(--forma-field-floated-label-end-room));
     font-size: var(--font-size-xs);
     line-height: var(--line-height-target);
     visibility: hidden;
@@ -198,7 +202,7 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    /* A resting label clear of a button at the value's end. */
+    /* A resting label clear of a button at the box's end. */
     padding-inline-end: var(--forma-field-label-end-room);
     font-size: var(--font-size-sm);
     font-weight: inherit;
@@ -207,17 +211,16 @@
     transition: font-size 0.1s ease-in-out, color 0.1s ease-in-out;
 }
 
-/* A button following the element stands at the value's end, as a password's toggle does. */
+/* A button following the element stands at the box's end, as a password's toggle does, centered on the box, so it
+   reaches into the label's room, and the label and its room keep clear of it, resting or floated. */
 .forma-field-box-floating-label:has(.forma-field-input ~ button, .forma-field-input ~ * button) {
     --forma-field-label-end-room: calc(var(--space-1) + var(--forma-field-end-target-size));
+    --forma-field-floated-label-end-room: var(--forma-field-label-end-room);
 }
 
-/* A touch target at the value's end reaches above the value's row into the label's room, so a floated label and its
-   room keep clear of it too. */
-@media (pointer: coarse) {
-    .forma-field-box-floating-label:has(.forma-field-input ~ button, .forma-field-input ~ * button) {
-        --forma-field-floated-label-end-room: var(--forma-field-label-end-room);
-    }
+/* An icon at the box's start, centered on the box, sets the label after it, where the value starts. */
+.forma-field-box-floating-label:has(.forma-field-start-icon) {
+    --forma-field-label-start-room: var(--forma-field-start-icon-room);
 }
 
 .forma-field-box-floating-label > .forma-field-label::before,
@@ -228,7 +231,7 @@
 }
 
 .forma-field-box-floating-label > .forma-field-label > .forma-field-label-text {
-    padding-inline: var(--space-3);
+    padding-inline: calc(var(--space-3) + var(--forma-field-label-start-room)) var(--space-3);
     transition: padding-block-start 0.1s ease-in-out;
 }
 

@@ -66,25 +66,53 @@ public sealed class RootTests
         }
         """;
 
-    // What keeps the password box id names from standing at the field's step with its toggle at the value's end: its box's height,
-    // its toggle's target smaller than a target takes under the page's pointer, a finger's where the pointer is coarse, or a line of
-    // its label over that target.
+    // What keeps the password box id names from standing at the field's step with its toggle at its end, centered on its box: its box's
+    // height, its toggle's middle off the box's, its toggle's target smaller than a target takes under the page's pointer, a finger's
+    // where the pointer is coarse, or a line of its label over that target.
     private const string ReadEndButtonProblems = """
         id => {
             const box = document.getElementById(id).closest('.forma-field-box');
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
             const step = parseFloat(getComputedStyle(box).getPropertyValue('--target-size-xl')) * rem;
             const least = matchMedia('(pointer: coarse)').matches ? 44 : 24;
-            const height = box.getBoundingClientRect().height;
+            const bounds = box.getBoundingClientRect();
             const target = box.querySelector('.forma-password-box-toggle button').getBoundingClientRect();
+            const offset = (target.top + target.bottom) / 2 - (bounds.top + bounds.bottom) / 2;
             const range = document.createRange();
             range.selectNodeContents(box.querySelector(':scope > .forma-field-label .forma-field-label-text'));
             const isOverTarget = line => line.left < target.right - 0.5 && target.left < line.right - 0.5 && line.top < target.bottom - 0.5 && target.top < line.bottom - 0.5;
             return [
-                ...(Math.abs(height - step) > 0.5 ? [`the box stands ${height}px where the field's step is ${step}px`] : []),
+                ...(Math.abs(bounds.height - step) > 0.5 ? [`the box stands ${bounds.height}px where the field's step is ${step}px`] : []),
+                ...(Math.abs(offset) > 0.5 ? [`the toggle's middle stands ${offset}px from the box's`] : []),
                 ...(target.width < least - 0.5 || target.height < least - 0.5 ? [`the toggle's target is ${target.width} by ${target.height}, less than ${least}`] : []),
                 ...([...range.getClientRects()].some(isOverTarget) ? ["a line of the label lies over the toggle's target"] : []),
             ];
+        }
+        """;
+
+    // What keeps each control and icon shown in the box of the field around the input id names from standing centered on that box
+    // with its label clear of it: its middle off the box's, or a line of the label over it.
+    private const string ReadCenteringProblems = """
+        id => {
+            const box = document.getElementById(id).closest('.forma-field-box');
+            const bounds = box.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(box.querySelector(':scope > .forma-field-label .forma-field-label-text'));
+            const lines = [...range.getClientRects()];
+            const problems = [];
+            for (const control of box.querySelectorAll('button:not(.forma-field-input), .forma-icon')) {
+                const rect = control.getBoundingClientRect();
+                if (rect.height === 0) {
+                    continue;
+                }
+                const name = control.getAttribute('aria-label') ?? control.getAttribute('class');
+                const offset = (rect.top + rect.bottom) / 2 - (bounds.top + bounds.bottom) / 2;
+                const isOver = line => line.left < rect.right - 0.5 && rect.left < line.right - 0.5 && line.top < rect.bottom - 0.5 && rect.top < line.bottom - 0.5;
+                problems.push(
+                    ...(Math.abs(offset) > 0.5 ? [`${name}'s middle stands ${offset}px from the box's`] : []),
+                    ...(lines.some(isOver) ? [`a line of the label lies over ${name}`] : []));
+            }
+            return problems;
         }
         """;
 
@@ -153,9 +181,9 @@ public sealed class RootTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_stand_at_its_step_with_a_button_at_its_value_s_end_its_label_clear_of_the_button_under_any_pointer(string runtime)
+        public async Task Should_stand_at_its_step_with_a_button_at_its_end_centered_on_its_box_its_label_clear_of_the_button_under_any_pointer(string runtime)
         {
-            // Arrange — a password box in each direction, labeled in one line, its toggle at the value's end
+            // Arrange — a password box in each direction, labeled in one line, its toggle at its end
             var (context, page) = await OpenAsync(host, runtime, "field-label");
             await using var _ = context;
             var problems = new List<string>();
@@ -167,6 +195,28 @@ public sealed class RootTests
                 await FocusWhenEnabledAsync(page.Locator($"#{id}"));
                 await PageStates.WaitUntilAsync(page, IsLabelOverItsRoom, DescribeLabel, id, $"The {id} field's label didn't float over its room");
                 problems.AddRange((await page.EvaluateAsync<string[]>(ReadEndButtonProblems, id)).Select(problem => $"{id} floated: {problem}"));
+            }
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_center_each_control_and_icon_on_its_box_its_label_clear_of_them_under_any_pointer(string runtime)
+        {
+            // Arrange — a password box and a search box in each direction, a select, and a date picker holding a date
+            var (context, page) = await OpenAsync(host, runtime, "field-label");
+            await using var _ = context;
+            var problems = new List<string>();
+
+            // Act — each read resting, then focused once its label has floated over its room
+            foreach (var id in (string[])["ltr-password", "rtl-password", "ltr-search", "rtl-search", "size", "starts"])
+            {
+                problems.AddRange((await page.EvaluateAsync<string[]>(ReadCenteringProblems, id)).Select(problem => $"{id} resting: {problem}"));
+                await FocusWhenEnabledAsync(page.Locator($"#{id}"));
+                await PageStates.WaitUntilAsync(page, IsLabelOverItsRoom, DescribeLabel, id, $"The {id} field's label didn't float over its room");
+                problems.AddRange((await page.EvaluateAsync<string[]>(ReadCenteringProblems, id)).Select(problem => $"{id} floated: {problem}"));
             }
 
             // Assert

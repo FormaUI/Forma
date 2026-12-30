@@ -4,7 +4,7 @@
    its label pinned when it has one.
    ============================================================ */
 
-/* The glyph and the clear button center on the box's line, where its text stands. */
+/* The glyph and the clear button center on the box, and on the field's box in a field whose label floats. */
 .forma-search-box-wrapper {
     position: relative;
     display: flex;
@@ -15,6 +15,8 @@
 .forma-search-box-icon {
     position: absolute;
     inset-inline-start: var(--space-3);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
     display: inline-flex;
     color: var(--text-secondary-color);
     pointer-events: none;
@@ -26,6 +28,15 @@
     inline-size: 100%;
     min-inline-size: 0;
     padding-inline: calc(var(--space-3) + var(--icon-size-sm) + var(--space-1));
+}
+
+.forma-field-box-floating-label > .forma-search-box-wrapper {
+    position: static;
+}
+
+/* In a field whose label floats, the text starts where the label does, past the glyph. */
+.forma-field-box-floating-label > .forma-search-box-wrapper > .forma-search-box {
+    padding-inline-start: calc(var(--space-3) + var(--forma-field-start-icon-room));
 }
 
 /* An empty field takes the page's direction for its placeholder; unicode-bidi is reset because
@@ -50,6 +61,9 @@
 .forma-search-box-clear {
     position: absolute;
     inset-inline-end: var(--space-2);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    display: flex;
 }
 
 /* A field's value row grows to a touch target on its own, so only the compact box grows here. */

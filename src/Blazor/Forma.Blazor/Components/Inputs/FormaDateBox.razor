@@ -38,7 +38,7 @@
                     disabled="@(IsTriggerDisabled && !ShowsDisabledReason)"
                     aria-disabled="@(ShowsDisabledReason ? "true" : TriggerAttributes?.GetValueOrDefault("aria-disabled"))"
                     @onclick="ToggleAsync">
-                <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-date-box-arrow" />
+                <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-date-box-arrow forma-field-start-icon" />
                 <span id="@ValueId" class="forma-date-box-value@(HasValue ? "" : " placeholder")">@(HasValue ? DisplayText : L["Select Date"])</span>
                 @if (Required)
                 {

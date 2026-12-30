@@ -17,6 +17,12 @@
     display: block;
 }
 
+/* In a box whose label floats, the arrow and the clear center on the box. */
+.forma-field-box-floating-label > .forma-date-range-picker,
+.forma-field-box-floating-label > .forma-date-range-picker > .forma-date-range-picker-trigger-wrapper {
+    position: static;
+}
+
 /* The box comes from .forma-field-input, and the field's box draws its look and its hover. */
 .forma-date-range-picker-trigger {
     display: flex;
@@ -37,6 +43,18 @@
 ::deep .forma-date-range-picker-arrow {
     flex-shrink: 0;
     color: var(--button-quiet-text-color);
+}
+
+/* In a box whose label floats, the arrow stands at the box's start, centered on it, and the value starts after it. */
+.forma-field-box-floating-label > .forma-date-range-picker ::deep .forma-date-range-picker-arrow {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+}
+
+.forma-field-box-floating-label > .forma-date-range-picker button.forma-date-range-picker-trigger {
+    padding-inline-start: calc(var(--space-3) + var(--forma-field-start-icon-room));
 }
 
 .forma-date-range-picker-value {

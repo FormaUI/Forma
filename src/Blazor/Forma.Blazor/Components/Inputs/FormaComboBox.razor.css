@@ -9,6 +9,11 @@
     display: block;
 }
 
+/* In a box whose label floats, the toggle centers on the box. */
+.forma-field-box-floating-label > .forma-combo-box {
+    position: static;
+}
+
 /* Room for the button at the field's end: its inset from the edge and its own width. */
 .forma-combo-box > input {
     padding-inline-end: calc(var(--space-2) + var(--target-size-sm));

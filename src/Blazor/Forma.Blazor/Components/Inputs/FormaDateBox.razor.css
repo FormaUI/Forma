@@ -19,6 +19,12 @@
     display: block;
 }
 
+/* In a box whose label floats, the arrow and the clear center on the box. */
+.forma-field-box-floating-label > .forma-date-box,
+.forma-field-box-floating-label > .forma-date-box > .forma-date-box-trigger-wrapper {
+    position: static;
+}
+
 .forma-date-box-trigger {
     display: flex;
     align-items: center;
@@ -53,6 +59,18 @@
 ::deep .forma-date-box-arrow {
     flex-shrink: 0;
     color: var(--button-quiet-text-color);
+}
+
+/* In a box whose label floats, the arrow stands at the box's start, centered on it, and the value starts after it. */
+.forma-field-box-floating-label > .forma-date-box ::deep .forma-date-box-arrow {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+}
+
+.forma-field-box-floating-label > .forma-date-box button.forma-date-box-trigger {
+    padding-inline-start: calc(var(--space-3) + var(--forma-field-start-icon-room));
 }
 
 .forma-date-box-value {
