@@ -6,6 +6,13 @@
 
 *Unreleased*
 
+### Breaking changes
+
+- **`InputRouter.RegisterAsync`** takes `isActive` as an optional last parameter, which registers a scope active in the
+  same call, so a popover opens one round trip after its render. An assembly built against `1.0.0-rc.8` that calls it
+  finds no method of the signature it was built with. This breaks what `1.0.0-rc.8` allowed.
+  - **Migration** — Rebuild the assembly against `1.0.0-rc.9`. A call compiles as it was.
+
 ### Added features
 
 - **A language picker as wide as its field.** `FormaLanguagePicker` takes a `Width`, as `FormaTextBox` does, and stands
@@ -54,8 +61,8 @@
 - **A popover opens one round trip after the render its click makes.** `FormaPopover` registers its input scope
   active in one call and attaches and opens its placement in another, sending both together, and loads the scripts
   they need as it first renders. A select, a menu or a picker on the Server opens two round trips after the click,
-  where it took six on its first open and five after. `InputRouter.RegisterAsync` gains an overload taking `isActive`
-  to register a scope active in the same call, and `InputRouter.TryLoadAsync` and `AnchoredPopover.TryLoadAsync` import
+  where it took six on its first open and five after. `InputRouter.RegisterAsync` takes an optional `isActive` that
+  registers a scope active in the same call, and `InputRouter.TryLoadAsync` and `AnchoredPopover.TryLoadAsync` import
   their scripts ahead of their first calls.
 
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
