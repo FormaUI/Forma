@@ -71,7 +71,7 @@ project that answers it.
 
 ## 99. A text box and a text area take content inside the box
 
-*In progress · `1.0.0-rc.9`*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
   the box: at the end of a text box's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand in
