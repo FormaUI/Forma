@@ -205,7 +205,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
 
     /// <summary>Imports the module ahead of its first call, so that call crosses without waiting on the import, and reports whether it loaded.</summary>
     /// <remarks>An import that failed is logged as a call's is, and the next call imports again.</remarks>
-    public async ValueTask<bool> PreloadAsync()
+    public async ValueTask<bool> TryLoadAsync()
         => await TryImportAsync() is not null;
 
     /// <summary>Tries to import the module.</summary>

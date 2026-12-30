@@ -27,6 +27,20 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it
+
+*December 30, 2026 · Decided by a session, fixing its reviewer's findings on the popover's round trips · Accepted · In force*
+
+- **Decision:** the member that imports a module's script ahead of its first call, logs a failure and answers whether
+  it loaded is named `TryLoadAsync`, after the `Try…` shape `JSModule`'s members that log and answer take. It is
+  public on `JSModule`, which `InputRouter` calls from another assembly, and on the wrappers a caller loads ahead,
+  `InputRouter` and `AnchoredPopover`. The `JSInterop` base offers it to its wrappers as the protected
+  `TryLoadCoreAsync`, as it offers `AttachCoreAsync`.
+- **Why:** a member that logs its failure and answers a `bool` takes `Try…` across `JSModule`. `TryImportAsync` is
+  already the name of `JSModule`'s private import, which answers the module itself. A public member on the base would
+  be public on every wrapper, where one caller, `FormaPopover`, loads two scripts ahead.
+- **Alternatives:** `PreloadAsync`, which names no failure it answers; the member public on the `JSInterop` base.
+
 ## A commit re-signed with its tree unchanged lands on the full run its tree passed
 
 *December 30, 2026 · Decided by a session · Accepted · In force*
@@ -3292,6 +3306,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it](#a-script-loaded-ahead-is-loaded-by-tryloadasync-on-the-wrappers-whose-callers-need-it)
 - [A stepper draws every name whole](#a-stepper-draws-every-name-whole)
 - [A field's controls center on its box](#a-fields-controls-center-on-its-box)
 - [A popover opens a round trip after its render](#a-popover-opens-a-round-trip-after-its-render)

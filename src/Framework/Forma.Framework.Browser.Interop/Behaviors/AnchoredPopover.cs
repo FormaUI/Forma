@@ -52,6 +52,10 @@ public sealed class AnchoredPopover(IJSEnvironment js)
         }
     }
 
+    /// <summary>Imports the popover's script ahead of its first opening, so the opening crosses without waiting on the import, and reports whether it loaded.</summary>
+    public ValueTask<bool> TryLoadAsync()
+        => TryLoadCoreAsync();
+
     /// <summary>Hides the popover.</summary>
     /// <param name="returnsFocus">Whether focus inside the popover returns to the trigger.</param>
     public ValueTask<bool> CloseAsync(bool returnsFocus)

@@ -78,8 +78,8 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Imports the router's script ahead of a first registration, so the registration crosses without waiting on the import, and reports whether it loaded.</summary>
-    public ValueTask<bool> PreloadAsync()
-        => _module.PreloadAsync();
+    public ValueTask<bool> TryLoadAsync()
+        => _module.TryLoadAsync();
 
     /// <summary>Carries the host's policy and routes to the script, returning whether the script has them.</summary>
     /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The policy and the routes are both sent before the call returns, the routes behind the policy, without waiting for the script to answer either, so a push made in the middle of a render reaches the page ahead of it.</remarks>

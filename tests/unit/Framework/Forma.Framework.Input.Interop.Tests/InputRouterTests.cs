@@ -181,7 +181,7 @@ public sealed class InputRouterTests
             await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
 
             // Act
-            var isLoaded = await router.PreloadAsync();
+            var isLoaded = await router.TryLoadAsync();
             var importsBefore = runtime.Recorder.GetCalls("import").Count;
             var scope = await router.RegisterAsync<object>(Element, Profile);
 

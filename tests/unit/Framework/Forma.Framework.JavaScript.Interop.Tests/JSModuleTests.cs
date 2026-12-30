@@ -147,7 +147,7 @@ public sealed class JSModuleTests
         }
     }
 
-    public sealed class Preload
+    public sealed class TryLoad
     {
         [Fact]
         public async Task Should_import_once_ahead_of_the_calls_that_share_the_import()
@@ -164,7 +164,7 @@ public sealed class JSModuleTests
             await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
 
             // Act
-            var isLoaded = await module.PreloadAsync();
+            var isLoaded = await module.TryLoadAsync();
             var importsBeforeCall = imports;
             var ran = await module.TryInvokeVoidAsync("measure");
 
@@ -188,7 +188,7 @@ public sealed class JSModuleTests
             await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
 
             // Act
-            var isLoaded = await module.PreloadAsync();
+            var isLoaded = await module.TryLoadAsync();
             var ran = await module.TryInvokeVoidAsync("measure");
 
             // Assert

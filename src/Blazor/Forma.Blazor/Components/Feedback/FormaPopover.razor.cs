@@ -218,7 +218,7 @@ public sealed partial class FormaPopover : FormaElementBase
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The scripts an opening calls load as the popover first renders, so a first opening waits on no import.
-        _loading ??= Task.WhenAll(InputRouter.PreloadAsync().AsTask(), _popup.PreloadAsync().AsTask());
+        _loading ??= Task.WhenAll(InputRouter.TryLoadAsync().AsTask(), _popup.TryLoadAsync().AsTask());
 
         // Each call goes out once the loads have answered, and a load that threw is reported by the render that waits on it.
         var loaded = await _loading;

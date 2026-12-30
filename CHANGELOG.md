@@ -55,7 +55,8 @@
   active in one call and attaches and opens its placement in another, sending both together, and loads the scripts
   they need as it first renders. A select, a menu or a picker on the Server opens two round trips after the click,
   where it took six on its first open and five after. `InputRouter.RegisterAsync` gains an overload taking `isActive`
-  to register a scope active in the same call, and `PreloadAsync` imports a wrapper's script ahead of its first call.
+  to register a scope active in the same call, and `InputRouter.TryLoadAsync` and `AnchoredPopover.TryLoadAsync` import
+  their scripts ahead of their first calls.
 
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
   layout, with their state, while the page is checked again, where every new state built them anew. A circuit that
