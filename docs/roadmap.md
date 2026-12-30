@@ -15,7 +15,9 @@
 
 ### Next
 
-*None.*
+| # | Work | Target | Expected outcome |
+| ---: | --- | --- | --- |
+| 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | — | Each item investigated in its order, each change kept where paired runs show it helps, and the results sent back |
 
 ### Blocked
 

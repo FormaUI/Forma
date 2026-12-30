@@ -11,6 +11,30 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 101. Forma's verification runs take less of the machine's time, each change measured
+
+*Open · Unscheduled*
+
+- **Need** — for Dev-Workflows: Forma's builds, tests and gates take less of the machine's time. Each change is kept
+  only where paired runs before and after it show it helps under the machine's usual load, and none gives up
+  correctness, determinism, isolation or coverage. The items, in the order the maintainer set for every project:
+  1. A run builds and restores only what its inputs need, so a run whose inputs haven't changed since the last pass
+     rebuilds neither the browser loop's host nor its bundle.
+  2. A test run takes the build already on disk, with `--no-build`, where a build of the same inputs just passed.
+  3. A test environment starts in less time. A script test file that needs no DOM runs without one, and the browser
+     loop's start-up of its host and browser is measured apart from the pages it walks.
+  4. A run shares one host and one browser, each test keeping a fresh context of its own.
+  5. Independent steps run at once, within the room `Invoke-HeavyRun` gives, counting the machine's other load.
+  6. A whole-solution operation, such as the DotNet part's build and its locales step, runs only on what the change
+     reaches, where the tooling allows it.
+  7. The slowest checks left, by their own timings, once the items above are done.
+  - The case: from November 9 to December 29, 2026, the browser loop took 84.1 hours of the machine's time over 713
+    runs, a median of 356 s. A `dotnet build` run again with no edit since a pass took 3.7 hours over 153 runs, and a
+    Vitest run spent a median of 80 s setting up its environment for 25 s of tests.
+- **Acceptance** — for each change, what it changed and its paired runs before and after: the command, the number of
+  runs, each run's time, and the difference against the spread between runs of the same commit. For each item left
+  unchanged, what was found. Both are sent to Dev-Workflows.
+
 ## 100. A language picker takes its field's width, and its empty mark reads apart from the letter O
 
 *Open · On `dev`*
