@@ -19,7 +19,8 @@
       "name": "Android",
       "runs": "ci",
       "paths": [
-        "src/**", "examples/**", "tests/e2e/**", "tests/smoke/**", "eng/**", "scripts/**", ".config/android.json", "LICENSE", "NOTICE",
+        "src/**", "examples/**", "tests/e2e/**", "tests/smoke/**", "tests/support/**", "tests/Directory.Build.props", "tests/test.runsettings",
+        "eng/**", "scripts/**", ".config/android.json", ".editorconfig", "LICENSE", "NOTICE",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
       ]
     },
@@ -27,7 +28,8 @@
       "name": "iOS and Mac Catalyst",
       "runs": "ci",
       "paths": [
-        "src/**", "examples/**", "tests/smoke/**", "eng/**", "scripts/**", "LICENSE", "NOTICE",
+        "src/**", "examples/**", "tests/smoke/**", "tests/support/**", "tests/Directory.Build.props", "tests/test.runsettings",
+        "eng/**", "scripts/**", ".editorconfig", "LICENSE", "NOTICE",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
       ]
     },
@@ -36,7 +38,9 @@
       "runs": "ci",
       "paths": [
         "src/**", "examples/**", "tests/smoke/**", "tests/integration/Framework/Forma.LocaleFileFormats.Integration.Tests/**",
-        "eng/**", "scripts/**", "LICENSE", "NOTICE", "dev-workflows.json", ".claude/dev-workflows.json",
+        "tests/support/**", "tests/Directory.Build.props", "tests/test.runsettings",
+        "eng/**", "scripts/**", ".config/dotnet-tools.json", ".locali.json", ".editorconfig", "LICENSE", "NOTICE",
+        "dev-workflows.json", ".claude/dev-workflows.json",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "*.slnx"
       ]
     }
