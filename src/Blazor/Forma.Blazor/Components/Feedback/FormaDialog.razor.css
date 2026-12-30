@@ -23,6 +23,13 @@ dialog.forma-dialog[open] {
     transform: translateY(0) scale(1);
 }
 
+/* Forced colors draws no shadow, so the dialog keeps an edge of its own. */
+@media (forced-colors: active) {
+    dialog.forma-dialog {
+        border: 1px solid CanvasText;
+    }
+}
+
 /* ── Scrim ── */
 dialog.forma-dialog::backdrop {
     background-color: var(--scrim-color);

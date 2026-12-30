@@ -108,6 +108,25 @@ public sealed class FeedbackTests
         }
 
         [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_its_edge_in_forced_colors(string runtime)
+        {
+            // Arrange — the dialog open, its edge drawn by its shadow alone
+            var (context, page) = await OpenAsync(host, runtime, "dialog");
+            await using var _ = context;
+            var dialog = page.Locator("#dialog");
+            await page.Locator("#open").ClickAsync();
+            await WaitForLayerAsync(dialog);
+
+            // Act — forced colors draw no shadow
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+
+            // Assert
+            await Assertions.Expect(dialog).ToHaveCSSAsync("border-top-style", "solid");
+            await Assertions.Expect(dialog).ToHaveCSSAsync("border-top-width", "1px");
+        }
+
+        [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_the_focus_its_close_button_holds_in_it_while_it_turns_busy(string runtime)
         {

@@ -72,6 +72,9 @@
   Escape. The input router took a press in it, or an Escape, as a press away from the registration beneath it, or an
   Escape for it, so a popover left open under the dialog swallowed the press its button needed.
 
+- **A `FormaDialog` under forced colors** draws an edge of its own, where it stood edgeless on the page, since forced
+  colors draw no shadow.
+
 ## `1.0.0-rc.8`
 
 *December 28, 2026*
