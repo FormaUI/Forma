@@ -144,13 +144,29 @@ describe('AnchoredPopover', () => {
             expect(popover.showPopover).not.toHaveBeenCalled();
         });
 
-        it('throws an opening that fails, leaving nothing it observed', () => {
+        it('throws an opening that fails, ending hidden with nothing it observed or listened to', () => {
             const failure = new Error('The anchor could not be measured.');
             anchor.getBoundingClientRect = () => {
                 throw failure;
             };
+            let isShown = false;
+            popover.showPopover = vi.fn(() => { isShown = true; });
+            popover.hidePopover = vi.fn(() => { isShown = false; });
+            popover.matches = selector => (selector === ':popover-open' ? isShown : Element.prototype.matches.call(popover, selector));
+            const listened = vi.spyOn(globalThis, 'addEventListener');
+            let signals;
 
-            expect(() => attachAnchoredPopover(popover, { anchor, opening: { trigger: anchor } })).toThrow(failure);
+            try {
+                expect(() => attachAnchoredPopover(popover, { anchor, opening: { trigger: anchor } })).toThrow(failure);
+            } finally {
+                signals = listened.mock.calls.map(([, , options]) => options?.signal);
+                listened.mockRestore();
+            }
+
+            expect(popover.showPopover).toHaveBeenCalledOnce();
+            expect(isShown).toBe(false);
+            expect(signals).not.toHaveLength(0);
+            expect(signals.every(signal => signal?.aborted)).toBe(true);
             expect(resizes.latest().isConnected).toBe(false);
         });
     });
