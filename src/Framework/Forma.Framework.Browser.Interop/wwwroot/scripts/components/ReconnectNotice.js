@@ -243,7 +243,9 @@ async function retry(blazor) {
 
     try {
         isUp = await blazor.reconnect() || await blazor.resumeCircuit();
-    } catch {
+    } catch (error) {
+        console.debug('The reconnect notice\'s Retry couldn\'t reach the server.', error);
+
         return;
     }
 
@@ -256,7 +258,9 @@ async function resume(blazor) {
 
     try {
         isUp = await blazor.resumeCircuit();
-    } catch {
+    } catch (error) {
+        console.debug('The reconnect notice\'s Resume couldn\'t reach the server.', error);
+
         if (installation !== null && !installation.isLetGo) {
             installation.state = { name: 'resume-failed', secondsToNextAttempt: 0 };
             draw(true);

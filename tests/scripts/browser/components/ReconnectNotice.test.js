@@ -311,9 +311,11 @@ describe('ReconnectNotice', () => {
             expect(reload).toHaveBeenCalledOnce();
         });
 
-        it('stays as it failed, Retry still offered, where the server can\'t be reached', async () => {
+        it('stays as it failed, Retry still offered, and reports why on the console\'s debug level, where the server can\'t be reached', async () => {
             // Arrange
-            blazor.reconnect.mockRejectedValue(new Error('Failed to start the connection.'));
+            const unreachable = new Error('Failed to start the connection.');
+            blazor.reconnect.mockRejectedValue(unreachable);
+            const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
             const notice = drawNotice();
             dispatchState(notice, 'show');
             dispatchState(notice, 'failed');
@@ -326,6 +328,8 @@ describe('ReconnectNotice', () => {
             expect(blazor.reconnect).toHaveBeenCalledTimes(2);
             expect(notice.open).toBe(true);
             expect(readShown(notice)).toEqual(['Couldn\'t reconnect to the server.', 'Retry']);
+            expect(debug).toHaveBeenCalledTimes(2);
+            expect(debug).toHaveBeenCalledWith('The reconnect notice\'s Retry couldn\'t reach the server.', unreachable);
         });
 
         it('reconnects as Retry is pressed with a pointer while a popover beneath, which a press away dismisses, stays open', async () => {
@@ -427,9 +431,11 @@ describe('ReconnectNotice', () => {
             expect(reload).toHaveBeenCalledOnce();
         });
 
-        it('shows that resuming failed, Resume taking the focus, where the server can\'t be reached', async () => {
+        it('shows that resuming failed, Resume taking the focus, and reports why on the console\'s debug level, where the server can\'t be reached', async () => {
             // Arrange
-            blazor.resumeCircuit.mockRejectedValue(new Error('Failed to start the connection.'));
+            const unreachable = new Error('Failed to start the connection.');
+            blazor.resumeCircuit.mockRejectedValue(unreachable);
+            const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
             const notice = drawNotice();
             dispatchState(notice, 'show');
             dispatchState(notice, 'paused');
@@ -442,6 +448,7 @@ describe('ReconnectNotice', () => {
             expect(notice.open).toBe(true);
             expect(readShown(notice)).toEqual(['Couldn\'t resume the session.', 'Resume']);
             expect(document.activeElement).toBe(notice.querySelector('[data-forma-reconnect-command="resume"]'));
+            expect(debug).toHaveBeenCalledExactlyOnceWith('The reconnect notice\'s Resume couldn\'t reach the server.', unreachable);
         });
     });
 
