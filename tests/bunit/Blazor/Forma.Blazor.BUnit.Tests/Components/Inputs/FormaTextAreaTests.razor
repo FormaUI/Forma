@@ -673,7 +673,7 @@
                 () => Assert.Equal(["forma-textarea-end", "forma-textarea-count"], strip?.Children.Select(child => child.ClassName ?? "")),
                 () => Assert.True(strip?.ClassList.Contains("forma-textarea-strip")),
                 () => Assert.Equal("tag", strip?.QuerySelector(".forma-textarea-end > button")?.Id),
-                () => Assert.Contains("forma-textarea-ended", area.ClassList),
+                () => Assert.Contains("forma-textarea-end-content", area.ClassList),
                 () => Assert.Equal("notes", cut.Find("label.forma-field-label").GetAttribute("for")),
                 () => Assert.Equal($"{cut.Find(".forma-field-description").Id} notes-count", area.GetAttribute("aria-describedby")));
         }
@@ -696,7 +696,7 @@
             var area = cut.Find("textarea");
             Assert.Multiple(
                 () => Assert.Equal(["forma-textarea-end"], area.NextElementSibling?.Children.Select(child => child.ClassName ?? "")),
-                () => Assert.Contains("forma-textarea-ended", area.ClassList),
+                () => Assert.Contains("forma-textarea-end-content", area.ClassList),
                 () => Assert.DoesNotContain("forma-textarea-counting", area.ClassList));
         }
 
@@ -716,7 +716,7 @@
             var area = cut.Find("textarea");
             Assert.Multiple(
                 () => Assert.Empty(cut.FindAll(".forma-textarea-strip, .forma-textarea-end")),
-                () => Assert.DoesNotContain("forma-textarea-ended", area.ClassList),
+                () => Assert.DoesNotContain("forma-textarea-end-content", area.ClassList),
                 () => Assert.True(area.NextElementSibling?.ClassList.Contains("forma-textarea-count")));
         }
     }

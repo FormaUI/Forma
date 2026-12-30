@@ -33,7 +33,7 @@
                 aria-expanded="@(IsOffering ? "false" : null)" />;
 
     // Content at the box's end stands inside it, beside the box in a wrapper holding both, and follows the box in the tab order.
-    RenderFragment endedBox =
+    RenderFragment boxWithEndContent =
         @<div class="@WrapperClass" style="@WrapperStyle">
             @box
             <div class="forma-text-box-end">@EndContent</div>
@@ -52,7 +52,7 @@
 {
     <FormaField Label="@Label" TargetId="@ElementId" Field="@FieldIdentifier" ElementIds="FieldElementIds" Description="@Description" Required="@Required" style="@FieldStyle">
         <ChildContent>
-            @(EndContent is null ? box : endedBox)
+            @(EndContent is null ? box : boxWithEndContent)
             @suggestionList
             @DisabledReasonTooltip
         </ChildContent>
@@ -60,7 +60,7 @@
 }
 else
 {
-    @(EndContent is null ? box : endedBox)
+    @(EndContent is null ? box : boxWithEndContent)
     @suggestionList
     @DisabledReasonTooltip
 }

@@ -162,7 +162,7 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
             .Add("forma-field-input")
             .Add("forma-textarea")
             .Add("forma-textarea-counting", ShowCharacterCount)
-            .Add("forma-textarea-ended", EndContent is not null);
+            .Add("forma-textarea-end-content", EndContent is not null);
 
     /// <inheritdoc />
     protected override void BuildDescribedBy(ICollection<string> ids)
