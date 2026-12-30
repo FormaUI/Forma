@@ -13,7 +13,7 @@ project that answers it.
 
 ## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
 
-*Open · Unscheduled*
+*In progress · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaStepper`, rendered statically, reads at any width and in any language without
   measuring its names. Either every step's name shows whole, or each step shows its number and the step in force is
@@ -31,7 +31,7 @@ project that answers it.
 
 ## 101. Forma's verification runs take less of the machine's time, each change measured
 
-*Open · Unscheduled*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for Dev-Workflows: Forma's builds, tests and gates take less of the machine's time. Each change is kept
   only where paired runs before and after it show it helps under the machine's usual load, and none gives up
@@ -55,7 +55,7 @@ project that answers it.
 
 ## 100. A language picker takes its field's width, and its empty mark reads apart from the letter O
 
-*Open · On `dev`*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaLanguagePicker` can be drawn as wide as the field it stands in, as a text box is, with
   the chosen language at its start and its arrow at its end. The mark of a language with none of its text written
@@ -71,7 +71,7 @@ project that answers it.
 
 ## 99. A text box and a text area take content inside the box
 
-*In progress · Unscheduled*
+*In progress · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaTextBox` and `FormaTextArea` take content the host gives, such as a small button, inside
   the box: at the end of a text box's line, where `FormaPasswordBox`'s reveal and `FormaSearchBox`'s clear stand in
@@ -102,7 +102,7 @@ project that answers it.
 
 ## 97. An authorize route view keeps its page when the authentication state carries the same person again
 
-*Open · On `dev`*
+*Open · `1.0.0-rc.9`*
 
 - **Need** — for a host: `FormaAuthorizeRouteView` keeps the displayed page and its layout, their component instances
   and their state, when a new authentication state carries a principal equal to the one before it. It still withdraws
@@ -120,7 +120,7 @@ project that answers it.
 
 ## 96. A notice in Forma's style tells the reader when the circuit drops and while it reconnects
 
-*In progress · Unscheduled*
+*In progress · `1.0.0-rc.9`*
 
 - **Need** — for a host: a component that tells the reader when the circuit under Forma's components drops, while it
   retries, and when it can't reconnect, in place of .NET's own notice. It draws from Forma's tokens and reads in the

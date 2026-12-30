@@ -27,6 +27,16 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.9` carries the work in progress, next and on dev
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.9` carries every change the roadmap plans: the work in progress, the hosts' requests 96, 99
+  and 102 and the popover's open in one crossing; the work next, Dev-Workflows' request 101; and the changes on dev,
+  the hosts' requests 97 and 100 and a field's controls centered on its box. Each carries the release as its target.
+- **Why:** the maintainer set the planned changes for the release.
+- **Alternatives:** leaving each change unscheduled until its work is done.
+
 ## A field's controls center on its box
 
 *December 30, 2026 · Decided by the maintainer · Accepted · In force*
@@ -3068,6 +3078,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [`1.0.0-rc.9` carries the work in progress, next and on dev](#100-rc9-carries-the-work-in-progress-next-and-on-dev)
 - [A release's package versions are decided in a job of their own](#a-releases-package-versions-are-decided-in-a-job-of-their-own)
 - [`1.0.0-rc.7`'s candidate takes the fixes its pre-test found](#100-rc7s-candidate-takes-the-fixes-its-pre-test-found)
 - [`1.0.0-rc.7` waits for a host's request 91](#100-rc7-waits-for-a-hosts-request-91)
