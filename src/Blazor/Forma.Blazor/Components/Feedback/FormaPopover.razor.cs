@@ -222,11 +222,9 @@ public sealed partial class FormaPopover : FormaElementBase
             _loading = Task.WhenAll(InputRouter.PreloadAsync().AsTask(), _popup.PreloadAsync().AsTask());
         }
 
-        // Each call goes out once its script has loaded, so the scope's leaves first however their imports answer.
-        if (!_loading.IsCompleted)
-        {
-            await _loading;
-        }
+        // Each call goes out once its script has loaded, so the scope's leaves first however their imports answer, and a load that threw
+        // is reported by the render that waits on it.
+        await _loading;
 
         // The scope's call leaves before the placement's, without waiting for its answer, and the browser carries them out in that
         // order, so the scope is in place before the focus moves into the content and a key typed as it moves is routed to the popover.

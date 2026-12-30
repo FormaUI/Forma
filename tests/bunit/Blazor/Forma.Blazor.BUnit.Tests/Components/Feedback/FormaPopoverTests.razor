@@ -171,6 +171,21 @@
         }
 
         [Fact]
+        public void Should_report_a_load_that_threw_as_it_first_renders()
+        {
+            // Arrange — the router's import throws what no interop failure is, at once
+            using var ctx = new FormaPopoverTests();
+            var failure = new InvalidOperationException("The import broke.");
+            ctx.JSInterop.AddInvocationHandler(new FailingImport("./_content/forma/input/scripts/InputRouter.js", failure));
+
+            // Act
+            var thrown = Record.Exception(() => ctx.Render(@<FormaPopover Anchor="default"><p>Content</p></FormaPopover>));
+
+            // Assert
+            Assert.Same(failure, thrown);
+        }
+
+        [Fact]
         public async Task Should_send_its_scope_s_registration_first_when_its_placement_s_script_loads_before_the_router_s()
         {
             // Arrange — opened while the router's import is still on its way, the placement's already answered
@@ -407,6 +422,14 @@
 
         protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
             => _answer.Task;
+    }
+
+    /// <summary>Fails the import of the module at <c>path</c> with <c>failure</c> as it is asked for.</summary>
+    private sealed class FailingImport(string path, Exception failure)
+        : JSRuntimeInvocationHandlerBase<IJSObjectReference>(invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], path), isCatchAllHandler: false)
+    {
+        protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
+            => Task.FromException<IJSObjectReference>(failure);
     }
 
     /// <summary>Fails the first attach with <c>failure</c>, as a script that throws as it opens does, and answers each one after.</summary>
