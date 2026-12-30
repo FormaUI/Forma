@@ -60,7 +60,7 @@ project that answers it.
 - **Need** — for a host: `FormaLanguagePicker` can be drawn as wide as the field it stands in, as a text box is, with
   the chosen language at its start and its arrow at its end. The mark of a language with none of its text written
   reads apart from the letter O beside the language's name, and the three marks, none, part and all of the text
-  written, stay told apart by their shape as well as their color.
+  written, stay told apart by their shape as well as their color, where the colors are forced too.
   - The case: a host sets the picker among a panel's fields, under a label of its own. Drawn at the width of its text,
     it stands apart from the fields around it, and a reader takes the empty mark, a ring, for an O.
 - **Current workaround** — the host's own styles reach into the picker's markup: they stretch the drop-down menu's
