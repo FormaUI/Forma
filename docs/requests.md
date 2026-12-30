@@ -11,6 +11,22 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 100. A language picker takes its field's width, and its empty mark reads apart from the letter O
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaLanguagePicker` can be drawn as wide as the field it stands in, as a text box is, with
+  the chosen language at its start and its arrow at its end. The mark of a language with none of its text written
+  reads apart from the letter O beside the language's name, and the three marks, none, part and all of the text
+  written, stay told apart by their shape as well as their color.
+  - The case: a host sets the picker among a panel's fields, under a label of its own. Drawn at the width of its text,
+    it stands apart from the fields around it, and a reader takes the empty mark, a ring, for an O.
+- **Current workaround** — the host's own styles reach into the picker's markup: they stretch the drop-down menu's
+  anchor and the trigger to the field's width, push the arrow to the end, and draw the empty mark as a small filled
+  dot.
+- **Acceptance** — a Forma release whose picker takes its field's width where a host asks, and whose empty mark reads
+  apart from an O, with its tests. The host, having taken it, draws its panel's picker with no styles of its own.
+
 ## 99. A text box and a text area take content inside the box, at its inline end
 
 *In progress · Unscheduled*
