@@ -27,6 +27,49 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A field's controls center on its box
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** a control or an icon that stands inside a field's box beside its value, such as `FormaPasswordBox`'s
+  reveal, `FormaSearchBox`'s icon and clear, a select's arrow, a date or time picker's trigger and clear, and a host's
+  content at a text box's line end, centers on the box's height. The value keeps its row beneath the label's room.
+- **Why:** the maintainer saw the reveal sitting low in its box. Centered on the value's row, every such control
+  stood half the label's room below the box's middle, and read as placed at the box's bottom.
+- **Alternatives:** centering each control on the value's row, beside the text it acts on.
+
+## A popover opens a round trip after its render
+
+*December 30, 2026 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** `FormaPopover` opens in one crossing after the render its open makes, ahead of the
+  [DOM watcher and engine](proposals/dom-watcher-engine-implementation-plan.md)'s step 7, which replaces it:
+  - its input scope's registration and activation cross as one call, and its placement's attach and open as another;
+  - the two are sent together, neither waiting for the other's answer;
+  - its scripts load as it first renders, rather than as it first opens.
+
+  A click then opens a popover after two round trips, the click's and the one after its render, where it took six on
+  a first open and five on each one after.
+- **Why:** on a Server circuit, each round trip costs the network's delay. An open waited on five or six in turn,
+  about half a second at 100 ms a round trip and over a second at 200 ms. Every popover paid it: selects, menus and
+  pickers. The DOM watcher and engine design asks for one call per turn, and its step 7 waits behind steps 5 and 6.
+- **Alternatives:** leaving the popover as it is until step 7 converts it.
+
+## The reconnect notice carries its texts in each of the host's cultures
+
+*December 30, 2026 · Decided by the maintainer, for a host's request 96 · Accepted · In force*
+
+- **Decision:** `FormaReconnectNotice` writes its texts once for each culture the host hands it, each set in its own
+  language and direction, and its script shows the set of the page's language as the notice shows, as
+  [its design](proposals/reconnect-notice-design.md#localization) sets out. A page switched to another culture in
+  place shows the notice in that culture.
+- **Why:** the notice is rendered statically, so a culture switched in place doesn't render it again. Written in one
+  culture, it kept the culture the page loaded in, and its countdown, written in the page's language, mixed the two.
+  The culture design's contract has every component follow a switch.
+- **Alternatives:**
+  - the notice keeping the language the page loaded in until a full load, an exception to that contract;
+  - the host rendering the notice interactively, which opens a circuit on a page with no other interactive component.
+
 ## A host's request 100 is built now, the language picker's marks one circle at three fills
 
 *December 30, 2026 · Decided by the maintainer, a session deciding the width's form, for a host's request 100 · Accepted · In force*
@@ -3194,6 +3237,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Components and services
 
+- [A field's controls center on its box](#a-fields-controls-center-on-its-box)
+- [A popover opens a round trip after its render](#a-popover-opens-a-round-trip-after-its-render)
+- [The reconnect notice carries its texts in each of the host's cultures](#the-reconnect-notice-carries-its-texts-in-each-of-the-hosts-cultures)
 - [A host's request 100 is built now, the language picker's marks one circle at three fills](#a-hosts-request-100-is-built-now-the-language-pickers-marks-one-circle-at-three-fills)
 - [A host's content stands at a text box's line end and in a text area's bottom strip](#a-hosts-content-stands-at-a-text-boxs-line-end-and-in-a-text-areas-bottom-strip)
 - [The reconnect notice composes Forma's dialog and leaves the retries to Blazor](#the-reconnect-notice-composes-formas-dialog-and-leaves-the-retries-to-blazor)

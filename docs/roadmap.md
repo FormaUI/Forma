@@ -12,6 +12,8 @@
 | ---: | --- | --- | --- | --- |
 | 79 | [A host's request 96](requests.md#96-a-notice-in-formas-style-tells-the-reader-when-the-circuit-drops-and-while-it-reconnects), a notice in Forma's style while the circuit reconnects, as [its design](proposals/reconnect-notice-design.md) sets out | — | Implementing | [Its plan](proposals/reconnect-notice-implementation-plan.md)'s component, script, browser check and Showcase page |
 | 80 | [A host's request 99](requests.md#99-a-text-box-and-a-text-area-take-content-inside-the-box), content inside a text box at its line's end and inside a text area in its bottom strip | — | Implementing | Both boxes take the content, with their tests and Showcase pages |
+| 83 | A popover opening two round trips after the click, its calls crossing together, as [the decision](decisions.md#a-popover-opens-a-round-trip-after-its-render) holds | — | Implementing | The popover's open in one crossing after its render, measured in paired runs |
+| 84 | A field's controls centered on its box, as [the decision](decisions.md#a-fields-controls-center-on-its-box) holds | — | Implementing | Every input's controls and icons centered, with a browser check |
 
 ### Next
 

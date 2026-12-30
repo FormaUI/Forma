@@ -36,8 +36,20 @@ A host renders the notice once, in `App.razor`, after its routes, where .NET's t
 </body>
 ```
 
-The notice is rendered statically, outside every circuit, because it has to work while the circuit is down. Its texts
-are written once, in the culture of the request that rendered the page.
+The notice is rendered statically, outside every circuit, because it has to work while the circuit is down. A culture
+switched in place doesn't render it again, so it carries its texts in each culture the host offers, and shows the
+texts of the page's language as it shows. A host that offers more than one culture hands the notice its cultures,
+such as its culture router's:
+
+```razor
+<FormaReconnectNotice Cultures="Cultures" />
+
+@code {
+    private static readonly IReadOnlyList<CultureInfo> Cultures = [new("en"), new("es-419"), new("he")];
+}
+```
+
+Without them, the notice carries the texts of the culture the request that rendered the page was rendered in.
 
 **Blazor's own options set the retries.** A host that wants more attempts, or attempts further apart, sets them where
 Blazor reads them, as the README shows:
@@ -112,12 +124,15 @@ the page changes under it.
 
 ## Localization
 
-The notice's texts are written in the page's language, through Forma's localization, from the locale files of
-`Forma.Blazor.Server`'s category in each language pack.
+The notice's texts are written through Forma's localization, from the locale files of `Forma.Blazor.Server`'s
+category in each language pack, once for each culture the notice carries. Each culture's texts stand in a set of
+their own, which names its language and its direction. As the notice shows, its script shows the set of the page's
+language, matched by the full culture name first and then by the language alone, and the request's culture's set where
+none matches. So a page switched in place shows its new culture, and the notice never mixes two.
 
-The time to the next attempt is written by the script. It takes a sentence from the server with a hole for the time,
-and fills the hole with the number of seconds formatted by `Intl.NumberFormat` as a unit, in the page's language. Each
-language then says "1 second" and "5 seconds" in its own words and its own plural forms.
+The time to the next attempt is written by the script. It takes the shown set's sentence, which holds a hole for the
+time, and fills the hole with the number of seconds formatted by `Intl.NumberFormat` as a unit, in the shown set's
+language. Each language then says "1 second" and "5 seconds" in its own words and its own plural forms.
 
 ## Accessibility
 
