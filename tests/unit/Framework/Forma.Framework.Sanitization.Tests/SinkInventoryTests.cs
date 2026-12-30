@@ -112,6 +112,7 @@ public sealed partial class SinkInventoryTests
         [$"{Components}/Inputs/FormaDateBox.razor | style=@TriggerStyle"] = "The root style of the date picker drawing the box, its own lengths and the host's style",
         [$"{Components}/Inputs/FormaNumberInput.razor | style=@FieldStyle"] = "The input's width, a CssLength",
         [$"{Components}/Inputs/FormaTextBox.razor | style=@FieldStyle"] = "The box's width, a CssLength",
+        [$"{Components}/Inputs/FormaTextBox.razor | style=@WrapperStyle"] = "The bare box's width, a CssLength",
         [$"{Components}/Inputs/FormaTimeBox.razor | style=@InputStyle"] = "The root style of the time picker drawing the box, its own lengths and the host's style",
         [$"{Components}/Menus/FormaDropDownMenu.razor | style=@AnchorStyle"] = "The trigger's width, a CssLength",
         [$"{Components}/Virtualization/FormaVirtualize.razor.cs | builder.AddAttribute(3, \"style\", string.Create(CultureInfo.InvariantCulture, $\"block-size: {{drawn.Height:0.##}}px; flex-shrink: 0; overflow-anchor: none; --forma-virtualize-item-size: {{CurrentItemSize:0.##}}px\"));"] = "Heights the virtualizer measures, numbers it formats itself",
