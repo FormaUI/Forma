@@ -2,7 +2,8 @@
    FormaTextBox — CSS isolation
    A bare text box's disabled, read-only and validation states,
    which a labeled one's field draws; its box comes from
-   forma-input.css.
+   forma-input.css. Content at its end stands inside the box,
+   beside its text, in a column of its own.
    ============================================================ */
 
 .forma-text-box:disabled {
@@ -24,4 +25,93 @@
 
 .forma-text-box.invalid {
     border-color: var(--forma-invalid-color, var(--danger-ink-color));
+}
+
+/* ---------- end content ---------- */
+/* The content stands beside the box, in a column as wide as it is, so neither the text nor the placeholder runs beneath
+   it, whatever its width. It centers on the frame drawing the box's look, the field's box or a bare box's wrapper, as a
+   password box's reveal and a search box's clear do, and takes no height of its own, so a finger's larger target reaches
+   past it rather than growing the box. */
+.forma-text-box-end {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    block-size: 0;
+    padding-inline: var(--space-1);
+}
+
+.forma-text-box-wrapper > input {
+    padding-inline-end: 0;
+}
+
+/* A labeled box stands beneath its label's room, its content spanning the field's box. */
+.forma-text-box-wrapper.forma-field-row > input {
+    grid-area: 2 / 1;
+}
+
+.forma-text-box-wrapper.forma-field-row > .forma-text-box-end {
+    grid-area: 1 / 2 / -1;
+}
+
+/* A bare box's content stands in from its hairline as a search box's clear does. */
+.forma-text-box-wrapper:not(.forma-field-row) > .forma-text-box-end {
+    padding-inline-end: calc(var(--space-2) - 1px);
+}
+
+/* A bare box's wrapper draws the box's look around the box and its content alike, the box itself drawing none in any
+   state; a labeled box's field draws it. */
+.forma-text-box-wrapper:not(.forma-field-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-block-size: var(--target-size-md);
+    background-color: var(--forma-input-bg-color, var(--input-bg-color));
+    border: 1px solid var(--forma-input-border-color, var(--border-emphasis-color));
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.forma-text-box-wrapper:not(.forma-field-row) > .forma-text-box:is(:disabled, [readonly], :not(:disabled)) {
+    align-self: stretch;
+    min-block-size: 0;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box:focus) {
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
+    box-shadow: var(--focus-ring);
+}
+
+.forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box:disabled) {
+    background-color: var(--forma-input-disabled-bg-color, var(--hover-bg-color));
+    cursor: not-allowed;
+}
+
+.forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box[readonly]:not(:disabled)) {
+    background-color: var(--forma-input-readonly-bg-color, var(--hover-bg-color));
+}
+
+.forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box.modified.valid) {
+    border-color: var(--forma-valid-color, var(--success-ink-color));
+}
+
+.forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box.invalid) {
+    border-color: var(--forma-invalid-color, var(--danger-ink-color));
+}
+
+@media (pointer: coarse) {
+    .forma-text-box-wrapper:not(.forma-field-row) {
+        min-block-size: var(--target-size-touch);
+    }
+}
+
+/* Forced colors drops the shadow and overrides the border, so focus shows as an outline. */
+@media (forced-colors: active) {
+    .forma-text-box-wrapper:not(.forma-field-row):has(> .forma-text-box:focus) {
+        outline: 2px solid Highlight;
+        outline-offset: 1px;
+    }
 }

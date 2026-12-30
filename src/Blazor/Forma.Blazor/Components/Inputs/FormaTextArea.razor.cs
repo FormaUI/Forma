@@ -38,6 +38,9 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
     /// <summary>The provider of the suggestions the field offers as the reader types one of its triggers.</summary>
     [Parameter] public ISuggestionProvider? Suggestions { get; set; }
 
+    /// <summary>The content standing inside the area at the start of the strip along its bottom, such as a small button, the count standing at the strip's end and every line clear of the strip.</summary>
+    [Parameter] public RenderFragment? EndContent { get; set; }
+
     private DomTextEdits _edits = default!;
     private ISuggestionProvider? _offeredSuggestions;
     private CompositeSuggestionProvider? _suggestionProvider;
@@ -158,7 +161,8 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
         => builder
             .Add("forma-field-input")
             .Add("forma-textarea")
-            .Add("forma-textarea-counting", ShowCharacterCount);
+            .Add("forma-textarea-counting", ShowCharacterCount)
+            .Add("forma-textarea-ended", EndContent is not null);
 
     /// <inheritdoc />
     protected override void BuildDescribedBy(ICollection<string> ids)

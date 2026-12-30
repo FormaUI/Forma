@@ -1,11 +1,44 @@
 @page "/{Runtime}/text-box"
+@using Forma.Framework.Css
+@using Forma.Framework.Icons
 
-@* A text box bound in a form, its text shown where the check reads it; and a second, taking its text as its edit commits, beside
-   a button that saves, its text and the text the save read shown where the check reads them. *@
+@* A text box bound in a form, its text shown where the check reads it; a second, taking its text as its edit commits, beside a
+   button that saves, its text and the text the save read shown where the check reads them; and, in each direction, a labeled box
+   and a bare one, each with a button at its end, and content wider than a button: a labeled box's name and button, and a bare
+   box's name alone, a long label and placeholders in a narrow box among them, beside a password box, a search box and a bare
+   box holding none. *@
 <EditForm Model="_model">
     <FormaTextBox Id="check" Label="Name" @bind-Value="_model.Name" />
     <FormaTextBox Id="committed" Label="Title" Options="CommittingOptions" @bind-Value="_model.Title" />
     <FormaButton Id="save" ReadsForm="true" OnClick="@(() => _saved = _model.Title)">Save</FormaButton>
+    <div dir="ltr">
+        <FormaTextBox Id="ended-ltr" Label="Subject" @bind-Value="_model.Subject">
+            <EndContent>@RenderTag("ended-ltr-tag")</EndContent>
+        </FormaTextBox>
+        <FormaTextBox Id="wide-ltr" Label="Reviewer for the quarterly figures and every product line" Width="CssLength.FromRem(20)" @bind-Value="_model.Reviewer">
+            <EndContent><span>Finance team</span>@RenderTag("wide-ltr-tag")</EndContent>
+        </FormaTextBox>
+        <FormaTextBox Id="bare-ltr" aria-label="Filter" Placeholder="Filter by subject, region, product line or the team reviewing it" @bind-Value="_model.Filter">
+            <EndContent>@RenderTag("bare-ltr-tag")</EndContent>
+        </FormaTextBox>
+        <FormaPasswordBox Id="password-ltr" Label="Password" @bind-Value="_model.Password" />
+        <FormaSearchBox Id="search-ltr" aria-label="Search" @bind-Value="_search" />
+        <FormaTextBox Id="plain-ltr" aria-label="Plain" @bind-Value="_model.Plain" />
+    </div>
+    <div dir="rtl">
+        <FormaTextBox Id="ended-rtl" Label="נושא" @bind-Value="_model.RightToLeftSubject">
+            <EndContent>@RenderTag("ended-rtl-tag")</EndContent>
+        </FormaTextBox>
+        <FormaTextBox Id="wide-rtl" aria-label="בודק" Width="CssLength.FromRem(20)" Placeholder="סינון לפי נושא, אזור, קו מוצרים או הצוות שבודק אותו" @bind-Value="_model.RightToLeftReviewer">
+            <EndContent><span>צוות הכספים</span></EndContent>
+        </FormaTextBox>
+        <FormaTextBox Id="bare-rtl" aria-label="סינון" @bind-Value="_model.RightToLeftFilter">
+            <EndContent>@RenderTag("bare-rtl-tag")</EndContent>
+        </FormaTextBox>
+        <FormaPasswordBox Id="password-rtl" Label="סיסמה" @bind-Value="_model.RightToLeftPassword" />
+        <FormaSearchBox Id="search-rtl" aria-label="חיפוש" @bind-Value="_rightToLeftSearch" />
+        <FormaTextBox Id="plain-rtl" aria-label="רגיל" @bind-Value="_model.RightToLeftPlain" />
+    </div>
 </EditForm>
 <output id="result">@_model.Name</output>
 <output id="title">@_model.Title</output>
@@ -16,11 +49,36 @@
 
     private readonly Entry _model = new();
     private string? _saved;
+    private string _search = string.Empty;
+    private string _rightToLeftSearch = string.Empty;
+
+    private static RenderFragment RenderTag(string id)
+        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
 
     private sealed class Entry
     {
         public string? Name { get; set; }
 
         public string? Title { get; set; }
+
+        public string? Subject { get; set; }
+
+        public string? Filter { get; set; }
+
+        public string? RightToLeftSubject { get; set; }
+
+        public string? RightToLeftFilter { get; set; }
+
+        public string? Reviewer { get; set; }
+
+        public string? RightToLeftReviewer { get; set; }
+
+        public string? Password { get; set; }
+
+        public string? RightToLeftPassword { get; set; }
+
+        public string? Plain { get; set; }
+
+        public string? RightToLeftPlain { get; set; }
     }
 }

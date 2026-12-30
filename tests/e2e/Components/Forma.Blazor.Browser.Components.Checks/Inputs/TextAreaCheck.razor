@@ -1,17 +1,35 @@
 @page "/{Runtime}/text-area"
 @using Forma.Blazor.Components.Interaction
+@using Forma.Framework.Icons
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
 
-@* A text area bound in a form, counting its characters against a limit of 100, its text shown where the check reads it; and a
-   second, taking its text as its edit commits, inside a scope whose shortcut saves beside a button that saves, its text and the
-   text each save read shown where the check reads them. *@
+@* A text area bound in a form, counting its characters against a limit of 100, its text shown where the check reads it; a second,
+   taking its text as its edit commits, inside a scope whose shortcut saves beside a button that saves, its text and the text each
+   save read shown where the check reads them; and, in each direction, an area with a button in its strip, and one with content
+   wider than a button: a name alone left to right, and a name and a button right to left, a long label and a count among them. *@
 <EditForm Model="_model">
     <FormaTextArea Id="check" Label="Notes" MaxLength="100" ShowCharacterCount="true" @bind-Value="_model.Notes" />
     <FormaInputScope Id="scope" Profile="SaveProfile" ReadsForm="true" OnAction="@(_ => Save())">
         <FormaTextArea Id="committed" Label="Body" MaxLength="100" ShowCharacterCount="true" UpdateOn="TextUpdate.Change" @bind-Value="_model.Body" />
     </FormaInputScope>
     <FormaButton Id="save" ReadsForm="true" OnClick="Save">Save</FormaButton>
+    <div dir="ltr">
+        <FormaTextArea Id="wide-ltr" Label="Reply to the finance team on the quarterly figures" MaxLength="200" ShowCharacterCount="true" @bind-Value="_model.Reply">
+            <EndContent><span>Finance team</span></EndContent>
+        </FormaTextArea>
+        <FormaTextArea Id="ended-ltr" Label="Message" @bind-Value="_model.Message">
+            <EndContent>@RenderTag("ended-ltr-tag")</EndContent>
+        </FormaTextArea>
+    </div>
+    <div dir="rtl">
+        <FormaTextArea Id="wide-rtl" Label="תגובה" @bind-Value="_model.RightToLeftReply">
+            <EndContent><span>צוות הכספים</span>@RenderTag("wide-rtl-tag")</EndContent>
+        </FormaTextArea>
+        <FormaTextArea Id="ended-rtl" Label="הודעה" MaxLength="200" ShowCharacterCount="true" @bind-Value="_model.RightToLeftMessage">
+            <EndContent>@RenderTag("ended-rtl-tag")</EndContent>
+        </FormaTextArea>
+    </div>
 </EditForm>
 <output id="result">@_model.Notes</output>
 <output id="body">@_model.Body</output>
@@ -26,6 +44,9 @@
     private readonly Entry _model = new();
     private string? _saved;
 
+    private static RenderFragment RenderTag(string id)
+        => @<FormaButton Id="@id" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" aria-label="Insert a tag"><FormaIcon Icon="Glyph.AtSign" Size="IconSize.Small" /></FormaButton>;
+
     private void Save()
         => _saved = _model.Body;
 
@@ -34,5 +55,13 @@
         public string? Notes { get; set; }
 
         public string? Body { get; set; }
+
+        public string? Message { get; set; }
+
+        public string? RightToLeftMessage { get; set; }
+
+        public string? Reply { get; set; }
+
+        public string? RightToLeftReply { get; set; }
     }
 }

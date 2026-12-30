@@ -202,6 +202,9 @@ public sealed partial class InputsTests
 
     public sealed class TextBox(BrowserHost host)
     {
+        // A subject longer than any box's line on the page.
+        private const string LongSubject = "Quarterly figures for every region and product line, tagged for review by the finance team before the board meets";
+
         [Theory]
         [InlineData("server")]
         [InlineData("webassembly")]
@@ -278,10 +281,132 @@ public sealed partial class InputsTests
             // Act and assert
             await ExpectAutofillAsync(page, "#check");
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_content_at_its_line_s_end_clear_of_its_text_and_label_in_either_direction(string runtime)
+        {
+            // Arrange — a labeled box and a bare one in each direction, a button at each one's end, and content wider than a button,
+            // beside a password box and a search box
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+
+            // Act
+            var problems = await ReadEndContentProblemsAsync(page, LongSubject, "ended-ltr", "wide-ltr", "bare-ltr", "ended-rtl", "wide-rtl", "bare-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_content_a_finger_s_target_at_its_line_s_end_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+            await TouchScreen.OpenAsync(page);
+
+            // Act
+            var problems = await ReadEndContentProblemsAsync(page, LongSubject, "ended-ltr", "wide-ltr", "bare-ltr", "ended-rtl", "wide-rtl", "bare-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_move_the_focus_from_the_box_to_the_content_at_its_end_in_either_direction(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+
+            // Act and assert
+            await ExpectTabToEndContentAsync(page, "ended-ltr", "wide-ltr", "bare-ltr", "ended-rtl", "bare-rtl");
+        }
     }
 
     public sealed class TextArea(BrowserHost host)
     {
+        // A message wrapping onto several of an area's lines on the page.
+        private const string LongMessage = "The figures for every region and product line are in, tagged for review by the finance team. The board meets on Thursday, so send any change before then.";
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_content_at_the_start_of_the_strip_along_its_bottom_clear_of_its_lines_in_either_direction(string runtime)
+        {
+            // Arrange — an area in each direction with a button in its strip, and content wider than a button, with a count and without
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+
+            // Act
+            var problems = await ReadStripProblemsAsync(page, LongMessage, "wide-ltr", "ended-ltr", "wide-rtl", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_content_a_finger_s_target_in_the_strip_along_its_bottom_clear_of_its_lines_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+            await TouchScreen.OpenAsync(page);
+
+            // Act
+            var problems = await ReadStripProblemsAsync(page, LongMessage, "wide-ltr", "ended-ltr", "wide-rtl", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_resize_grip_and_scroll_bar_inside_its_box_with_a_strip_or_without_in_either_direction(string runtime)
+        {
+            // Arrange — areas with a count alone, with neither, and with content in their strip, a count among them, in each direction
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+
+            // Act
+            var problems = await ReadCornerProblemsAsync(page, "check", "committed", "wide-ltr", "ended-ltr", "wide-rtl", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_scroll_bar_inside_its_box_with_a_strip_or_without_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+            await TouchScreen.OpenAsync(page);
+
+            // Act
+            var problems = await ReadCornerProblemsAsync(page, "check", "committed", "wide-ltr", "ended-ltr", "wide-rtl", "ended-rtl");
+
+            // Assert
+            Assert.Empty(problems);
+        }
+
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_move_the_focus_from_the_area_to_the_content_in_its_strip_in_either_direction(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
+            await using var _ = context;
+
+            // Act and assert
+            await ExpectTabToEndContentAsync(page, "ended-ltr", "wide-rtl", "ended-rtl");
+        }
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_its_resize_grip_under_a_fine_pointer_alone(string runtime)
@@ -657,6 +782,252 @@ public sealed partial class InputsTests
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("#336699");
             await Assertions.Expect(hexInput).ToHaveValueAsync("#336699");
+        }
+    }
+
+    // What keeps the content at the end of the text box id names from standing where it should, read once its label has settled:
+    // the content lying over the box, whose border box holds its text and its placeholder, or beneath a line of its label;
+    // reaching past the frame drawing the box's look across it, or under a fine pointer up or down past it; standing more than a
+    // step clear of the box or off the middle of the frame; a button `${id}-tag` among it smaller than the page's pointer takes,
+    // a finger's where it's coarse, or standing in from the frame's end other than the reveal of the password box in the same
+    // direction stands in its field, `password-${direction}`, or a bare box's other than the clear of the search box
+    // `search-${direction}`; and its line taller or shorter than that field's, or than the bare box `plain-${direction}` holding
+    // no content.
+    private const string ReadEndContentProblems = """
+        async id => {
+            const box = document.getElementById(id);
+            const label = document.querySelector(`label[for="${id}"]`);
+            await Promise.all((label?.getAnimations({ subtree: true }) ?? []).map(transition => transition.finished));
+            const inner = element => {
+                const bounds = element.getBoundingClientRect();
+                return {
+                    left: bounds.left + element.clientLeft,
+                    right: bounds.left + element.clientLeft + element.clientWidth,
+                    top: bounds.top + element.clientTop,
+                    bottom: bounds.top + element.clientTop + element.clientHeight,
+                };
+            };
+            const isLabeled = box.closest('.forma-field-box-floating-label') !== null;
+            const frameElement = box.closest('.forma-field-box-floating-label') ?? box.closest('.forma-text-box-wrapper');
+            const frame = frameElement.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(box.nextElementSibling);
+            const content = range.getBoundingClientRect();
+            const bounds = box.getBoundingClientRect();
+            const isRightToLeft = getComputedStyle(box).direction === 'rtl';
+            const isCoarse = matchMedia('(pointer: coarse)').matches;
+            const isOverContent = rect => rect.right - rect.left > 0 && rect.bottom - rect.top > 0
+                && rect.left < content.right - 0.5 && content.left < rect.right - 0.5 && rect.top < content.bottom - 0.5 && content.top < rect.bottom - 0.5;
+            const labelRange = document.createRange();
+            if (label) {
+                labelRange.selectNodeContents(label.querySelector('.forma-field-label-text'));
+            }
+            const labelLines = label ? [...labelRange.getClientRects()] : [];
+            const gap = isRightToLeft ? bounds.left - content.right : content.left - bounds.right;
+            const offMiddle = (content.top + content.bottom) / 2 - (frame.top + frame.bottom) / 2;
+            const target = document.getElementById(`${id}-tag`)?.getBoundingClientRect();
+            const least = isCoarse ? 44 : 24;
+            const direction = isRightToLeft ? 'rtl' : 'ltr';
+            const reference = document.getElementById(`${isLabeled ? 'password' : 'search'}-${direction}`);
+            const referenceFrame = (isLabeled ? reference.closest('.forma-field-box-floating-label') : reference).getBoundingClientRect();
+            const referenceButton = reference.closest(isLabeled ? '.forma-field-box' : '.forma-search-box-wrapper').querySelector('button').getBoundingClientRect();
+            const insetOf = (button, of) => isRightToLeft ? button.left - of.left : of.right - button.right;
+            const insetEnd = target ? insetOf(target, frame) : 0;
+            const referenceInsetEnd = insetOf(referenceButton, referenceFrame);
+            const frameInner = inner(frameElement);
+            const rowHeight = isLabeled ? frame.bottom - bounds.top : frame.height;
+            const unendedRowHeight = isLabeled
+                ? referenceFrame.bottom - reference.getBoundingClientRect().top
+                : document.getElementById(`plain-${direction}`).getBoundingClientRect().height;
+            return [
+                ...(isOverContent(bounds) ? [`the content lies ${-gap}px over the box, holding its text and its placeholder`] : []),
+                ...labelLines.filter(isOverContent).map(rect => `a line of its label, ${rect.left} to ${rect.right}, lies beneath the content, ${content.left} to ${content.right}`),
+                ...(content.left < frameInner.left - 0.5 || content.right > frameInner.right + 0.5 ? ["the content reaches past the frame drawing the box's look across it"] : []),
+                ...(!isCoarse && (content.top < frameInner.top - 0.5 || content.bottom > frameInner.bottom + 0.5) ? ["the content reaches up or down past the frame drawing the box's look"] : []),
+                ...(gap > 8.5 ? [`the content stands ${gap}px clear of the box, more than the step between them`] : []),
+                ...(Math.abs(offMiddle) > 1 ? [`the content stands ${offMiddle}px off the middle of the frame drawing the box's look`] : []),
+                ...(target && (target.width < least - 0.5 || target.height < least - 0.5) ? [`its button's target is ${target.width} by ${target.height}, less than ${least}`] : []),
+                ...(Math.abs(rowHeight - unendedRowHeight) > 0.5 ? [`its line is ${rowHeight}px tall, where ${isLabeled ? reference.id : `plain-${direction}`}'s is ${unendedRowHeight}px`] : []),
+                ...(target && Math.abs(insetEnd - referenceInsetEnd) > 0.5
+                    ? [`its button stands ${insetEnd}px in from the frame's end, where ${reference.id}'s stands ${referenceInsetEnd}px in`] : []),
+            ];
+        }
+        """;
+
+    // What keeps the content of the text area id names from standing in the strip along its bottom, read once its label has
+    // settled: the area narrower than the box holding it; a line of its text, or a scrolled area's last line, reaching into the
+    // strip, or the content letting a line scrolled past show through it; the content lying beneath a line of its label, over the
+    // area's scroll bar or its count, reaching past the box, standing anywhere but at the strip's start or off the count's
+    // middle; a button `${id}-tag` among it smaller than the page's pointer takes, a finger's where it's coarse; and the area's
+    // lines cut off less than a step beneath its label's room.
+    private const string ReadStripProblems = """
+        async id => {
+            const area = document.getElementById(id);
+            const label = document.querySelector(`label[for="${id}"]`);
+            await Promise.all((label?.getAnimations({ subtree: true }) ?? []).map(transition => transition.finished));
+            const frameElement = area.closest('.forma-field-box');
+            const frame = {
+                left: frameElement.getBoundingClientRect().left + frameElement.clientLeft,
+                top: frameElement.getBoundingClientRect().top + frameElement.clientTop,
+            };
+            frame.right = frame.left + frameElement.clientWidth;
+            frame.bottom = frame.top + frameElement.clientHeight;
+            const strip = frameElement.querySelector(':scope > .forma-textarea-strip');
+            const range = document.createRange();
+            range.selectNodeContents(strip.querySelector('.forma-textarea-end'));
+            const content = range.getBoundingClientRect();
+            const bounds = area.getBoundingClientRect();
+            const style = getComputedStyle(area);
+            const isRightToLeft = style.direction === 'rtl';
+            const isOverContent = rect => rect.right - rect.left > 0 && rect.bottom - rect.top > 0
+                && rect.left < content.right - 0.5 && content.left < rect.right - 0.5 && rect.top < content.bottom - 0.5 && content.top < rect.bottom - 0.5;
+            const textRects = element => {
+                if (!element) {
+                    return [];
+                }
+                const textRange = document.createRange();
+                textRange.selectNodeContents(element);
+                return [...textRange.getClientRects()];
+            };
+            const labelLines = textRects(label?.querySelector('.forma-field-label-text'));
+            const count = strip.querySelector('.forma-textarea-count bdi')?.getBoundingClientRect();
+            const borderStart = parseFloat(isRightToLeft ? style.borderRightWidth : style.borderLeftWidth);
+            const scrollBarSize = area.offsetWidth - area.clientWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+            const scrollBar = {
+                left: isRightToLeft ? bounds.left + borderStart : bounds.right - borderStart - scrollBarSize,
+                right: isRightToLeft ? bounds.left + borderStart + scrollBarSize : bounds.right - borderStart,
+                top: bounds.top + area.clientTop,
+                bottom: bounds.top + area.clientTop + area.clientHeight,
+            };
+            const stripTop = strip.getBoundingClientRect().top;
+            const textBottom = bounds.top + area.clientTop + area.clientHeight - parseFloat(style.paddingBottom);
+            const isScrolledToEnd = area.scrollHeight > area.clientHeight && area.scrollTop + area.clientHeight >= area.scrollHeight - 1;
+            const lines = area.value.split(String.fromCharCode(10)).length;
+            const lastLineBottom = bounds.top + area.clientTop + parseFloat(style.paddingTop) + lines * parseFloat(style.lineHeight) - area.scrollTop;
+            const fromStart = isRightToLeft ? frame.right - content.right : content.left - frame.left;
+            const target = document.getElementById(`${id}-tag`)?.getBoundingClientRect();
+            const least = matchMedia('(pointer: coarse)').matches ? 44 : 24;
+            const labelRoom = frameElement.querySelector(':scope > .forma-field-label-room')?.getBoundingClientRect();
+            const belowLabelRoom = labelRoom ? bounds.top + area.clientTop - labelRoom.bottom : Infinity;
+            const contentBackground = getComputedStyle(strip.querySelector('.forma-textarea-end')).backgroundColor;
+            return [
+                ...(Math.abs(bounds.width - (frame.right - frame.left)) > 0.5 ? [`its lines are ${bounds.width}px wide, narrower than the box's ${frame.right - frame.left}px`] : []),
+                ...(textBottom > stripTop + 0.5 ? [`its text runs ${textBottom - stripTop}px into the strip`] : []),
+                ...(isScrolledToEnd && lastLineBottom > stripTop + 0.5 ? [`its last line, scrolled to, runs ${lastLineBottom - stripTop}px into the strip`] : []),
+                ...(contentBackground === 'transparent' || contentBackground === 'rgba(0, 0, 0, 0)' ? ["the content lets a line scrolled past show through it"] : []),
+                ...labelLines.filter(isOverContent).map(() => "a line of its label lies beneath the content"),
+                ...(scrollBarSize > 0 && isOverContent(scrollBar) ? ["the content lies over the area's scroll bar"] : []),
+                ...(count && isOverContent(count) ? ["the content lies over its count"] : []),
+                ...(content.left < frame.left - 0.5 || content.right > frame.right + 0.5 || content.top < frame.top - 0.5 || content.bottom > frame.bottom + 0.5
+                    ? ["the content reaches past the box drawing the area's look"] : []),
+                ...(fromStart < -0.5 || fromStart > 12.5 ? [`the content stands ${fromStart}px in from the strip's start`] : []),
+                ...(count && Math.abs((content.top + content.bottom) / 2 - (count.top + count.bottom) / 2) > 1 ? ["the content stands off the middle of the count's line"] : []),
+                ...(target && (target.width < least - 0.5 || target.height < least - 0.5) ? [`its button's target is ${target.width} by ${target.height}, less than ${least}`] : []),
+                ...(belowLabelRoom < 3.5 ? [`its lines are cut off ${belowLabelRoom}px beneath its label's room`] : []),
+            ];
+        }
+        """;
+
+    // The problems each box ids names shows with its content at its end, resting empty and then holding a text longer than its line,
+    // the search boxes it's compared with holding a text, once they show their clear.
+    private static async Task<List<string>> ReadEndContentProblemsAsync(IPage page, string text, params string[] ids)
+    {
+        await page.Locator("#search-ltr").FillAsync("figures");
+        await page.Locator("#search-rtl").FillAsync("נתונים");
+        await Assertions.Expect(page.Locator(".forma-search-box-clear button")).ToHaveCountAsync(2);
+        var problems = new List<string>();
+
+        foreach (var id in ids)
+        {
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadEndContentProblems, id, "empty"));
+            await page.Locator($"#{id}").FillAsync(text);
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadEndContentProblems, id, "holding text"));
+        }
+
+        return problems;
+    }
+
+    // The problems each area ids names shows with content in its strip, resting empty, holding a text of several lines, holding more
+    // lines than it shows, scrolled to its end and then to its start, taller than its lines, and shorter than it rests, scrolled
+    // to its end again.
+    private static async Task<List<string>> ReadStripProblemsAsync(IPage page, string text, params string[] ids)
+    {
+        var problems = new List<string>();
+        var lines = string.Join('\n', Enumerable.Range(1, 24).Select(line => $"Line {line}"));
+
+        foreach (var id in ids)
+        {
+            var area = page.Locator($"#{id}");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "empty"));
+            await area.FillAsync(text);
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "holding text"));
+            await area.FillAsync(lines);
+            await area.EvaluateAsync("area => area.scrollTop = area.scrollHeight");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "scrolled to its end"));
+            await area.EvaluateAsync("area => area.scrollTop = 0");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "scrolled to its start"));
+            await area.EvaluateAsync("area => area.style.blockSize = '40rem'");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "resized taller"));
+            await area.EvaluateAsync("area => { area.style.blockSize = '5rem'; area.scrollTop = area.scrollHeight; }");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadStripProblems, id, "resized shorter and scrolled"));
+        }
+
+        return problems;
+    }
+
+    // How far each edge of the text area id names, its border box holding the resize grip in its end corner and the scroll bar
+    // along its end, stands past the inside of its field's box, whose border and rounded corners it must stay within.
+    private const string ReadCornerProblems = """
+        id => {
+            const area = document.getElementById(id);
+            const box = area.closest('.forma-field-box');
+            const outer = box.getBoundingClientRect();
+            const inside = {
+                left: outer.left + box.clientLeft,
+                right: outer.left + box.clientLeft + box.clientWidth,
+                top: outer.top + box.clientTop,
+                bottom: outer.top + box.clientTop + box.clientHeight,
+            };
+            const bounds = area.getBoundingClientRect();
+            const past = {
+                start: getComputedStyle(area).direction === 'rtl' ? bounds.right - inside.right : inside.left - bounds.left,
+                end: getComputedStyle(area).direction === 'rtl' ? inside.left - bounds.left : bounds.right - inside.right,
+                top: inside.top - bounds.top,
+                bottom: bounds.bottom - inside.bottom,
+            };
+            return Object.entries(past).filter(([, distance]) => distance > 0.5).map(([edge, distance]) => `its ${edge} edge stands ${distance}px past the inside of its box`);
+        }
+        """;
+
+    // The problems each area ids names shows with its corners, resting empty and then holding more lines than it shows, scrolled to
+    // its end.
+    private static async Task<List<string>> ReadCornerProblemsAsync(IPage page, params string[] ids)
+    {
+        var problems = new List<string>();
+        var lines = string.Join('\n', Enumerable.Range(1, 24).Select(line => $"Line {line}"));
+
+        foreach (var id in ids)
+        {
+            var area = page.Locator($"#{id}");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadCornerProblems, id, "empty"));
+            await area.FillAsync(lines);
+            await area.EvaluateAsync("area => area.scrollTop = area.scrollHeight");
+            problems.AddRange(await ReadProblemsInStateAsync(page, ReadCornerProblems, id, "scrolled"));
+        }
+
+        return problems;
+    }
+
+    private static async Task<IEnumerable<string>> ReadProblemsInStateAsync(IPage page, string script, string id, string state)
+        => (await page.EvaluateAsync<string[]>(script, id)).Select(problem => $"{id} {state}: {problem}");
+
+    // Tab from each box ids names reaches the button `${id}-tag` at its end.
+    private static async Task ExpectTabToEndContentAsync(IPage page, params string[] ids)
+    {
+        foreach (var id in ids)
+        {
+            await ComponentChecks.PressWhenEnabledAsync(page.Locator($"#{id}"), "Tab");
+            await ComponentChecks.ExpectFocusedAsync(page, page.Locator($"#{id}-tag"));
         }
     }
 

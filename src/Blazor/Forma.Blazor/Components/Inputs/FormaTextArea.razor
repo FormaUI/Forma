@@ -1,6 +1,15 @@
 @namespace Forma.Blazor.Components.Inputs
 @inherits FormaInputBase<string?>
 
+@{
+    RenderFragment count =
+        @<div class="forma-textarea-count">
+            @* Isolated and pinned: an RTL line otherwise renders "5 / 280" as "280 / 5". *@
+            <bdi id="@CountValueId" dir="ltr" aria-hidden="true">@CountText</bdi>
+            <span id="@CountId" class="forma-textarea-count-label">@CountLabel</span>
+        </div>;
+}
+
 <FormaField Label="@Label" TargetId="@ElementId" Field="@FieldIdentifier" ElementIds="FieldElementIds" Description="@Description" Required="@Required" Multiline="true">
     <ChildContent>
         @* The value is the browser's while the reader edits it, which the area's edits carry to the component. *@
@@ -23,13 +32,20 @@
         {
             <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="_suggestionProvider!" MaxLength="MaxLength" />
         }
-        @if (ShowCharacterCount)
+        @if (EndContent is not null)
         {
-            <div class="forma-textarea-count">
-                @* Isolated and pinned: an RTL line otherwise renders "5 / 280" as "280 / 5". *@
-                <bdi id="@CountValueId" dir="ltr" aria-hidden="true">@CountText</bdi>
-                <span id="@CountId" class="forma-textarea-count-label">@CountLabel</span>
+            @* The strip along the area's bottom, the content at its start and the count at its end. *@
+            <div class="forma-textarea-strip">
+                <div class="forma-textarea-end">@EndContent</div>
+                @if (ShowCharacterCount)
+                {
+                    @count
+                }
             </div>
+        }
+        else if (ShowCharacterCount)
+        {
+            @count
         }
     </ChildContent>
 </FormaField>

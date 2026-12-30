@@ -649,6 +649,78 @@
         }
     }
 
+    public sealed class EndContent
+    {
+        [Fact]
+        public void Should_draw_its_end_content_at_the_start_of_the_strip_along_its_bottom_and_its_count_at_the_end()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Id="notes" Label="Notes" Description="Tags fill in as it sends." ShowCharacterCount="true">
+                    <EndContent><button id="tag" type="button">Tag</button></EndContent>
+                </FormaTextArea>
+            </FakeFormHost>);
+
+            // Assert — the area first, then the strip, so the content follows the area in the tab order; the field keeps its label,
+            // its description and its count
+            var area = cut.Find("textarea");
+            var strip = area.NextElementSibling;
+            Assert.Multiple(
+                () => Assert.Equal(["forma-textarea-end", "forma-textarea-count"], strip?.Children.Select(child => child.ClassName ?? "")),
+                () => Assert.True(strip?.ClassList.Contains("forma-textarea-strip")),
+                () => Assert.Equal("tag", strip?.QuerySelector(".forma-textarea-end > button")?.Id),
+                () => Assert.Contains("forma-textarea-ended", area.ClassList),
+                () => Assert.Equal("notes", cut.Find("label.forma-field-label").GetAttribute("for")),
+                () => Assert.Equal($"{cut.Find(".forma-field-description").Id} notes-count", area.GetAttribute("aria-describedby")));
+        }
+
+        [Fact]
+        public void Should_draw_the_strip_for_its_end_content_alone_where_it_shows_no_count()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Label="Notes">
+                    <EndContent><button id="tag" type="button">Tag</button></EndContent>
+                </FormaTextArea>
+            </FakeFormHost>);
+
+            // Assert
+            var area = cut.Find("textarea");
+            Assert.Multiple(
+                () => Assert.Equal(["forma-textarea-end"], area.NextElementSibling?.Children.Select(child => child.ClassName ?? "")),
+                () => Assert.Contains("forma-textarea-ended", area.ClassList),
+                () => Assert.DoesNotContain("forma-textarea-counting", area.ClassList));
+        }
+
+        [Fact]
+        public void Should_draw_no_strip_where_no_end_content_is_given()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Label="Notes" ShowCharacterCount="true" />
+            </FakeFormHost>);
+
+            // Assert — the count follows the area itself
+            var area = cut.Find("textarea");
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll(".forma-textarea-strip, .forma-textarea-end")),
+                () => Assert.DoesNotContain("forma-textarea-ended", area.ClassList),
+                () => Assert.True(area.NextElementSibling?.ClassList.Contains("forma-textarea-count")));
+        }
+    }
+
     public sealed class Suggestions
     {
         [Fact]

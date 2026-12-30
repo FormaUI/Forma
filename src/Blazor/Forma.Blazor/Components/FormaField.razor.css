@@ -223,6 +223,34 @@
     --forma-field-label-start-room: var(--forma-field-start-icon-room);
 }
 
+/* A row holding the element and content at its end, as a text box's, splits the box into the element's column and one as
+   wide as the content, and into the label's room above the element. The row spans the whole box, its element beneath the
+   label's room and its content in the end column, which spans the box's height, so the content centers on the box. The
+   label rests and floats over the element's column alone, an absolutely placed child of a grid taking the area its lines
+   name as its containing block, so neither the label nor the element's text runs beneath the content, whatever its width.
+   Both lines are named, since an automatic line names the box's edge for such a child. The column keeps the label clear,
+   so the label keeps no room for a button of its own. */
+.forma-field-box.forma-field-box-floating-label:has(> .forma-field-row) {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr) auto;
+    --forma-field-label-end-room: 0px;
+    --forma-field-floated-label-end-room: 0px;
+}
+
+.forma-field-box-floating-label:has(> .forma-field-row) > .forma-field-label-room {
+    grid-area: 1 / 1;
+}
+
+.forma-field-box-floating-label:has(> .forma-field-row) > .forma-field-label {
+    grid-column: 1 / 2;
+}
+
+.forma-field-box-floating-label ::deep .forma-field-row {
+    display: grid;
+    grid-area: 1 / 1 / span 2 / -1;
+    grid-template: subgrid / subgrid;
+}
+
 .forma-field-box-floating-label > .forma-field-label::before,
 .forma-field-box-floating-label > .forma-field-label::after {
     content: "";

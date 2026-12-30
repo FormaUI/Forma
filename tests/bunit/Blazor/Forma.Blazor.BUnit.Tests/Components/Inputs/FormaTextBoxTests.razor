@@ -943,6 +943,96 @@
         }
     }
 
+    public sealed class EndContent
+    {
+        [Fact]
+        public void Should_draw_its_end_content_after_the_box_inside_a_wrapper_drawing_the_look_of_both()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Id="subject" aria-label="Subject">
+                    <EndContent><button id="tag" type="button">Tag</button></EndContent>
+                </FormaTextBox>
+            </FakeFormHost>);
+
+            // Assert — the box first, then the content, so the content follows the box in the tab order
+            var wrapper = cut.Find(".forma-text-box-wrapper");
+            Assert.Multiple(
+                () => Assert.Equal(["subject", ""], wrapper.Children.Select(child => child.Id ?? "")),
+                () => Assert.Contains("forma-text-box-end", wrapper.Children[1].ClassList),
+                () => Assert.Equal("tag", wrapper.Children[1].QuerySelector("button")?.Id),
+                () => Assert.DoesNotContain("forma-field-row", wrapper.ClassList));
+        }
+
+        [Fact]
+        public void Should_size_the_wrapper_rather_than_the_box_to_the_width_given_so_the_content_stands_at_the_box_s_end()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Width="CssLength.FromRem(18.5)" style="color: red" aria-label="Subject">
+                    <EndContent><button type="button">Tag</button></EndContent>
+                </FormaTextBox>
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("inline-size: 18.5rem;", cut.Find(".forma-text-box-wrapper").GetAttribute("style")),
+                () => Assert.Equal("color: red;", cut.Find("input").GetAttribute("style")));
+        }
+
+        [Fact]
+        public void Should_draw_no_wrapper_where_no_end_content_is_given()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Width="CssLength.FromRem(18.5)" aria-label="Subject" />
+            </FakeFormHost>);
+
+            // Assert — the box stands alone, carrying its width itself
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll(".forma-text-box-wrapper, .forma-text-box-end")),
+                () => Assert.Equal("inline-size: 18.5rem;", cut.Find("input").GetAttribute("style")));
+        }
+
+        [Fact]
+        public void Should_draw_its_end_content_inside_the_box_of_its_labeled_field()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Id="subject" Label="Subject" Description="Tags fill in as it sends." Width="CssLength.FromPx(240)">
+                    <EndContent><button id="tag" type="button">Tag</button></EndContent>
+                </FormaTextBox>
+            </FakeFormHost>);
+
+            // Assert — the field keeps its label, its width and its description; the wrapper stands in the field's box as a row of it, whose box draws the look
+            var wrapper = cut.Find(".forma-field-box > .forma-text-box-wrapper");
+            Assert.Multiple(
+                () => Assert.Equal(["subject", ""], wrapper.Children.Select(child => child.Id ?? "")),
+                () => Assert.Equal("tag", wrapper.QuerySelector(".forma-text-box-end > button")?.Id),
+                () => Assert.Contains("forma-field-row", wrapper.ClassList),
+                () => Assert.False(wrapper.HasAttribute("style")),
+                () => Assert.Equal("inline-size: 240px;", cut.Find(".forma-field").GetAttribute("style")),
+                () => Assert.Equal("subject", cut.Find("label.forma-field-label").GetAttribute("for")),
+                () => Assert.Equal(cut.Find(".forma-field-description").Id, cut.Find("input").GetAttribute("aria-describedby")));
+        }
+    }
+
     public sealed class Focusing
     {
         [Fact]

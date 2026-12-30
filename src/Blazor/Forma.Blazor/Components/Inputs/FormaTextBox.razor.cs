@@ -48,6 +48,9 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     /// <summary>The provider of the suggestions the box offers as the reader types one of its triggers.</summary>
     [Parameter] public ISuggestionProvider? Suggestions { get; set; }
 
+    /// <summary>The content standing inside the box at its inline end, such as a small button, beside the text, the placeholder and the label, which stop short of it whatever its width.</summary>
+    [Parameter] public RenderFragment? EndContent { get; set; }
+
     private FormaSuggestionList? SuggestionList { get; set; }
 
     private bool HasLabel
@@ -133,6 +136,14 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
 
     private string? FieldStyle
         => HasLabel ? WidthDeclaration : null;
+
+    // A labeled box and its end content make a row of its field, whose box draws their look; a bare box's wrapper draws it.
+    private string WrapperClass
+        => HasLabel ? "forma-text-box-wrapper forma-field-row" : "forma-text-box-wrapper";
+
+    // A bare box's width sizes the wrapper holding the box and its end content, so the content stands at the box's end.
+    private string? WrapperStyle
+        => !HasLabel && WidthDeclaration is { } declaration ? $"{declaration};" : null;
 
     private string? WidthDeclaration
         => Width is { } width ? $"inline-size: {width}" : null;
@@ -258,7 +269,7 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     /// <inheritdoc />
     protected override void BuildRootStyle(CssStyleBuilder builder)
     {
-        if (!HasLabel)
+        if (!HasLabel && EndContent is null)
         {
             builder.Add("inline-size", Width);
         }
