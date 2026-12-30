@@ -3454,6 +3454,62 @@ function Get-ProjectGraph {
 
 <#
 .SYNOPSIS
+Lists the repository's projects by their folders, the longest folder first, so the first whose folder holds a path is
+the project nearest to it, as Get-PathOwner finds it.
+
+.PARAMETER Graph
+The repository's projects, as Get-ProjectGraph reads them.
+
+.OUTPUTS
+Each project's full path and its folder, relative to the repository's root with forward slashes and ending in one.
+#>
+function Get-ProjectFolder {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [hashtable] $Graph)
+
+    @($Graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+}
+
+<#
+.SYNOPSIS
+Finds the project a path belongs to: the nearest one whose folder holds it.
+
+.PARAMETER ProjectFolder
+The projects, longest folder first, as Get-ProjectFolder lists them, or any items with a Folder in that order.
+
+.PARAMETER Path
+The path, relative to the repository's root with forward slashes.
+
+.OUTPUTS
+The item of the project the path belongs to, or nothing where it lies outside every project.
+#>
+function Get-PathOwner {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [AllowEmptyCollection()] [object[]] $ProjectFolder = @(),
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    foreach ($candidate in $ProjectFolder) {
+        if ($Path.StartsWith($candidate.Folder, [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $candidate
+        }
+    }
+}
+
+# The files outside every project that the solution's build never reads: the documents, the workflows, the agents' and
+# the editor's settings, the script tests, the task scripts, the build's own scripts, the examples, the sandbox, the
+# licenses and the list of each package's files.
+$script:UnbuiltPath = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1|eng/package-files\.txt)$'
+
+# Those the example hosts' checks read: the examples, and the list of each package's files, which the examples' pack
+# checks each package against.
+$script:ExampleInputPath = '^examples/|^eng/package-files\.txt$'
+
+<#
+.SYNOPSIS
 Lists the projects a set of projects is built from: each of them and every project it references, directly or through another.
 
 .PARAMETER Graph
@@ -3651,8 +3707,9 @@ and whether they need restoring first.
 
 .DESCRIPTION
 A file inside a project reaches each kept project built from that project, directly or through another. A file outside
-every project reaches none where nothing is built from it: the documents, the workflows, the script tests, the task
-scripts, the build's own scripts, the examples and the sandbox. Any other file outside a project, a build properties
+every project reaches none where nothing is built from it, as $script:UnbuiltPath lists them: the documents, the
+workflows, the script tests, the task scripts, the build's own scripts, the examples, the list of each package's files
+and the sandbox. Any other file outside a project, a build properties
 file or the SDK's pin among them, reaches every kept project and asks for a restore, as a project file or a properties
 or targets file inside a project does. A file every project's build reads, as Get-SharedBuildPath lists them, the
 analyzers every trimmable library builds with among them, reaches every kept project too. Where the changed files
@@ -3690,9 +3747,7 @@ function Get-CheckLoopBuild {
         return [pscustomobject]@{ Roots = @($closures.Keys); Restores = $true; IsChecksAlone = $false; Reasons = @('the loop has no build to compare with') }
     }
 
-    # Each project's folder, longest first, so a file is given to the project nearest to it.
-    $folders = @($Graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1)$'
+    $folders = Get-ProjectFolder -Graph $Graph
     $reached = [System.Collections.Generic.List[string]]::new()
     $changedProjects = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $reasons = [System.Collections.Generic.List[string]]::new()
@@ -3715,10 +3770,10 @@ function Get-CheckLoopBuild {
             continue
         }
 
-        $owner = $folders | Where-Object { $path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        $owner = Get-PathOwner -ProjectFolder $folders -Path $path
 
         if (-not $owner) {
-            if ($path -match $unbuilt) {
+            if ($path -match $script:UnbuiltPath) {
                 continue
             }
 
@@ -4668,7 +4723,7 @@ function Get-ChangedPackage {
     $chosen = [ordered]@{}
 
     foreach ($item in $touched) {
-        $owner = $packed | Where-Object { $item.Path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        $owner = Get-PathOwner -ProjectFolder $packed -Path $item.Path
 
         if (-not $owner -or $chosen.Contains($owner.PackageId)) {
             continue
@@ -5388,14 +5443,13 @@ function Get-AffectedCheck {
     $root = $Context.RepositoryRoot
     $checksFolder = ([System.IO.Path]::GetRelativePath($root, (Split-Path -Parent $Context.BrowserChecks)) -replace '\\', '/') + '/'
     $pagesFolder = 'tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/'
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1)$'
-    $built = @($ChangedPath | Where-Object { $_ -notmatch $unbuilt })
+    $built = @($ChangedPath | Where-Object { $_ -notmatch $script:UnbuiltPath -or $_ -match $script:ExampleInputPath })
 
     # A check reads a file the build leaves alone, as the inventory reads the component catalog, by naming each segment of
     # the file's path in a string literal, so a change to such a file reaches the checks whose file names every segment.
     $checkSources = @{}
     $readPaths = [ordered]@{}
-    $unbuiltPaths = @($ChangedPath | Where-Object { $_ -match $unbuilt })
+    $unbuiltPaths = @($ChangedPath | Where-Object { $_ -match $script:UnbuiltPath -and $_ -notmatch $script:ExampleInputPath })
 
     if ($unbuiltPaths.Count -gt 0) {
         foreach ($file in @(git -C $root ls-files --cached --others --exclude-standard -- $checksFolder | Where-Object { $_ -match '\.cs$' -and $_ -notmatch '(^|/)(bin|obj)/' })) {
@@ -5433,8 +5487,7 @@ function Get-AffectedCheck {
         $texts[$file] = if ([System.IO.File]::Exists($full)) { ConvertTo-TypeNamingText -Text ([System.IO.File]::ReadAllText($full)) } else { '' }
     }
 
-    # Each project's folder, longest first, so a file is given to the project nearest to it.
-    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+    $folders = Get-ProjectFolder -Graph $graph
 
     $typeGraph = Get-TypeGraph -Path $files -NamingText $texts -ProjectFolder @($folders | ForEach-Object Folder)
     $declaredBy = $typeGraph.DeclaredBy
@@ -5489,7 +5542,7 @@ function Get-AffectedCheck {
         $declarer = $Type.Substring($Type.IndexOf('@') + 1)
 
         if (-not $inHost.ContainsKey($declarer)) {
-            $owner = $folders | Where-Object { $declarer.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $owner = Get-PathOwner -ProjectFolder $folders -Path $declarer
             $inHost[$declarer] = [bool]($owner -and $hostProjects.Contains($owner.Project))
         }
 
@@ -5594,11 +5647,7 @@ function Get-AffectedCheck {
             continue
         }
 
-        $owner = $null
-
-        foreach ($candidate in $folders) {
-            if ($path.StartsWith($candidate.Folder, [System.StringComparison]::OrdinalIgnoreCase)) { $owner = $candidate; break }
-        }
+        $owner = Get-PathOwner -ProjectFolder $folders -Path $path
 
         if (-not $owner) {
             if ($path -match '^examples/') {
@@ -5675,7 +5724,7 @@ function Get-AffectedCheck {
         foreach ($source in @($sources.Keys)) {
             $shown = $sources[$source]
             $changed = if ($source -eq $path) { "$path changed" } else { "$shown, changed" }
-            $sourceOwner = $folders | Where-Object { $source.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $sourceOwner = Get-PathOwner -ProjectFolder $folders -Path $source
             $sourceProjectName = [System.IO.Path]::GetFileNameWithoutExtension($sourceOwner.Project)
 
             if ($source.StartsWith('src/', [System.StringComparison]::Ordinal)) {
@@ -5798,7 +5847,7 @@ function Get-AffectedCheck {
 
         foreach ($type in $reachedTypes.Keys) {
             $declarer = $type.Substring($type.IndexOf('@') + 1)
-            $owner = $folders | Where-Object { $declarer.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $owner = Get-PathOwner -ProjectFolder $folders -Path $declarer
 
             if ($privateTypes.Contains($type) -or -not $owner -or -not $checksOnly.Contains($owner.Project)) {
                 continue
@@ -5907,17 +5956,10 @@ function Get-AffectedTestProject {
     $graph = Get-ProjectGraph -Context $Context
     $testProjects = @($graph.Keys | Where-Object { Select-String -LiteralPath $_ -Pattern 'Microsoft.NET.Test.Sdk' -SimpleMatch -Quiet } | Sort-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) })
     $nameOf = { param($Project) [System.IO.Path]::GetFileNameWithoutExtension($Project) }
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1|eng/package-files\.txt)$'
     $sharedBuildPaths = @(Get-SharedBuildPath -RepositoryRoot $root)
 
-    # Each project's folder, longest first, so a file is given to the project nearest to it.
-    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
-    $ownerOf = {
-        param($Path)
-        foreach ($candidate in $folders) {
-            if ($Path.StartsWith($candidate.Folder, [System.StringComparison]::OrdinalIgnoreCase)) { return $candidate.Project }
-        }
-    }
+    $folders = Get-ProjectFolder -Graph $graph
+    $ownerOf = { param($Path) $owner = Get-PathOwner -ProjectFolder $folders -Path $Path; if ($owner) { $owner.Project } }
 
     $everything = $null
 
@@ -5927,7 +5969,7 @@ function Get-AffectedTestProject {
             break
         }
 
-        if (-not (& $ownerOf $path) -and $path -notmatch $unbuilt -and $VersionOnlyPath -notcontains $path) {
+        if (-not (& $ownerOf $path) -and $path -notmatch $script:UnbuiltPath -and $VersionOnlyPath -notcontains $path) {
             $everything = "$path, which the build reads, changed"
             break
         }

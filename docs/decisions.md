@@ -53,6 +53,10 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     `scripts`, the build's own among them.
   - Tests declaring what they read through `RepositoryFolder`. It's exact, and it changes every test that reads the
     repository to say what its code already names.
+  - Dev-Workflows' `Get-AffectedSet` and `Invoke-AffectedSet`, with a check map, `.config/checks.json`, that names
+    each check, the command that runs it and what reaches it, and a record of passes keyed by their inputs' content,
+    which skips a check whose inputs already passed. Moving to them changes how the area is built, which is the
+    maintainer's to decide, and the session proposes it to him.
 
 ## A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it
 

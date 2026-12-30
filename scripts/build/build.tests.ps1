@@ -1301,7 +1301,7 @@ catch {
 # What the check loop builds is worked out from the files changed, so it runs for real here against the repository's own
 # projects: a check's file alone, a component's, a document, the automation's file, a build properties file, a project
 # file and no comparison.
-$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document or the automation's file, and everything for a file outside the projects, the analyzers the root build files reference or no comparison"
+$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document, the automation's file or the list of each package's files, and everything for a file outside the projects, the analyzers the root build files reference or no comparison"
 
 try {
     $module = Get-Module Forma.Build
@@ -1317,6 +1317,7 @@ try {
             Component = & $plan @('src/Blazor/Forma.Blazor/Components/Menus/FormaDropDownMenu.razor.cs')
             Document  = & $plan @('docs/proposals/verification-design.md', 'scripts/build/loop.ps1')
             Automation = & $plan @('dev-workflows.json')
+            PackageFiles = & $plan @('eng/package-files.txt')
             Props     = & $plan @('Directory.Build.props')
             Analyzer  = & $plan @('eng/Forma.Analyzers/KeptMembersGenerator.cs')
             Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
@@ -1329,6 +1330,7 @@ try {
         if (($plans.Component.Roots | Sort-Object) -join ',' -ne 'components,host' -or $plans.Component.IsChecksAlone) { "a component's change built $($plans.Component.Roots -join ', ') rather than the components host and the host" }
         if ($plans.Document.Roots.Count -ne 0) { "a document's change built $($plans.Document.Roots -join ', ')" }
         if ($plans.Automation.Roots.Count -ne 0) { "the automation's file built $($plans.Automation.Roots -join ', ')" }
+        if ($plans.PackageFiles.Roots.Count -ne 0) { "the list of each package's files, which only the examples' pack reads, built $($plans.PackageFiles.Roots -join ', ')" }
         if ($plans.Props.Roots.Count -ne 3 -or -not $plans.Props.Restores) { 'a build properties file did not build and restore everything' }
         if ($plans.Analyzer.Roots.Count -ne 3) { "the analyzers every trimmable library builds with built $($plans.Analyzer.Roots -join ', ') rather than everything" }
         if (-not $plans.Project.Restores -or $plans.Project.IsChecksAlone) { "a project file's change built the checks' project alone without restoring" }
