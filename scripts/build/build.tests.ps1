@@ -417,8 +417,8 @@ finally {
 }
 
 # The solution's build is skipped where its record holds and made where it doesn't, so it is made for real here, off a
-# one-project tree made for the purpose: a first build, a second that builds nothing, and one after a file is put back
-# with a time before the recorded build, as a copy keeping its source's time leaves it, and one with the environment
+# one-project tree made for the purpose: a first build, a second that builds nothing, one that fails, and one after a
+# file is put back with a time before the build that passed, as a copy keeping its source's time leaves it, and one with the environment
 # naming another configuration, then a test run on the build the record holds for and one after a change. A build that
 # passes writes the time it ended into the record, and one the record holds for says so.
 $solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds, the Debug configuration whatever the environment names, and a test run takes that build where it holds"
@@ -456,15 +456,22 @@ try {
         $compiled = { param($Text) $bytes = [System.IO.File]::ReadAllBytes($assembly); [System.Text.Encoding]::Unicode.GetString($bytes).Contains($Text) -or [System.Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Contains($Text) }
         $builtAt = { if (Test-Path -LiteralPath $context.SolutionBuild) { (Get-Content -LiteralPath $context.SolutionBuild -Raw | ConvertFrom-Json).builtAt } }
 
-        # Each build's outcome, whether it ran dotnet build, as the record's end time moving shows, and what it said.
+        # Each build's outcome, whether it ran dotnet build and passed, as the record's end time moving shows, and what it
+        # said.
         $build = {
             $before = & $builtAt
-            $said = @(Build-Solution -Context $context 6>&1 | ForEach-Object { "$_" })
-            [pscustomobject]@{ Passed = $null -ne (& $builtAt) -and (Test-Path -LiteralPath $assembly); Built = (& $builtAt) -ne $before; Said = $said -join "`n" }
+            $output = @(Build-Solution -Context $context 6>&1)
+            $step = @($output | Where-Object { $_.PSObject.Properties['Passed'] }) | Select-Object -Last 1
+            [pscustomobject]@{ Passed = [bool]$step.Passed; Built = (& $builtAt) -ne $before; Said = @($output | ForEach-Object { "$_" }) -join "`n" }
         }
 
         $result = [ordered]@{ First = & $build; FirstHolds = & $holds; FirstText = & $compiled 'first-value' }
         $result.Second = & $build
+
+        # A build that fails leaves a record that doesn't hold, still naming the build that passed before it.
+        Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "broken-value" }'
+        $result.Broken = & $build
+        $result.BrokenHolds = & $holds
 
         # A copy keeps its source's time, so the file it puts back is dated before the recorded build.
         $copy = Join-Path $Root 'Value.copy'
@@ -506,6 +513,9 @@ try {
         if (-not $built.FirstHolds) { 'the record of the first build did not hold' }
         if (-not $built.FirstText) { 'the first build did not compile the file' }
         if ($built.Second.Built -or $built.Second.Said -notmatch 'so nothing builds') { "the build where the record held built: $($built.Second.Said)" }
+        if ($built.Broken.Passed) { "the build of a file that doesn't compile passed: $($built.Broken.Said)" }
+        if ($built.Broken.Built) { 'the build that failed left no record of the build that passed before it' }
+        if ($built.BrokenHolds) { 'the record held after a build that failed' }
         if (-not $built.Copied.Built) { "the build after the copy did not run: $($built.Copied.Said)" }
         if ($built.Copied.Said -notmatch 'is dated before it: Thing/Value\.cs') { "the build after the copy didn't say it gave the copied file the current time: $($built.Copied.Said)" }
         if (-not $built.CopiedText) { 'the build after the copy left the file dated before the recorded build uncompiled' }

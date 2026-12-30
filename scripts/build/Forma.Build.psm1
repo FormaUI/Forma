@@ -821,7 +821,7 @@ Reads the record of the solution's last build that passed, as Build-Solution wri
 The build context.
 
 .OUTPUTS
-The record, by its keys head, files, sdk and builtAt, or nothing where there is none or it can't be read.
+The record, by its keys head, files, sdk and builtAt, and building where a build started since and didn't pass, or nothing where there is none or it can't be read.
 #>
 function Read-SolutionBuildRecord {
     [CmdletBinding()]
@@ -874,7 +874,7 @@ function Test-SolutionBuildRecord {
 
     $record = Read-SolutionBuildRecord -Context $Context
 
-    if (-not $record -or $record['sdk'] -ne $Sdk -or -not $record['head'] -or $null -eq $record['builtAt']) {
+    if (-not $record -or $record['building'] -or $record['sdk'] -ne $Sdk -or -not $record['head'] -or $null -eq $record['builtAt']) {
         return $false
     }
 
@@ -908,11 +908,12 @@ Warnings are errors across the solution, so a diagnostic firing and the build br
 
 A build that passes records what it was built from: the working tree, as Get-WorkingTreeState reads it as the build
 starts, the SDK that resolved and when the build ended. A build where that record holds, as Test-SolutionBuildRecord
-decides, builds nothing and passes, since the build on disk is the one it would make. The record is removed as a build
-starts, so one that fails leaves none, and a clean removes it with the artifacts.
+decides, builds nothing and passes, since the build on disk is the one it would make. A build marks the record as it
+starts, so one that fails leaves a record that doesn't hold, still naming the last build that passed and when it ended.
+A clean removes the record with the artifacts.
 
 A build compiles an input only where it's newer than the outputs it was built into, so each file changed since the
-recorded build and dated before it, as a copy keeping its source's time leaves it, is given the current time first, as
+recorded build that passed and dated before it, a failed build between them or not, as a copy keeping its source's time leaves it, is given the current time first, as
 Update-ChangedFileTime gives it.
 
 The build is the Debug configuration's, whatever the environment sets, since that's the one its record vouches for.
@@ -960,7 +961,13 @@ function Build-Solution {
             }
         }
 
-        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
+        # The record keeps the last passing build's state and time through a build that fails, for the next one to date
+        # against, and is marked so it doesn't hold until a build passes.
+        if ($record) {
+            $record['building'] = $true
+            $record | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $recordPath
+        }
+
         dotnet build $solution -c $configuration --nologo -v:q
 
         if ($LASTEXITCODE -eq 0) {
