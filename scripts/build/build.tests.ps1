@@ -2009,6 +2009,14 @@ if ($args[0] -eq 'run') { 'the container' }
 exit 0
 '@
     $env:PATH = $tools + [System.IO.Path]::PathSeparator + $env:PATH
+
+    # The case acts on Docker, so it stops unless the fake answers in place of the real one.
+    $dockerCommand = Get-Command docker
+
+    if ($dockerCommand.CommandType -ne 'ExternalScript' -or [System.IO.Path]::GetFullPath($dockerCommand.Source) -ne [System.IO.Path]::GetFullPath((Join-Path $tools 'docker.ps1'))) {
+        throw "docker resolves to the $($dockerCommand.CommandType) $($dockerCommand.Source), not the fake, so the case stops before it acts on Docker"
+    }
+
     $outcomes = foreach ($runCode in 3, 0) {
         $env:FORMA_TEST_DOCKER_LOG = Join-Path $dockerFolder "docker-$runCode.log"
         $env:FORMA_TEST_DOCKER_CODE = "$runCode"
@@ -2131,6 +2139,14 @@ if ($args[0] -eq 'volume' -and $args[1] -eq 'rm' -and $args[2] -eq $env:FORMA_TE
 exit 0
 '@
     $env:PATH = $tools + [System.IO.Path]::PathSeparator + $env:PATH
+
+    # The case acts on Docker, so it stops unless the fake answers in place of the real one.
+    $dockerCommand = Get-Command docker
+
+    if ($dockerCommand.CommandType -ne 'ExternalScript' -or [System.IO.Path]::GetFullPath($dockerCommand.Source) -ne [System.IO.Path]::GetFullPath((Join-Path $tools 'docker.ps1'))) {
+        throw "docker resolves to the $($dockerCommand.CommandType) $($dockerCommand.Source), not the fake, so the case stops before it acts on Docker"
+    }
+
     $env:FORMA_TEST_DOCKER_LOG = Join-Path $removalFolder 'docker.log'
 
     $removal = & (Get-Module Forma.Build) {

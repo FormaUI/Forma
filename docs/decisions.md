@@ -78,7 +78,10 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   longer lists, and the .NET volume and the image of each Playwright tag no listed working tree names, as
   [the verification design](proposals/verification-design.md#the-linux-tier) sets out. NuGet's volume, the running
   tree's build volume, and every volume the tier doesn't name stay, and so does every .NET volume where a listed
-  working tree's tag can't be read. A volume or an image a container still uses stays, with a warning.
+  working tree's tag can't be read. A volume or an image a container still uses stays, with a warning. The tier
+  takes one clone of Forma to a machine, each working tree run from the path git lists it by: a second clone's build
+  volumes, and a tree's volume while it runs from another path, are removed whenever no container uses them, and
+  built anew.
 - **Why:** the tier kept a volume for every working tree it ever ran in, each a full copy of the tree with its build
   output, and a volume and a 5 GB image for every tag it ran on, and nothing removed them. The machine held about
   16 GB of Forma's that no run would read again.
