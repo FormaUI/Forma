@@ -137,7 +137,7 @@ $cases = @(
     @{ Name = 'a stop given a run to make is refused'; Script = 'loop.ps1'; Arguments = @('-Stop', '-Filter', 'Runtime=server'); Fails = $true; Expect = @('nothing to say about a run') }
     @{ Name = 'affected lists the checks a change set reaches and runs none'; Script = 'affected.ps1'; Arguments = @(); Expect = @('-- affected', 'since dev reaches, each with why'); Reject = @('-- loop') }
     @{ Name = 'affected names the base the change set left'; Script = 'affected.ps1'; Arguments = @('-Base', 'main'); Expect = @('since main reaches') }
-    @{ Name = 'affected checks the files of the packages it lists, then runs what it lists through the loop, with the early runs'; Script = 'affected.ps1'; Arguments = @('-Run', '-Times', '2'); Expect = @('-- affected', 'and the packages whose files it can change', "then check those packages' files against eng/package-files.txt", 'and run the checks through the check loop', '-- loop', "with the component checks' early runs", '2 times') }
+    @{ Name = 'affected runs the test projects it lists, checks the files of the packages it lists, then runs what it lists through the loop, with the early runs'; Script = 'affected.ps1'; Arguments = @('-Run', '-Times', '2'); Expect = @('-- affected', 'and the packages whose files it can change', "then run those test projects, check those packages' files against eng/package-files.txt", 'and run the checks through the check loop', '-- test', 'the test projects the change set reaches', '-- loop', "with the component checks' early runs", '2 times') }
     @{ Name = 'a window asked of affected without a run is refused'; Script = 'affected.ps1'; Arguments = @('-Visible'); Fails = $true; Expect = @('which -Run asks for') }
     @{ Name = 'mobile builds the MAUI example host for the platform named and does no more'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('-- mobile', 'for Android'); Reject = @('-- build', '-- test', '-- browser') }
     if ($androidEnvironment.IsReady) {
@@ -158,6 +158,7 @@ $cases = @(
     @{ Name = 'test narrowed to scripts leaves the solution out'; Script = 'test.ps1'; Arguments = @('Scripts'); Expect = @('-- scripts'); Reject = @('-- test') }
     @{ Name = 'a named project is what the tests run against'; Script = 'test.ps1'; Arguments = @('DotNet', '-Project', 'Sanitization'); Expect = @('Forma.Framework.Sanitization.Tests.csproj') }
     @{ Name = 'a named project beside what it tests in eng is found too'; Script = 'test.ps1'; Arguments = @('DotNet', '-Project', 'Analyzers'); Expect = @('Forma.Analyzers.Tests.csproj') }
+    @{ Name = 'several named projects run through a solution filter written over the solution'; Script = 'test.ps1'; Arguments = @('DotNet', '-Project', 'Sanitization,Examples.Tests'); Expect = @('the projects Forma.Examples.Tests, Forma.Framework.Sanitization.Tests', 'Forma.Test.slnf') }
     @{ Name = 'a repeated run says how many times'; Script = 'test.ps1'; Arguments = @('DotNet', '-Times', '3'); Expect = @('3 times') }
     @{ Name = 'a project that matches nothing is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-Project', 'NoSuchProject'); Fails = $true; Expect = @('No test project matches') }
     @{ Name = 'a .NET argument given to the script tests is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Times', '5'); Fails = $true; Expect = @('nothing to say about') }
@@ -1319,6 +1320,53 @@ try {
 }
 catch {
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# The test projects a change reaches are worked out from the repository's own projects and the code of the tests reading
+# its files, so it runs for real here: a component the sink inventory reads as source, a test's own file, a file a test
+# names by its path's segments, the README and an example's file the example test reads, a document and the build's own
+# scripts, a build properties file and the root properties changed in their version alone.
+$affectedTestsName = "a change reaches the test projects built from what it changed and those whose tests read it as source, none for a document or the build's own scripts, every test project for a build properties file and none but those whose code names it for a version-only change"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $names = { param($Paths) @(Get-AffectedTestProject -Context $context -ChangedPath $Paths) }
+
+        @{
+            Component   = & $names @('src/Blazor/Forma.Blazor/Components/Inputs/FormaTextBox.razor')
+            Own         = & $names @('tests/unit/Framework/Forma.Framework.Currencies.Tests/CurrencyTests.cs')
+            Segments    = & $names @('tests/scripts/culture/culture-routes.json')
+            Readme      = & $names @('README.md')
+            Example     = & $names @('examples/BlazorWebApp/Program.cs')
+            Document    = & $names @('docs/proposals/verification-design.md')
+            Build       = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
+            Props       = & $names @('Directory.Build.props')
+            VersionOnly = @(Get-AffectedTestProject -Context $context -ChangedPath @('Directory.Build.props') -VersionOnlyPath @('Directory.Build.props'))
+            Every       = @(Get-FastTestProject -Context $context).Count
+        }
+    } $repositoryRoot
+
+    $inventory = @($reached.Component | Where-Object Name -eq 'Forma.Framework.Sanitization.Tests')
+    $wrong = @(
+        if ($inventory.Count -ne 1 -or $inventory[0].Reasons[0] -notmatch '^SinkInventoryTests\.cs reads the files under src') { "a component the sink inventory reads reached the sanitization tests with $(@($inventory | ForEach-Object Reasons) -join '; ') rather than the inventory's reading it" }
+        if (@($reached.Component).Name -notcontains 'Forma.Blazor.BUnit.Tests' -or @($reached.Component).Name -contains 'Forma.Framework.Currencies.Tests') { "a component reached $(@($reached.Component).Name -join ', ') rather than the test projects built from it" }
+        if ((@($reached.Own).Name -join ', ') -ne 'Forma.Framework.Currencies.Tests') { "a test's own file reached $(@($reached.Own).Name -join ', ') rather than its own project" }
+        if ((@($reached.Segments).Name -join ', ') -ne 'Forma.Framework.Culture.Router.Tests') { "a file a test names by its path's segments reached $(@($reached.Segments).Name -join ', ') rather than that test's project" }
+        if ((@($reached.Readme).Name -join ', ') -ne 'Forma.Examples.Tests') { "the README reached $(@($reached.Readme).Name -join ', ') rather than the example test reading it" }
+        if (@($reached.Example).Name -notcontains 'Forma.Examples.Tests') { "an example's file reached $(@($reached.Example).Name -join ', '), without the example test reading it" }
+        if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
+        if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
+        if (@($reached.Props).Count -lt $reached.Every -or @($reached.Props | Where-Object { -not $_.Everything }).Count -gt 0) { "a build properties file reached $(@($reached.Props).Count) test projects rather than every one" }
+        if (@($reached.VersionOnly | Where-Object { @($_.Reasons | Where-Object { $_ -notmatch ' reads Directory\.Build\.props, which changed$' }).Count -gt 0 }).Count -ne 0) { "a version-only change reached $(@($reached.VersionOnly).Name -join ', ') beside the tests whose code names the file" }
+    )
+    $affectedTests = [pscustomobject]@{ Name = $affectedTestsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $affectedTests = [pscustomobject]@{ Name = $affectedTestsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The composer's editor wrapper and the anchored popover's each declare a nested AttachOptions, so a change to either's
@@ -2532,7 +2580,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

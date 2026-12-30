@@ -176,7 +176,7 @@ spent beside the checks themselves, which a check's own time adds to:
 | Tier | Command | Answers | Budget |
 | --- | --- | --- | --- |
 | The check loop | `scripts/build/loop.ps1 -Filter` | Whether the checks being worked on pass, rerun as the work goes | 30 seconds after a change to the checks alone; after a change to a component, the incremental build of what it reaches |
-| A change's affected checks | `scripts/build/affected.ps1 -Run` | Whether every browser check a change reaches passes | Minutes: the loop's budget and the checks the change reaches |
+| A change's affected checks | `scripts/build/affected.ps1 -Run` | Whether every .NET test project and browser check a change reaches passes | Minutes: the loop's budget and the checks the change reaches |
 | The development gate | the steps a change set reaches, in the gate worktree | Whether a change set is finished | The affected checks' time and the steps beside them |
 | The fast gate | `./build.ps1 Fast` | Whether a push left everything compiling and its unit tests passing | Two minutes where practical, five or six acceptable |
 | The full gate in CI | `full.yml` | Whether a commit can be a candidate or a release | 20 minutes, from its first job's start to its last's end |
@@ -213,6 +213,18 @@ a change reaches can't be determined reliably, the set widens until it can be tr
 `scripts/build/affected.ps1`, names why it chose each check: a change to a component reaches the components using it and
 each check opening a page that uses any of them, a change that is no one component's reaches every check opening a host
 built from it, and a change to what every check reads, or to what the build reads, reaches every check.
+
+**The affected set names the .NET test projects a change reaches,** each with why, and `affected.ps1 -Run` runs them
+through `test.ps1` before any other stage. A test project is reached by a change to a project it's built from, its own
+among them, directly or through another, and by a change to a file its tests read as source. A test reads the
+repository's files through `RepositoryFolder`, and what it reads is the paths its code names from the repository's
+root: a string literal, or the literals `Path.Combine` takes one after another, whose first segment is an entry at the
+root, as `"src"` names every file of the library and `"README.md"` one file. A change to a file at or under such a path
+reaches the test project. A test whose reading can't be read from its code that way names what it reads, as the example
+test asserts that each file the README names is an example's. A change to what the build reads reaches every test
+project, which the fast gate before the push and the integration branch's full gate run, so `-Run` runs none of them
+here. The browser checks and the checks built from the packages aren't among the test projects, since the browser
+coverage and the full gate run them.
 
 **A change to the packages alone reaches the checks opening the example hosts.** Two changes to what the build reads
 reach nothing else, and their reach is read from the change itself:

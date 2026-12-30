@@ -27,6 +27,33 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The affected set names the test projects a change reaches, by their references and the paths their tests read
+
+*December 30, 2026 · Decided by a session, building Dev-Workflows' request 101 · Accepted · In force*
+
+- **Decision:** `affected.ps1` names each .NET test project a change set reaches, with why, as
+  [the verification design](proposals/verification-design.md#what-a-change-runs) sets out, and `-Run` runs them
+  through `test.ps1` before it checks the packages' files and runs the browser checks.
+  - A test project is reached through the projects it's built from, transitively, its own among them.
+  - A test that reads the repository through `RepositoryFolder` reads the paths its code names from the root: a string
+    literal, or the literals `Path.Combine` takes one after another, joined, whose first segment is an entry at the
+    root. A changed file at or under such a path reaches it.
+  - A test whose reading its code doesn't name that way names it. The example test asserts that each file the README
+    names is an example's.
+  - A change to what the build reads reaches every test project, and `-Run` runs none of them, as it runs no browser
+    check for such a change: the fast gate before the push and the integration branch's full gate run them.
+  - The test projects run before the other stages, since they are the cheapest.
+- **Why:** the affected set held only browser checks and packages, so a test reading source that a change reached was
+  never in it. Request 99's style sink in `FormaTextBox.razor` passed every agent's affected set and failed only in
+  CI's full gate, in the sink inventory, which reads every file under `src`.
+- **Alternatives:**
+  - Every test project that reads the repository reached by every change. It's always right, and it runs six projects,
+    an integration suite among them, for every change.
+  - Each literal taken as a path of its own. `Path.Combine(root, "tests", "scripts", …)` then reads every file under
+    `scripts`, the build's own among them.
+  - Tests declaring what they read through `RepositoryFolder`. It's exact, and it changes every test that reads the
+    repository to say what its code already names.
+
 ## A script loaded ahead is loaded by `TryLoadAsync`, on the wrappers whose callers need it
 
 *December 30, 2026 · Decided by a session, fixing its reviewer's findings on the popover's round trips · Accepted · In force*
@@ -3154,6 +3181,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### The build and its checks
 
+- [The affected set names the test projects a change reaches, by their references and the paths their tests read](#the-affected-set-names-the-test-projects-a-change-reaches-by-their-references-and-the-paths-their-tests-read)
 - [A commit re-signed with its tree unchanged lands on the full run its tree passed](#a-commit-re-signed-with-its-tree-unchanged-lands-on-the-full-run-its-tree-passed)
 - [The Linux tier removes, as it starts, what no run uses](#the-linux-tier-removes-as-it-starts-what-no-run-uses)
 - [A change to the packages alone reaches the example hosts' checks, and a package's files are checked before it lands](#a-change-to-the-packages-alone-reaches-the-example-hosts-checks-and-a-packages-files-are-checked-before-it-lands)

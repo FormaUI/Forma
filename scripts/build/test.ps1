@@ -25,8 +25,8 @@ shape the .NET run, so they have nothing to say about the script tests, and -Shu
 script run, so they have nothing to say about the .NET tests.
 
 .PARAMETER Project
-One test project to run instead of the solution, named rather than spelled out as a path. A partial name
-is enough where it matches one project.
+The test projects to run instead of the solution, each named rather than spelled out as a path. A partial
+name is enough where it matches one project.
 
 .PARAMETER Filter
 Narrows which tests run, as dotnet test takes it. A filter that runs no test fails the run.
@@ -58,6 +58,9 @@ that run's order again. It takes -Shuffle.
 ./scripts/build/test.ps1 -Project Forma.Framework.Sanitization.Tests
 
 .EXAMPLE
+./scripts/build/test.ps1 DotNet -Project Forma.Framework.Sanitization.Tests, Forma.Blazor.BUnit.Tests
+
+.EXAMPLE
 ./scripts/build/test.ps1 -Filter 'FullyQualifiedName~Glyph' -NoBuild -Times 40
 
 .EXAMPLE
@@ -76,7 +79,7 @@ param(
     [ValidateSet('All', 'DotNet', 'Scripts')]
     [string] $Target = 'All',
 
-    [string] $Project,
+    [string[]] $Project,
 
     [string] $Filter,
 

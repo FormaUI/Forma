@@ -23,6 +23,7 @@ public sealed partial class ExampleHostTests
         Assert.All(blocks, block =>
         {
             var path = block.Groups["path"].Value;
+            Assert.StartsWith("examples/", path, StringComparison.Ordinal);
             var name = path.Split('/')[1].Replace(".Client", string.Empty, StringComparison.Ordinal);
             var lines = GetLines(block.Groups["code"].Value.Replace("MyApp", name, StringComparison.Ordinal));
             var file = GetLines(File.ReadAllText(Path.Combine(RepositoryRoot, path)));

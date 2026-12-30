@@ -109,6 +109,7 @@ function Initialize-BuildContext {
         LoopOutput     = Join-Path $RepositoryRoot 'artifacts' 'loop'
         GateResults    = Join-Path $RepositoryRoot 'artifacts' 'gate'
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
+        TestSelection  = Join-Path $RepositoryRoot 'artifacts' 'test' 'Forma.Test.slnf'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
         TemporaryFolder = Join-Path $RepositoryRoot '.sandbox' 'tmp'
         Progress       = Join-Path $RepositoryRoot 'artifacts' 'progress'
@@ -851,7 +852,8 @@ either way.
 The build context.
 
 .PARAMETER Project
-One test project to run instead of the whole solution, named rather than spelled out as a path.
+The test projects to run instead of the whole solution, each named rather than spelled out as a path; several run
+through a solution filter written over the solution.
 
 .PARAMETER Fast
 Runs the fast gate's selection, the unit and bUnit suites, through a solution filter written over the solution.
@@ -881,7 +883,7 @@ function Test-Solution {
     [OutputType([psobject])]
     param(
         [Parameter(Mandatory)] [psobject] $Context,
-        [string] $Project,
+        [string[]] $Project,
         [switch] $Fast,
         [string] $Filter,
         [switch] $NoBuild,
@@ -896,10 +898,12 @@ function Test-Solution {
     }
 
     if ($Project -and $Fast) {
-        throw '-Project names one test project and -Fast the fast selection, so a run takes one or the other.'
+        throw '-Project names the test projects and -Fast the fast selection, so a run takes one or the other.'
     }
 
-    $target = if ($Project) { Resolve-TestProject -Context $Context -Name $Project } elseif ($Fast) { $Context.FastSelection } else { $Context.Solution }
+    # A list a command line hands over as one argument names its projects between commas.
+    $projects = @(@(foreach ($name in @($Project | Where-Object { $_ } | ForEach-Object { $_.Split(',', [System.StringSplitOptions]::RemoveEmptyEntries -bor [System.StringSplitOptions]::TrimEntries) })) { Resolve-TestProject -Context $Context -Name $name }) | Sort-Object -Unique)
+    $target = if ($projects.Count -eq 1) { $projects[0] } elseif ($projects.Count -gt 1) { $Context.TestSelection } elseif ($Fast) { $Context.FastSelection } else { $Context.Solution }
     $load = @(foreach ($name in $LoadWith) { Resolve-TestProject -Context $Context -Name $name })
     $writeTestProgress = ${function:Write-TestProgress}
     $countExecutedTests = ${function:Get-TestExecutionCount}
@@ -909,17 +913,18 @@ function Test-Solution {
     $readTrxOutcome = ${function:Read-TrxOutcome}
     $writeCheckReport = ${function:Write-CheckReport}
     $temporaryFolder = $Context.TemporaryFolder
-    $fastProjects = @(if ($Fast) { Get-FastTestProject -Context $Context })
-    $projectCount = if ($Fast) { $fastProjects.Count } else { Get-TestProjectCount -Target $target }
+    $isSelection = $Fast -or $projects.Count -gt 1
+    $selectedProjects = @(if ($Fast) { Get-FastTestProject -Context $Context | ForEach-Object FullName } else { $projects })
+    $projectCount = if ($isSelection) { $selectedProjects.Count } else { Get-TestProjectCount -Target $target }
 
     # A solution filter names its solution from where the filter sits, and its projects from where the solution
     # sits, each with forward slashes, which the SDK reads on every platform.
-    $selection = if ($Fast) {
+    $selection = if ($isSelection) {
         $solutionFolder = Split-Path -Parent $Context.Solution
         [ordered]@{
             solution = [ordered]@{
                 path     = [System.IO.Path]::GetRelativePath((Split-Path -Parent $target), $Context.Solution) -replace '\\', '/'
-                projects = @($fastProjects | ForEach-Object { [System.IO.Path]::GetRelativePath($solutionFolder, $_.FullName) -replace '\\', '/' })
+                projects = @($selectedProjects | ForEach-Object { [System.IO.Path]::GetRelativePath($solutionFolder, $_) -replace '\\', '/' })
             }
         } | ConvertTo-Json -Depth 3
     }
@@ -943,6 +948,9 @@ function Test-Solution {
 
     if ($Fast) {
         $description += ', the unit and bUnit suites'
+    }
+    elseif ($projects.Count -gt 1) {
+        $description += ", the projects $(($projects | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) }) -join ', ')"
     }
 
     if ($NoBuild) {
@@ -5626,6 +5634,176 @@ function Get-AffectedCheck {
     }
 }
 
+# A call of Path.Combine, its arguments holding calls of their own two deep.
+$script:PathCombineCall = 'Path\.Combine\((?<arguments>(?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)'
+
+<#
+.SYNOPSIS
+Lists the .NET test projects a set of changed files reaches, each with why.
+
+.DESCRIPTION
+A test project is one dotnet test runs, which its reference to the test SDK marks, as Resolve-TestProject finds them. A
+changed file inside a project reaches each test project built from that project, directly or through another. A test
+project whose code, or the code of a test project it is built from under tests, finds the repository's folder through
+RepositoryFolder reads the repository's files as source: a changed file reaches it where it is, or lies under, a path
+that code names from the repository's root, as "src", "README.md" or "src/Blazor/Forma.Blazor/Components" name one: a
+string literal, or the literals Path.Combine is given one after another, joined as one path's segments, whose first
+segment is an entry at the root, the path ending where its first space does. A file every project's build reads, as
+Get-SharedBuildPath lists them, and any other file outside every project that the build reads, reaches every test
+project; the root build properties file changed in its version alone, the list of each package's files, the examples'
+files and the files nothing builds reach only the test projects reading them.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER ChangedPath
+The changed files, relative to the repository's root with forward slashes.
+
+.PARAMETER VersionOnlyPath
+The changed files whose change is the version alone, as Get-VersionOnlyChangePath lists them.
+
+.OUTPUTS
+Each test project reached, by its name and its project file's full path, with why, and whether the change reaches every
+test project.
+#>
+function Get-AffectedTestProject {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [AllowEmptyCollection()] [string[]] $ChangedPath = @(),
+        [AllowEmptyCollection()] [string[]] $VersionOnlyPath = @()
+    )
+
+    if ($ChangedPath.Count -eq 0) {
+        return
+    }
+
+    $root = $Context.RepositoryRoot
+    $graph = Get-ProjectGraph -Context $Context
+    $testProjects = @($graph.Keys | Where-Object { Select-String -LiteralPath $_ -Pattern 'Microsoft.NET.Test.Sdk' -SimpleMatch -Quiet } | Sort-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) })
+    $nameOf = { param($Project) [System.IO.Path]::GetFileNameWithoutExtension($Project) }
+    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1|eng/package-files\.txt)$'
+    $sharedBuildPaths = @(Get-SharedBuildPath -RepositoryRoot $root)
+
+    # Each project's folder, longest first, so a file is given to the project nearest to it.
+    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+    $ownerOf = {
+        param($Path)
+        foreach ($candidate in $folders) {
+            if ($Path.StartsWith($candidate.Folder, [System.StringComparison]::OrdinalIgnoreCase)) { return $candidate.Project }
+        }
+    }
+
+    $everything = $null
+
+    foreach ($path in $ChangedPath) {
+        if ($sharedBuildPaths -contains $path) {
+            $everything = "$path, which every project's build reads, changed"
+            break
+        }
+
+        if (-not (& $ownerOf $path) -and $path -notmatch $unbuilt -and $VersionOnlyPath -notcontains $path) {
+            $everything = "$path, which the build reads, changed"
+            break
+        }
+    }
+
+    if ($everything) {
+        foreach ($project in $testProjects) {
+            [pscustomobject]@{ Name = & $nameOf $project; Project = $project; Reasons = @($everything); Everything = $true }
+        }
+
+        return
+    }
+
+    # The paths each project under tests names from the repository's root, where its code finds the repository's folder,
+    # each with the file naming it first.
+    $rootEntries = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ChildItem -LiteralPath $root -Force | ForEach-Object Name), [System.StringComparer]::Ordinal)
+    $codeFiles = @{}
+
+    foreach ($file in @(git -C $root ls-files --cached --others --exclude-standard -- 'tests' | Where-Object { $_ -match '\.(cs|razor)$' -and $_ -notmatch '(^|/)(bin|obj)/' })) {
+        $owner = & $ownerOf $file
+
+        if ($owner) {
+            if (-not $codeFiles.ContainsKey($owner)) { $codeFiles[$owner] = [System.Collections.Generic.List[string]]::new() }
+            $codeFiles[$owner].Add($file)
+        }
+    }
+
+    $readPaths = @{}
+
+    foreach ($project in $codeFiles.Keys) {
+        $texts = [ordered]@{}
+
+        foreach ($file in $codeFiles[$project]) {
+            $full = Join-Path $root $file
+            if ([System.IO.File]::Exists($full)) { $texts[$file] = [System.IO.File]::ReadAllText($full) }
+        }
+
+        if (@($texts.Values | Where-Object { $_.Contains('RepositoryFolder.Find', [System.StringComparison]::Ordinal) }).Count -eq 0) {
+            continue
+        }
+
+        $named = [ordered]@{}
+
+        foreach ($file in $texts.Keys) {
+            # The literals Path.Combine is given one after another are one path's segments, and every other literal a path of
+            # its own.
+            $paths = [System.Collections.Generic.List[string]]::new()
+
+            foreach ($call in [regex]::Matches($texts[$file], $script:PathCombineCall)) {
+                foreach ($run in [regex]::Matches($call.Groups['arguments'].Value, '"[^"\r\n]*"(?:\s*,\s*"[^"\r\n]*")*')) {
+                    $paths.Add((@([regex]::Matches($run.Value, '"(?<text>[^"\r\n]*)"') | ForEach-Object { $_.Groups['text'].Value }) -join '/'))
+                }
+            }
+
+            foreach ($match in [regex]::Matches([regex]::Replace($texts[$file], $script:PathCombineCall, ''), '"(?<text>[^"\r\n]*)"')) {
+                $paths.Add($match.Groups['text'].Value)
+            }
+
+            foreach ($path in $paths) {
+                $text = (($path -replace '\\+', '/') -split '\s', 2)[0].Trim('/')
+
+                if ($text -and $rootEntries.Contains($text.Split('/')[0]) -and -not $named.Contains($text)) {
+                    $named[$text] = [System.IO.Path]::GetFileName($file)
+                }
+            }
+        }
+
+        $readPaths[$project] = $named
+    }
+
+    foreach ($project in $testProjects) {
+        $closure = @(Get-ProjectClosure -Graph $graph -Project $project)
+        $reasons = [System.Collections.Generic.List[string]]::new()
+
+        foreach ($path in $ChangedPath) {
+            $owner = & $ownerOf $path
+
+            if ($owner -and $owner -eq $project) {
+                $reasons.Add("its own file changed, $path")
+            }
+            elseif ($owner -and $closure -contains $owner) {
+                $reasons.Add("$path, in $(& $nameOf $owner), which it is built from, changed")
+            }
+
+            foreach ($reader in @($closure | Where-Object { $readPaths.ContainsKey($_) })) {
+                $read = @($readPaths[$reader].Keys | Where-Object { $path -ceq $_ -or $path.StartsWith("$_/", [System.StringComparison]::Ordinal) } | Sort-Object Length -Descending | Select-Object -First 1)
+
+                if ($read.Count -gt 0) {
+                    $reasons.Add($(if ($read[0] -ceq $path) { "$($readPaths[$reader][$read[0]]) reads $path, which changed" } else { "$($readPaths[$reader][$read[0]]) reads the files under $($read[0]), and $path changed" }))
+                    break
+                }
+            }
+        }
+
+        if ($reasons.Count -gt 0) {
+            [pscustomobject]@{ Name = & $nameOf $project; Project = $project; Reasons = @($reasons | Select-Object -Unique); Everything = $false }
+        }
+    }
+}
+
 # The most facts and theories a change set's browser checks run on one machine, about 300 checks once each runs in its
 # runtimes.
 $script:AffectedCheckLocalLimit = 50
@@ -5711,8 +5889,8 @@ function Invoke-PackageFileCheck {
 
 <#
 .SYNOPSIS
-Lists the browser checks a change set reaches, each with why it was chosen, and runs them through the check loop where
-asked.
+Lists the .NET test projects and the browser checks a change set reaches, each with why it was chosen, and runs them
+where asked.
 
 .DESCRIPTION
 The change set is what HEAD and the working tree hold since their common ancestor with the base, as Get-ChangeSetPath
@@ -5724,8 +5902,14 @@ development gate runs for the components it reaches. A change set reaching no ch
 run on one machine, as Test-AffectedCheckRunsLocally decides, is told that it lands through an integration branch, whose
 full gate in CI runs its checks, and -Run runs none of them.
 
+The .NET test projects the change set reaches, as Get-AffectedTestProject lists them, are listed with why and the
+test.ps1 command that runs them, and -Run runs them first, as Test-Solution does, whether or not the browser checks run
+on one machine. A change set reaching every test project runs none of them here: the fast gate before the push runs the
+unit and bUnit suites, and the integration branch's full gate in CI runs every suite.
+
 The packages whose files the change set can change, as Get-ChangedPackage lists them, are listed with why, and -Run
-checks their files first, as Invoke-PackageFileCheck does, whether or not the browser checks run on one machine.
+checks their files once the test projects pass, as Invoke-PackageFileCheck does, whether or not the browser checks run
+on one machine.
 
 .PARAMETER Context
 The build context.
@@ -5734,7 +5918,8 @@ The build context.
 The commit or branch the change set left, dev by default.
 
 .PARAMETER Run
-Runs the checks chosen through the check loop.
+Runs the test projects chosen, checks the packages' files, then runs the checks chosen through the check loop, each
+stage once the one before it passes.
 
 .PARAMETER Visible
 Opens a visible browser window rather than a headless one, for the checks run.
@@ -5743,7 +5928,7 @@ Opens a visible browser window rather than a headless one, for the checks run.
 Repeats the checks run, continuing past a failure.
 
 .OUTPUTS
-The step's result, and the loop's where the checks run.
+The step's result, and the result of each stage -Run runs.
 #>
 function Invoke-AffectedCheck {
     [CmdletBinding(SupportsShouldProcess)]
@@ -5763,16 +5948,18 @@ function Invoke-AffectedCheck {
     $getChangeSetPath = ${function:Get-ChangeSetPath}
     $getVersionOnlyChangePath = ${function:Get-VersionOnlyChangePath}
     $getChangedPackage = ${function:Get-ChangedPackage}
+    $getAffectedTestProject = ${function:Get-AffectedTestProject}
     $packages = [System.Collections.Generic.List[psobject]]::new()
+    $testProjects = [System.Collections.Generic.List[psobject]]::new()
     $getAffectedCheck = ${function:Get-AffectedCheck}
     $testLoopServedCheck = ${function:Test-LoopServedCheck}
     $testAffectedCheckRunsLocally = ${function:Test-AffectedCheckRunsLocally}
     $localLimit = $script:AffectedCheckLocalLimit
     $selection = [pscustomobject]@{ Filter = $null; Everything = $false }
-    $description = "list the browser checks the change set since $Base reaches, each with why, and the packages whose files it can change"
+    $description = "list the .NET test projects and the browser checks the change set since $Base reaches, each with why, and the packages whose files it can change"
 
     if ($Run) {
-        $description += ', then check those packages'' files against eng/package-files.txt and run the checks through the check loop with the component checks'' early runs'
+        $description += ', then run those test projects, check those packages'' files against eng/package-files.txt and run the checks through the check loop with the component checks'' early runs'
     }
 
     $result = Invoke-BuildStep -Name 'affected' -Target $Context.RepositoryRoot -Description $description -WhatIf:$WhatIfPreference -Command {
@@ -5780,6 +5967,31 @@ function Invoke-AffectedCheck {
         $versionOnly = @(& $getVersionOnlyChangePath -Context $Context -Base $Base -ChangedPath $paths)
         $checks = @(& $getAffectedCheck -Context $Context -ChangedPath $paths -VersionOnlyPath $versionOnly)
         Write-Host ("   {0} files changed since {1}" -f $paths.Count, $Base)
+
+        $reachedTests = @(& $getAffectedTestProject -Context $Context -ChangedPath $paths -VersionOnlyPath $versionOnly)
+
+        if ($reachedTests.Count -gt 0 -and $reachedTests[0].Everything) {
+            Write-Host "   every test project, since $($reachedTests[0].Reasons[0]); the fast gate before the push runs the unit and bUnit suites, and the integration branch's full gate in CI runs every suite"
+        }
+        elseif ($reachedTests.Count -gt 0) {
+            foreach ($test in $reachedTests) {
+                $testProjects.Add($test)
+                Write-Host "   the test project $($test.Name)"
+
+                foreach ($reason in @($test.Reasons | Select-Object -First 3)) {
+                    Write-Host "      $reason"
+                }
+
+                if ($test.Reasons.Count -gt 3) {
+                    Write-Host "      and $($test.Reasons.Count - 3) more"
+                }
+            }
+
+            Write-Host "   test.ps1 runs them: ./scripts/build/test.ps1 DotNet -Project $($reachedTests.Name -join ', ')"
+        }
+        else {
+            Write-Host '   no test project reaches what changed'
+        }
 
         foreach ($package in @(& $getChangedPackage -Context $Context -Base $Base)) {
             $packages.Add($package)
@@ -5853,6 +6065,15 @@ function Invoke-AffectedCheck {
 
     $result
 
+    if ($Run -and -not $WhatIfPreference -and $result.Passed -and $testProjects.Count -gt 0) {
+        $testResult = Test-Solution -Context $Context -Project @($testProjects.Name)
+        $testResult
+
+        if (-not $testResult.Passed) {
+            return
+        }
+    }
+
     if ($Run -and -not $WhatIfPreference -and $result.Passed -and $packages.Count -gt 0) {
         $packageResult = Invoke-PackageFileCheck -Context $Context -Package $packages
         $packageResult
@@ -5866,6 +6087,7 @@ function Invoke-AffectedCheck {
         Invoke-CheckLoop -Context $Context -Filter $selection.Filter -Early -Visible:$Visible -Times $Times
     }
     elseif ($Run -and $WhatIfPreference) {
+        Invoke-BuildStep -Name 'test' -Target $Context.TestSelection -Description 'dotnet test, the test projects the change set reaches' -Command {} -WhatIf
         Invoke-CheckLoop -Context $Context -Filter 'the checks the change set reaches' -Early -Visible:$Visible -Times $Times -WhatIf
     }
 }

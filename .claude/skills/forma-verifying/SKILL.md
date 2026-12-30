@@ -38,9 +38,9 @@ beside it, as the repository's build documentation sets out with every command a
   fast gate.
 - Do keep one gate worktree, `.sandbox/worktrees/gate`, locked with the reason it's kept, and move it to each commit
   a gate closes, so its build is incremental; run there the steps the set reaches, `compile.ps1`, `test.ps1 DotNet
-  -Project <name> -NoBuild` for each affected project, `format.ps1` where C# changed, the locale lint where strings
-  changed, the build's own tests where a build script changed and `tasks.ps1` where a task program did, rather than
-  every step of `build.ps1 DotNet`.
+  -Project <names> -NoBuild` for the test projects `affected.ps1` names, `format.ps1` where C# changed, the locale
+  lint where strings changed, the build's own tests where a build script changed and `tasks.ps1` where a task program
+  did, rather than every step of `build.ps1 DotNet`.
 - Don't run two checks on the one Android emulator at once.
 - Do run `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1`, `Invoke-SecurityScan.ps1` and `Test-PackageValidation.ps1` as
   they are: each runs its heavy part alone through `Invoke-HeavyRun` itself, so a Showcase left serving waits on

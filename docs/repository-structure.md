@@ -828,7 +828,7 @@ needs one project's tests doesn't wait for the whole gate:
 | `tasks.ps1` | Builds the task programs written in C# |
 | `browser.ps1` | Builds the browser checks and their hosts once and drives them in a browser; `-Visible` in a window a person can watch, and `-Android` on the Android check host's web view too, on the Android environment's emulator |
 | `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
-| `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and the packages whose files it can change, and `-Run` checks those packages' files, then runs the checks through the loop with their early runs |
+| `affected.ps1` | Lists the .NET test projects and the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and the packages whose files it can change, and `-Run` runs those test projects, checks those packages' files, then runs the checks through the loop with their early runs |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
 | `linux.ps1` | Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
@@ -841,7 +841,7 @@ workflow runs it on Linux for Android.
 | Parameter | Does |
 |-----------|------|
 | `-Target` | Chooses the tests: `DotNet`, `Scripts`, or both |
-| `-Project` | Runs one test project, named rather than spelled out as a path |
+| `-Project` | Runs the test projects it names, rather than spelling each out as a path, several through a solution filter written to `artifacts/test/` |
 | `-Filter` | Narrows which tests run, as `dotnet test` takes it; a filter that runs no test fails the run |
 | `-NoBuild` | Runs against the output already on disk |
 | `-Times` | Repeats the run, continuing past a failure, so a test failing sometimes shows as a rate |
@@ -882,8 +882,14 @@ clean stops it at once. A filter selecting a web view's or an Android device's r
 host, the full client or the examples, is refused, since `browser.ps1` runs those. The loop writes its state, its copy
 of the host and its results under `artifacts/loop/`, and takes `-Early`, `-Visible` and `-Times` as `browser.ps1` does.
 
-**`affected.ps1` computes a change set's browser checks.** It reads the files the change set changed since its common
-ancestor with the base, the working tree's among them, and follows each to the checks it reaches. A file of the
+**`affected.ps1` computes a change set's test projects and browser checks.** It reads the files the change set changed
+since its common ancestor with the base, the working tree's among them, and follows each to what it reaches. A .NET
+test project, one referencing the test SDK, is reached by a change inside a project it's built from, directly or through
+another, and by a change at or under a path from the repository's root that the code of a test finding the repository's
+folder through `RepositoryFolder` names, in a string literal or in the literals `Path.Combine` takes one after another;
+a change to what the build reads reaches every test project. It lists each with why and the `test.ps1 DotNet -Project`
+command that runs them, and `-Run` runs them first; a change reaching every test project runs none of them here, since
+the fast gate and the integration branch's full gate run them. Each browser check is reached as follows. A file of the
 product reaches the types it changes: a component by its markup, code, stylesheet or script, a type by the code
 declaring it, and a script by the code naming its file, an interop wrapper's among it; each type reaches every type
 whose code names it, and a service reaches the code naming an interface it implements, outward; a check page or a
@@ -903,8 +909,8 @@ reaches every check, is told that it lands through an integration branch, and `-
 It also names each package of the solution's whose files the change set can change: one whose project file, or a
 properties or targets file in its folder, changed; whose project gained, lost or renamed any other file but code that
 compiles; or whose files in `eng/package-files.txt` changed. `-Run` packs each such package alone, with no package
-validation, into `artifacts/browser/affected-packages/`, and compares its files with the list before any browser check
-runs.
+validation, into `artifacts/browser/affected-packages/`, and compares its files with the list once the test projects pass
+and before any browser check runs.
 
 **`linux.ps1` runs the Linux tier,** which [the verification design](proposals/verification-design.md#the-linux-tier) sets out,
 in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of
