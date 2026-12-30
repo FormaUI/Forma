@@ -6,7 +6,8 @@
    button that saves, its text and the text the save read shown where the check reads them; and, in each direction, a labeled box
    and a bare one, each with a button at its end, and content wider than a button: a labeled box's name and button, and a bare
    box's name alone, a long label and placeholders in a narrow box among them, beside a password box, a search box and a bare
-   box holding none, each button's press shown where the check reads it. *@
+   box holding none; and rows each holding a box and a button: a bare box with a button at its end, a bare box holding none,
+   and a bare box given a width, with a button at its end. Each button's press is shown where the check reads it. *@
 <EditForm Model="_model">
     <FormaTextBox Id="check" Label="Name" @bind-Value="_model.Name" />
     <FormaTextBox Id="committed" Label="Title" Options="CommittingOptions" @bind-Value="_model.Title" />
@@ -24,6 +25,22 @@
         <FormaPasswordBox Id="password-ltr" Label="Password" @bind-Value="_model.Password" />
         <FormaSearchBox Id="search-ltr" aria-label="Search" @bind-Value="_search" />
         <FormaTextBox Id="plain-ltr" aria-label="Plain" @bind-Value="_model.Plain" />
+        <div style="display: flex; gap: 0.5rem; inline-size: 37.5rem">
+            <FormaTextBox Id="row-ended" aria-label="Row with a tag" @bind-Value="_model.RowEnded">
+                <EndContent>@RenderTag("row-ended-tag")</EndContent>
+            </FormaTextBox>
+            <FormaButton Id="row-ended-apply" OnClick="@(() => _saved = _model.RowEnded)">Apply</FormaButton>
+        </div>
+        <div style="display: flex; gap: 0.5rem; inline-size: 37.5rem">
+            <FormaTextBox Id="row-plain" aria-label="Row" @bind-Value="_model.RowPlain" />
+            <FormaButton Id="row-plain-apply" OnClick="@(() => _saved = _model.RowPlain)">Apply</FormaButton>
+        </div>
+        <div style="display: flex; gap: 0.5rem; inline-size: 37.5rem">
+            <FormaTextBox Id="row-sized" aria-label="Sized row" Width="CssLength.FromRem(12)" @bind-Value="_model.RowSized">
+                <EndContent>@RenderTag("row-sized-tag")</EndContent>
+            </FormaTextBox>
+            <FormaButton Id="row-sized-apply" OnClick="@(() => _saved = _model.RowSized)">Apply</FormaButton>
+        </div>
     </div>
     <div dir="rtl">
         <FormaTextBox Id="ended-rtl" Label="נושא" @bind-Value="_model.RightToLeftSubject">
@@ -82,5 +99,11 @@
         public string? Plain { get; set; }
 
         public string? RightToLeftPlain { get; set; }
+
+        public string? RowEnded { get; set; }
+
+        public string? RowPlain { get; set; }
+
+        public string? RowSized { get; set; }
     }
 }

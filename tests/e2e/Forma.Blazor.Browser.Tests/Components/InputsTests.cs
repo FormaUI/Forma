@@ -356,6 +356,30 @@ public sealed partial class InputsTests
             // Assert
             Assert.Empty(problems);
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_fill_its_row_as_a_bare_box_does_with_content_at_its_end_and_keep_the_width_it_is_given(string runtime)
+        {
+            // Arrange — rows each holding a box and a button: a bare box with a button at its end, a bare box holding none, and a
+            // bare box given a width, with a button at its end
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-box");
+            await using var _ = context;
+
+            // Act — the width of each box's frame: the wrapper drawing one with content, the box itself drawing one without
+            var widths = await page.EvaluateAsync<double[]>("""
+                () => ['row-ended', 'row-plain', 'row-sized'].map(id => {
+                    const box = document.getElementById(id);
+                    return (box.closest('.forma-text-box-wrapper') ?? box).getBoundingClientRect().width;
+                })
+                """);
+            var givenWidth = await page.EvaluateAsync<double>("() => 12 * parseFloat(getComputedStyle(document.documentElement).fontSize)");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(widths[1], widths[0], 0.5),
+                () => Assert.Equal(givenWidth, widths[2], 0.5));
+        }
     }
 
     public sealed class TextArea(BrowserHost host)
