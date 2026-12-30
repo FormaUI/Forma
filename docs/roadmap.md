@@ -62,7 +62,7 @@
 | 60 | The localization build's integration tests set the suite's time, one of them running a build for 9 seconds | The build and its checks | The suite takes less |
 | 61 | The components host builds in about 25 seconds after a change to a component | The build and its checks | The build takes less |
 | 62 | Each WebAssembly check starts its runtime anew, interactive about 2 seconds after its page opens | The build and its checks | A check starts in less |
-| 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
+| 65 | Forma's CI jobs download what they install anew in each run, where Dev-Workflows' `actions/download-cache` caches it, as [request 81](requests.md#81-a-ci-run-caches-what-it-downloads-keyed-by-what-pins-it) asked. In [run 52702586137](https://github.com/FormaUI/Forma/actions/runs/52702586137), a Linux browser share spent its 45 minutes downloading the browsers' 140 MB of system packages from Ubuntu's archive at tens of kilobytes a second, and ran no check | The build and its checks | Each job restores its packages, Playwright's browsers and its system packages from a cache keyed by what pins them |
 
 ## Work details
 
