@@ -843,7 +843,7 @@ workflow runs it on Linux for Android.
 | `-Target` | Chooses the tests: `DotNet`, `Scripts`, or both |
 | `-Project` | Runs the test projects it names, rather than spelling each out as a path, several through a solution filter written to `artifacts/test/` |
 | `-Filter` | Narrows which tests run, as `dotnet test` takes it; a filter that runs no test fails the run |
-| `-NoBuild` | Runs against the output already on disk |
+| `-NoBuild` | Runs against the output already on disk; a run without it takes that output anyway where it's the solution's build of what the working tree holds, which passed |
 | `-Times` | Repeats the run, continuing past a failure, so a test failing sometimes shows as a rate |
 | `-LoadWith` | Runs other test projects over and over beside it, to load the machine |
 | `-Shuffle` | Runs each script test file's tests in a shuffled order, on a seed the runner reports, so a test that passes only after the one before it fails |

@@ -938,6 +938,9 @@ Repeating a run is for hunting a test that fails sometimes: every iteration runs
 it did, so an intermittent failure surfaces as a rate rather than as a single result that happened to go
 either way.
 
+A run that would build first runs on the build already on disk instead where that build is the solution's build of
+what the working tree holds, which passed, as Test-SolutionBuildRecord decides, since a build would make the same.
+
 .PARAMETER Context
 The build context.
 
@@ -1001,6 +1004,8 @@ function Test-Solution {
     $startTestLoad = ${function:Start-TestLoad}
     $stopTestLoad = ${function:Stop-TestLoad}
     $readTrxOutcome = ${function:Read-TrxOutcome}
+    $getWorkingTreeState = ${function:Get-WorkingTreeState}
+    $testSolutionBuildRecord = ${function:Test-SolutionBuildRecord}
     $writeCheckReport = ${function:Write-CheckReport}
     $temporaryFolder = $Context.TemporaryFolder
     $isSelection = $Fast -or $projects.Count -gt 1
@@ -1060,6 +1065,12 @@ function Test-Solution {
 
     Invoke-BuildStep -Name 'test' -Target $target -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
         & $confirmTestLoad -Project $load
+        $runArguments = @($arguments)
+
+        if (-not $NoBuild -and (& $testSolutionBuildRecord -Context $Context -Current (& $getWorkingTreeState -Context $Context) -Sdk "$(dotnet --version)".Trim())) {
+            $runArguments += '--no-build'
+            Write-Host '   the build on disk is the solution''s build of what the working tree holds, which passed, so the tests run on it'
+        }
 
         if ($selection) {
             if ($projectCount -eq 0) {
@@ -1090,7 +1101,7 @@ function Test-Solution {
                 $null = New-Item -ItemType Directory -Path $resultsDirectory
 
                 try {
-                    dotnet test @arguments --results-directory $resultsDirectory --results-directory-layout per-module --report-xunit-trx 2>&1 |
+                    dotnet test @runArguments --results-directory $resultsDirectory --results-directory-layout per-module --report-xunit-trx 2>&1 |
                         ForEach-Object { "$_" } |
                         & $writeTestProgress -ProjectCount $projectCount -ResultsDirectory $resultsDirectory -Estimate $runEstimate
 

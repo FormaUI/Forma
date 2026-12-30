@@ -152,9 +152,10 @@ nothing about why it failed on the first.
   host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev` from a
   fork, a change to prose alone running the documents check alone. A build of the solution that passes records what it
   was built from, the working tree, the SDK and when it ended, in `artifacts/build/solution-build.json`, and a build
-  where the working tree and the SDK are still those and no project's assembly was written since builds nothing. It
-  returns feedback in a few minutes: two where practical, five or six acceptable, and a routine push rarely tens. A
-  selected suite that needs another platform than Linux runs in a job that can run it.
+  where the working tree and the SDK are still those and no project's assembly was written since builds nothing, and a
+  test run that would build first runs on that build. It returns feedback in a few minutes: two where practical, five
+  or six acceptable, and a routine push rarely tens. A selected suite that needs another platform than Linux runs in a
+  job that can run it.
 - **Full,** `./build.ps1`: everything, packaging, integration, smoke, the browsers, WebView2 and Android's E2E
   among it. It runs every check the machine it runs on can execute, naming each platform check it couldn't, as
   WebView2's away from Windows or Android's where the Android environment the repository declares isn't installed.

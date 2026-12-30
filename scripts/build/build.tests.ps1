@@ -357,6 +357,65 @@ finally {
     Remove-Item -LiteralPath $tree -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# Whether the build on disk is the solution's passing build of what the working tree holds decides whether a build runs
+# and whether a test run builds first, so it is read for real here, off a repository made for the purpose: a record that
+# holds, one of another SDK, one the working tree changed since, one an assembly written since outdates, and none.
+$recordName = "the solution's build record holds where the working tree, the SDK and every project's assembly are those it recorded, and fails for another SDK, a changed file, an assembly written since and no record"
+$recordTree = Join-Path $temporaryFolder ("forma-record-" + [guid]::NewGuid().ToString('N'))
+
+try {
+    $null = New-Item -ItemType Directory -Path (Join-Path $recordTree 'Thing' 'obj' 'Debug' 'net11.0') -Force
+    Set-Content -LiteralPath (Join-Path $recordTree 'Forma.slnx') -Value '<Solution><Project Path="Thing/Thing.csproj" /></Solution>'
+    Set-Content -LiteralPath (Join-Path $recordTree 'Thing' 'Thing.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk" />'
+    Set-Content -LiteralPath (Join-Path $recordTree '.gitignore') -Value 'obj/', 'artifacts/'
+    git -C $recordTree init --quiet
+    git -C $recordTree add --all
+    git -C $recordTree -c user.name=case -c user.email=case@example.invalid -c commit.gpgsign=false commit --quiet -m 'a tree'
+    $assembly = Join-Path $recordTree 'Thing' 'obj' 'Debug' 'net11.0' 'Thing.dll'
+    Set-Content -LiteralPath $assembly -Value 'an assembly'
+
+    $module = Get-Module Forma.Build
+    $holds = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $writeRecord = {
+            param($BuiltAt)
+            $state = Get-WorkingTreeState -Context $context
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $context.SolutionBuild) -Force
+            [ordered]@{ head = $state.Head; files = $state.Files; sdk = '11.0.101'; builtAt = $BuiltAt } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $context.SolutionBuild
+        }
+        $test = { param($Sdk = '11.0.101') Test-SolutionBuildRecord -Context $context -Current (Get-WorkingTreeState -Context $context) -Sdk $Sdk }
+
+        $none = & $test
+        & $writeRecord ([DateTime]::UtcNow.Ticks)
+        $result = [ordered]@{ None = $none; Holds = & $test; OtherSdk = & $test '11.0.200' }
+        Set-Content -LiteralPath (Join-Path $Root 'Thing' 'Program.cs') -Value 'a change'
+        $result.Changed = & $test
+        Remove-Item -LiteralPath (Join-Path $Root 'Thing' 'Program.cs')
+        $result.Restored = & $test
+        & $writeRecord ([DateTime]::UtcNow.AddMinutes(-1).Ticks)
+        $result.Outdated = & $test
+        $result
+    } $recordTree
+
+    $wrong = @(
+        if ($holds.None) { 'the record held where there was none' }
+        if (-not $holds.Holds) { 'the record of the tree as it stands did not hold' }
+        if ($holds.OtherSdk) { 'the record held for another SDK' }
+        if ($holds.Changed) { 'the record held with a file added since' }
+        if (-not $holds.Restored) { 'the record did not hold once the tree was as it recorded again' }
+        if ($holds.Outdated) { 'the record held with an assembly written since the build it recorded' }
+    )
+    $record = [pscustomobject]@{ Name = $recordName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $record = [pscustomobject]@{ Name = $recordName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $recordTree -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The rates are read off the results files each run writes, so they are read for real here off two runs' files made
 # for the purpose: a check that passed and then failed, one this machine skipped in both, a theory's two rows, one
 # failing with a message over several lines, and a test whose results carry no runtime.
@@ -2581,7 +2640,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $record, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $affectedTests, $changeReach, $sharedBuild, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxCleanup, $linuxRemoval, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
