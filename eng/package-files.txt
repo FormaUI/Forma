@@ -266,6 +266,7 @@ formaui-net.Framework.Browser.Interop
     staticwebassets/scripts/CapabilityCounts.js
     staticwebassets/scripts/components/Dialog.js
     staticwebassets/scripts/components/Frame.js
+    staticwebassets/scripts/components/ReconnectNotice.js
     staticwebassets/scripts/components/ShareMenu.js
     staticwebassets/scripts/components/Splitter.js
     staticwebassets/scripts/components/Stepper.js

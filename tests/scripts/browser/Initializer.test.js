@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { uninstall as uninstallReconnectNotice } from '#browser/components/ReconnectNotice.js';
 import { uninstall as uninstallShareMenus } from '#browser/components/ShareMenu.js';
 import { uninstall as uninstallSteppers } from '#browser/components/Stepper.js';
 import { uninstall as uninstallTooltips } from '#browser/components/Tooltip.js';
@@ -39,6 +40,7 @@ describe('The browser initializer', () => {
     });
 
     afterEach(() => cleanUp(
+        () => uninstallReconnectNotice(),
         () => uninstallShareMenus(),
         () => uninstallSteppers(),
         () => uninstallTooltips(),
@@ -77,6 +79,21 @@ describe('The browser initializer', () => {
 
         // Assert
         expect(root.hasAttribute('data-forma-installed')).toBe(true);
+    });
+
+    it('hands a reconnect notice the states Blazor dispatches once started', async () => {
+        // Arrange
+        const initializer = await loadInitializer();
+        document.body.innerHTML = '<dialog id="components-reconnect-modal" class="forma-reconnect-notice"></dialog>';
+        const notice = document.querySelector('#components-reconnect-modal');
+        await initializer.beforeWebStart();
+        initializer.afterWebStarted(new EventTarget());
+
+        // Act
+        notice.dispatchEvent(new CustomEvent('components-reconnect-state-changed', { detail: { state: 'show' } }));
+
+        // Assert
+        expect(notice.open).toBe(true);
     });
 
     it('marks a web view\'s document once the tooltip\'s script is installed', async () => {

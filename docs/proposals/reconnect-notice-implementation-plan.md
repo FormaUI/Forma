@@ -10,8 +10,9 @@ The steps that build [the reconnect notice's design](reconnect-notice-design.md)
    Departures: `FormaDialog` keeps the `aria-labelledby` its host gives a dialog that shows no title, so the notice's
    heading names it; `Forma.Blazor.Server` declares its root namespace, `Forma.Blazor`, in a `.locale.json`, so the
    language packs' files for it are found.
-2. **The script.** `ReconnectNotice.js` among `Forma.Framework.Browser.Interop`'s component scripts, installed by its
-   initializer, with its script tests.
+2. **The script.** ✅ `ReconnectNotice.js` among `Forma.Framework.Browser.Interop`'s component scripts, installed by its
+   initializer, with its script tests. Departures: the script opens the notice again where a browser closes it while
+   Blazor still holds the circuit down, and it exports `whenSettled`, the Retry or Resume in flight, for its tests.
 3. **The browser check.** A check page renders the notice, and a check drops the page's circuit and brings it back.
 4. **The Showcase and the records.** A Showcase page shows each state; the Showcase's own `App.razor` renders the
    notice; the README of `Forma.Blazor.Server` shows a host how to use it and set the retries; the changelog's entry

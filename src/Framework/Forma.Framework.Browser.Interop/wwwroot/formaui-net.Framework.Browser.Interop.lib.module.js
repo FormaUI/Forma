@@ -1,7 +1,9 @@
 // Brings to life, on a statically rendered page, what a component draws for a script to run or measure: a share menu's
-// commands and a stepper's compact form; shows a control's tooltip on every page, in a web view's too; and hears, from Blazor's
-// start, the change a text field makes before its edits listen, as an Enter does, which the edits commit as they attach. Once
-// they are installed, the document's root says so, for a check to wait on.
+// commands, a stepper's compact form and a reconnect notice's states while the page's circuit is down; shows a control's
+// tooltip on every page, in a web view's too; and hears, from Blazor's start, the change a text field makes before its edits
+// listen, as an Enter does, which the edits commit as they attach. Once they are installed, the document's root says so, for a
+// check to wait on.
+import { install as installReconnectNotice } from './scripts/components/ReconnectNotice.js';
 import { install as installShareMenus } from './scripts/components/ShareMenu.js';
 import { install as installSteppers } from './scripts/components/Stepper.js';
 import { UnheardChanges } from './scripts/text/UnheardChanges.js';
@@ -18,6 +20,7 @@ export function beforeWebStart() {
 export function afterWebStarted(blazor) {
     installShareMenus(blazor);
     installSteppers(blazor);
+    installReconnectNotice(blazor);
     installTooltips().then(() => {
         markInstalled();
 
