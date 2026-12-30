@@ -18,7 +18,9 @@ project that answers it.
 - **Need** — for a host: `FormaReconnectNotice` offers Reload where the server can't bring the screen back, neither
   the dropped circuit nor one resumed from what the server kept, and reloads the page only when Reload is pressed.
   That holds however the notice learns it: from Blazor's `rejected` state, and from Retry, Resume, or the retry as the
-  tab is shown again, wherever the resume finds nothing.
+  tab is shown again, wherever the resume finds nothing. Blazor answers a Resume pressed while its pause is still under
+  way as it answers one that finds nothing, `resumeCircuit` returning false, so the notice tells that case apart where
+  it can.
   - The case: a host's editors hold what a reader typed and hasn't saved. A deployment restarts the server, so every
     open editor's circuit is gone, with what the server kept of it, and the notice reloads each editor at once,
     dropping what it showed without saying why.
@@ -34,6 +36,14 @@ project that answers it.
 - **Acceptance** — a Forma release whose notice offers Reload, in its own words and languages, in each of those ways,
   and reloads only when Reload is pressed, with its tests. The host, having taken it, draws the notice with no script
   or notice of its own for it.
+- **Evidence** — what the host's walk found, and what Forma's probe of it showed:
+  - A step back or forward while a modal notice is open over a page an enhanced navigation reached patches the
+    dialog's `open` away, and the dialog stays in the top layer, so the page is inert with nothing showing. The host's
+    dialog answers `popstate` ahead of Blazor's listeners while it offers Reload, so the step loads the page whole. In
+    Chrome 159 and WebKit 27.2, `showModal()` on that dialog shows it again, as Forma's notice calls it on
+    `enhancedload`.
+  - A screen paused by `Blazor.pauseCircuit()` comes back with its unsaved state on Resume after the whole server
+    restarted, since the pause hands the state to the browser.
 
 ## 103. A reconnect notice in French, Italian, Chinese, German and Arabic
 
@@ -47,6 +57,8 @@ project that answers it.
 - **Current workaround** — the host's own locale files carry the notice's nine texts in the five languages, under
   `FormaReconnectNotice` in `.locales/<culture>/Forma.Blazor.Server/Components/Page.json`, and the host offers them as
   a start. It keeps its own Hebrew, written gender-neutrally where Forma's addresses a man, and offers those texts too.
+  Its German label for reconnecting reads "Verbindung wird Wiederhergestellt", the auxiliary lowercase inside a label,
+  and its Hebrew for a paused circuit "השרת השהה את ההפעלה הזו. אפשר לחדש אותה כדי להמשיך."
 - **Acceptance** — a Forma release that carries the notice's texts in the five languages. The host, having taken it,
   draws the notice in each of them without texts of its own, where Forma's match its rules for the language.
 
