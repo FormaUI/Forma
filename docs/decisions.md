@@ -118,13 +118,15 @@ to confirm · Accepted · In force*
 *December 30, 2026 · Decided by the session that took Dev-Workflows `1.0.0-rc.11` · Accepted · In force*
 
 - **Decision:** the commit taking `1.0.0-rc.11` lands as `1.0.0-rc.10` lands a change that reaches every check, on a
-  full run in CI, dispatched on its branch, with `dev` fast-forwarded to it by hand once the run passes. Every change
-  after it lands through `Complete-Landing`.
+  full run in CI, dispatched on its branch, with `dev` fast-forwarded to it by hand once the run passes. Its review's
+  fixes to the build land with it, on the build's tooling check and the fast gate of their tip. Every change after
+  them lands through `Complete-Landing`.
 - **Why:** the take adds the check map, so every check is whole in its affected set, which `Complete-Landing` would
   run on the machine, its browser checks taking about 40 minutes on Windows and again in the Linux tier, where CI's
   full gate runs every check across machines in about 20. `1.0.0-rc.10`'s
   `Complete-IntegrationBranch` lands only on a run of a push of the branch, which the take's own `full.yml` no longer
-  starts for an integration branch.
+  starts for an integration branch. `Complete-Landing` on the review's fixes, before the take is on `dev`, would run
+  the take's affected set with theirs.
 - **Alternatives:** `Complete-Landing` on the take, which runs every check on the machine; the take's workflows kept
   for a later commit, so `Complete-IntegrationBranch` could land it, which leaves `dev` on workflows that call
   `1.0.0-rc.10`'s actions.
