@@ -810,6 +810,9 @@ function Get-RunFileArtifact {
 
 # ── Actions ───────────────────────────────────────────────────────────────────
 
+# The configuration the solution's build, its test runs and the record of its build name, whatever the environment sets.
+$script:SolutionConfiguration = 'Debug'
+
 <#
 .SYNOPSIS
 Reads the record of the solution's last build that passed, as Build-Solution writes it.
@@ -844,8 +847,9 @@ Tells whether the build on disk is the solution's build of what the working tree
 .DESCRIPTION
 It is where the solution's last build that passed recorded what it was built from, as Build-Solution records it, and
 it was built from the files the working tree holds now, as Get-ChangedPath compares them, with the SDK that resolves
-from the repository now; and where every project of the solution has an assembly in its obj/Debug folder, none of them
-written since that build ended, so no build has written over it since.
+from the repository now; and where every project of the solution has an assembly in its obj folder for the Debug
+configuration, the one the build and the test runs name, none of them written since that build ended, so no build has
+written over it since.
 
 .PARAMETER Context
 The build context.
@@ -885,7 +889,7 @@ function Test-SolutionBuildRecord {
 
     foreach ($project in ([xml](Get-Content -LiteralPath $Context.Solution -Raw)).SelectNodes('//Project')) {
         $folder = Split-Path -Parent (Join-Path $solutionFolder ($project.GetAttribute('Path') -replace '[\\/]', $separator))
-        $assemblies = @(Get-ChildItem -LiteralPath (Join-Path $folder 'obj' 'Debug') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.dll' -File })
+        $assemblies = @(Get-ChildItem -LiteralPath (Join-Path $folder 'obj' $script:SolutionConfiguration) -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.dll' -File })
 
         if ($assemblies.Count -eq 0 -or @($assemblies | Where-Object { $_.LastWriteTimeUtc.Ticks -gt $record['builtAt'] }).Count -gt 0) {
             return $false
@@ -911,6 +915,8 @@ A build compiles an input only where it's newer than the outputs it was built in
 recorded build and dated before it, as a copy keeping its source's time leaves it, is given the current time first, as
 Update-ChangedFileTime gives it.
 
+The build is the Debug configuration's, whatever the environment sets, since that's the one its record vouches for.
+
 .PARAMETER Context
 The build context.
 
@@ -926,6 +932,7 @@ function Build-Solution {
 
     $solution = $Context.Solution
     $recordPath = $Context.SolutionBuild
+    $configuration = $script:SolutionConfiguration
     $getWorkingTreeState = ${function:Get-WorkingTreeState}
     $testSolutionBuildRecord = ${function:Test-SolutionBuildRecord}
     $readSolutionBuildRecord = ${function:Read-SolutionBuildRecord}
@@ -954,7 +961,7 @@ function Build-Solution {
         }
 
         Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
-        dotnet build $solution --nologo -v:q
+        dotnet build $solution -c $configuration --nologo -v:q
 
         if ($LASTEXITCODE -eq 0) {
             $null = New-Item -ItemType Directory -Path (Split-Path -Parent $recordPath) -Force
@@ -976,7 +983,8 @@ it did, so an intermittent failure surfaces as a rate rather than as a single re
 either way.
 
 A run that would build first runs on the build already on disk instead where that build is the solution's build of
-what the working tree holds, which passed, as Test-SolutionBuildRecord decides, since a build would make the same.
+what the working tree holds, which passed, as Test-SolutionBuildRecord decides, since a build would make the same. A run
+is the Debug configuration's, the build's, whatever the environment sets.
 
 .PARAMETER Context
 The build context.
@@ -1064,7 +1072,7 @@ function Test-Solution {
     # The testing platform runs a solution or one project, and prints each failed test with its message and stack as it
     # fails; its live progress is left off, since the results files stand for it here.
     $targetOption = if ([System.IO.Path]::GetExtension($target) -in '.sln', '.slnx', '.slnf') { '--solution' } else { '--project' }
-    $arguments = @($targetOption, $target, '--nologo', '-v:q', '--no-progress', '--no-ansi')
+    $arguments = @($targetOption, $target, '-c', $script:SolutionConfiguration, '--nologo', '-v:q', '--no-progress', '--no-ansi')
 
     if ($NoBuild) {
         $arguments += '--no-build'
@@ -1407,8 +1415,8 @@ function Start-TestLoad {
     foreach ($path in $Project) {
         Write-Host ("   loading the machine with {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($path))
 
-        $job = Start-ThreadJob -ArgumentList $path, $TemporaryFolder, $Token -ScriptBlock {
-            param($project, $temporaryFolder, $token)
+        $job = Start-ThreadJob -ArgumentList $path, $TemporaryFolder, $Token, $script:SolutionConfiguration -ScriptBlock {
+            param($project, $temporaryFolder, $token, $configuration)
 
             $folder = Join-Path $temporaryFolder "forma-load-$([guid]::NewGuid().ToString('N'))"
             $null = New-Item -ItemType Directory -Path $folder
@@ -1419,7 +1427,7 @@ function Start-TestLoad {
 
             try {
                 while (-not $token.IsCancellationRequested) {
-                    $process = Start-Process -FilePath 'dotnet' -ArgumentList 'test', '--project', $project, '--no-build', '--nologo', '-v:q', '--no-progress', '--no-ansi' -NoNewWindow -Wait -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
+                    $process = Start-Process -FilePath 'dotnet' -ArgumentList 'test', '--project', $project, '-c', $configuration, '--no-build', '--nologo', '-v:q', '--no-progress', '--no-ansi' -NoNewWindow -Wait -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
                     $executedTestCount++
 
                     if ($process.ExitCode -ne 0) {

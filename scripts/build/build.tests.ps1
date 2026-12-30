@@ -418,9 +418,10 @@ finally {
 
 # The solution's build is skipped where its record holds and made where it doesn't, so it is made for real here, off a
 # one-project tree made for the purpose: a first build, a second that builds nothing, and one after a file is put back
-# with a time before the recorded build, as a copy keeping its source's time leaves it. A build that passes writes the
-# time it ended into the record, and one the record holds for says so.
-$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds"
+# with a time before the recorded build, as a copy keeping its source's time leaves it, and one with the environment
+# naming another configuration. A build that passes writes the time it ended into the record, and one the record holds
+# for says so.
+$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds, the Debug configuration whatever the environment names"
 $solutionBuildTree = Join-Path $temporaryFolder ("forma-solution-build-" + [guid]::NewGuid().ToString('N'))
 $buildEnvironment = @{ MSBUILDDISABLENODEREUSE = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0'; UseSharedCompilation = 'false' }
 $savedEnvironment = @{}
@@ -474,6 +475,22 @@ try {
         $result.Copied = & $build
         $result.CopiedText = & $compiled 'copied-value'
         $result.CopiedHolds = & $holds
+
+        # The environment naming another configuration leaves the build and its record the Debug configuration's.
+        Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "configured-value"; }'
+        $configuration = $env:Configuration
+        $env:Configuration = 'Release'
+
+        try {
+            $result.Configured = & $build
+        }
+        finally {
+            $env:Configuration = $configuration
+        }
+
+        $result.ConfiguredText = & $compiled 'configured-value'
+        $result.ConfiguredHolds = & $holds
+        $result.ConfiguredRelease = Test-Path -LiteralPath (Join-Path $Root 'Thing' 'obj' 'Release')
         $result
     } $solutionBuildTree $valueFile
 
@@ -486,6 +503,9 @@ try {
         if ($built.Copied.Said -notmatch 'is dated before it: Thing/Value\.cs') { "the build after the copy didn't say it gave the copied file the current time: $($built.Copied.Said)" }
         if (-not $built.CopiedText) { 'the build after the copy left the file dated before the recorded build uncompiled' }
         if (-not $built.CopiedHolds) { 'the record of the build after the copy did not hold' }
+        if (-not $built.Configured.Built -or -not $built.ConfiguredText) { "the build with the environment naming the Release configuration didn't build the Debug one: $($built.Configured.Said)" }
+        if ($built.ConfiguredRelease) { 'the build with the environment naming the Release configuration built it' }
+        if (-not $built.ConfiguredHolds) { 'the record of the build with the environment naming another configuration did not hold' }
     )
     $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }

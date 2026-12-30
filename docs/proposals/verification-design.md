@@ -155,7 +155,8 @@ nothing about why it failed on the first.
   where the working tree and the SDK are still those and no project's assembly was written since builds nothing, and a
   test run that would build first runs on that build. A build where the record doesn't hold first gives each file
   changed since the recorded build and dated before it the current time, as the check loop does, since the compiler
-  would otherwise pass it over. It returns feedback in a few minutes: two where practical, five
+  would otherwise pass it over. The build and the test runs name the Debug configuration, whatever the environment sets,
+  since that's the one the record vouches for. It returns feedback in a few minutes: two where practical, five
   or six acceptable, and a routine push rarely tens. A selected suite that needs another platform than Linux runs in a
   job that can run it.
 - **Full,** `./build.ps1`: everything, packaging, integration, smoke, the browsers, WebView2 and Android's E2E
