@@ -419,9 +419,10 @@ finally {
 # The solution's build is skipped where its record holds and made where it doesn't, so it is made for real here, off a
 # one-project tree made for the purpose: a first build, a second that builds nothing, one that fails, and one after a
 # file is put back with a time before the build that passed, as a copy keeping its source's time leaves it, and one with the environment
-# naming another configuration, then a test run on the build the record holds for and one after a change. A build that
-# passes writes the time it ended into the record, and one the record holds for says so.
-$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the recorded build the current time, and builds nothing where it holds, the Debug configuration whatever the environment names, and a test run takes that build where it holds"
+# naming another configuration, then a test run on the build the record holds for and one after a change, which builds,
+# and a build after a file is put back with a time between the recorded build and the test run's. A build that passes
+# writes the time it ended into the record, and one the record holds for says so.
+$solutionBuildName = "the solution builds where its record doesn't hold, giving a changed file dated before the build on disk the current time, and builds nothing where it holds, the Debug configuration whatever the environment names, and a test run takes that build where it holds"
 $solutionBuildTree = Join-Path $temporaryFolder ("forma-solution-build-" + [guid]::NewGuid().ToString('N'))
 $buildEnvironment = @{ MSBUILDDISABLENODEREUSE = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0'; UseSharedCompilation = 'false' }
 $savedEnvironment = @{}
@@ -512,6 +513,16 @@ try {
         $result.OnBuild = & $testRun
         Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "tested-value"; }'
         $result.Unbuilt = & $testRun
+
+        # A test run that builds writes no record, so a file put back dated between the recorded build and that test run's
+        # build is older than what it was built into, and is given the current time too.
+        $recordedAt = [long] (& $builtAt)
+        $testBuiltAt = (Get-Item -LiteralPath $assembly).LastWriteTimeUtc.Ticks
+        $result.TestBuiltAfter = $testBuiltAt -gt $recordedAt
+        Set-Content -LiteralPath $ValueFile -Value 'namespace Probe; public static class Value { public const string Text = "between-value"; }'
+        (Get-Item -LiteralPath $ValueFile).LastWriteTimeUtc = [DateTime]::new($recordedAt + [long] (($testBuiltAt - $recordedAt) / 2), [DateTimeKind]::Utc)
+        $result.Between = & $build
+        $result.BetweenText = & $compiled 'between-value'
         $result
     } $solutionBuildTree $valueFile
 
@@ -524,7 +535,7 @@ try {
         if ($built.Broken.Built) { 'the build that failed left no record of the build that passed before it' }
         if ($built.BrokenHolds) { 'the record held after a build that failed' }
         if (-not $built.Copied.Built) { "the build after the copy did not run: $($built.Copied.Said)" }
-        if ($built.Copied.Said -notmatch 'is dated before it: Thing/Value\.cs') { "the build after the copy didn't say it gave the copied file the current time: $($built.Copied.Said)" }
+        if ($built.Copied.Said -notmatch 'is dated before the build on disk: Thing/Value\.cs') { "the build after the copy didn't say it gave the copied file the current time: $($built.Copied.Said)" }
         if (-not $built.CopiedText) { 'the build after the copy left the file dated before the recorded build uncompiled' }
         if (-not $built.CopiedHolds) { 'the record of the build after the copy did not hold' }
         if (-not $built.Configured.Built -or -not $built.ConfiguredText) { "the build with the environment naming the Release configuration didn't build the Debug one: $($built.Configured.Said)" }
@@ -532,6 +543,8 @@ try {
         if (-not $built.ConfiguredHolds) { 'the record of the build with the environment naming another configuration did not hold' }
         if ($built.OnBuild.Built -or $built.OnBuild.Said -notmatch 'so the tests run on it') { "the test run where the record held built first: $($built.OnBuild.Said)" }
         if (-not $built.Unbuilt.Built -or $built.Unbuilt.Said -match 'so the tests run on it') { "the test run after a change didn't build first: $($built.Unbuilt.Said)" }
+        if (-not $built.TestBuiltAfter) { 'the test run after a change wrote no assembly after the recorded build' }
+        if (-not $built.Between.Built -or -not $built.BetweenText) { "the build after a file put back dated between the recorded build and a test run's build left it uncompiled: $($built.Between.Said)" }
     )
     $solutionBuild = [pscustomobject]@{ Name = $solutionBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }

@@ -154,8 +154,9 @@ nothing about why it failed on the first.
   was built from, the working tree, the SDK and when it ended, in `artifacts/build/solution-build.json`, and a build
   where the working tree and the SDK are still those and no project's assembly was written since builds nothing, and a
   test run that would build first runs on that build. A build where the record doesn't hold first gives each file
-  changed since the recorded build and dated before it the current time, as the check loop does, since the compiler
-  would otherwise pass it over. The build and the test runs name the Debug configuration, whatever the environment sets,
+  changed since the recorded build and dated before the build on disk the current time, as the check loop does, since
+  the compiler would otherwise pass it over. The build on disk is the later of the recorded build and the newest
+  assembly a build wrote since, as one that failed or a test run's. The build and the test runs name the Debug configuration, whatever the environment sets,
   since that's the one the record vouches for. It returns feedback in a few minutes: two where practical, five
   or six acceptable, and a routine push rarely tens. A selected suite that needs another platform than Linux runs in a
   job that can run it.

@@ -884,19 +884,94 @@ function Test-SolutionBuildRecord {
         return $false
     }
 
-    $solutionFolder = Split-Path -Parent $Context.Solution
-    $separator = [System.IO.Path]::DirectorySeparatorChar
-
-    foreach ($project in ([xml](Get-Content -LiteralPath $Context.Solution -Raw)).SelectNodes('//Project')) {
-        $folder = Split-Path -Parent (Join-Path $solutionFolder ($project.GetAttribute('Path') -replace '[\\/]', $separator))
-        $assemblies = @(Get-ChildItem -LiteralPath (Join-Path $folder 'obj' $script:SolutionConfiguration) -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.dll' -File })
-
-        if ($assemblies.Count -eq 0 -or @($assemblies | Where-Object { $_.LastWriteTimeUtc.Ticks -gt $record['builtAt'] }).Count -gt 0) {
+    foreach ($project in @(Get-SolutionAssembly -Context $Context -Configuration $script:SolutionConfiguration)) {
+        if ($project.Assemblies.Count -eq 0 -or @($project.Assemblies | Where-Object { $_.LastWriteTimeUtc.Ticks -gt $record['builtAt'] }).Count -gt 0) {
             return $false
         }
     }
 
     $true
+}
+
+<#
+.SYNOPSIS
+Lists each project of the solution with the assemblies its obj folder holds for a configuration.
+
+.DESCRIPTION
+A project's assemblies are the .dll files in each target framework's folder under its obj folder for the configuration,
+where a build writes the project's intermediate assembly.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Configuration
+The configuration whose assemblies are listed.
+
+.OUTPUTS
+Each project, by its folder and its assemblies.
+#>
+function Get-SolutionAssembly {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [string] $Configuration
+    )
+
+    $solutionFolder = Split-Path -Parent $Context.Solution
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+
+    foreach ($project in ([xml](Get-Content -LiteralPath $Context.Solution -Raw)).SelectNodes('//Project')) {
+        $folder = Split-Path -Parent (Join-Path $solutionFolder ($project.GetAttribute('Path') -replace '[\\/]', $separator))
+        $assemblies = @(Get-ChildItem -LiteralPath (Join-Path $folder 'obj' $Configuration) -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.dll' -File })
+        [pscustomobject]@{ Folder = $folder; Assemblies = $assemblies }
+    }
+}
+
+<#
+.SYNOPSIS
+Tells when the build on disk of a configuration was made: the later of when a recorded build ended and the newest
+assembly the solution's projects hold for that configuration.
+
+.DESCRIPTION
+A build that writes no record, as one that fails, a test run's or an editor's, writes assemblies after the recorded build
+ended, and a file dated between the two is older than what it was built into. Where the recorded build's time isn't
+known, the build on disk's isn't either.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Configuration
+The configuration whose build is on disk.
+
+.PARAMETER BuiltAt
+When the recorded build ended, in UTC ticks.
+
+.OUTPUTS
+When the build on disk was made, in UTC ticks.
+#>
+function Get-BuildOnDiskTime {
+    [CmdletBinding()]
+    [OutputType([long])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [string] $Configuration,
+        [AllowNull()] [Nullable[long]] $BuiltAt
+    )
+
+    if ($null -eq $BuiltAt) {
+        return
+    }
+
+    $time = [long] $BuiltAt
+
+    foreach ($project in @(Get-SolutionAssembly -Context $Context -Configuration $Configuration)) {
+        foreach ($assembly in $project.Assemblies) {
+            $time = [Math]::Max($time, $assembly.LastWriteTimeUtc.Ticks)
+        }
+    }
+
+    $time
 }
 
 <#
@@ -913,8 +988,9 @@ starts, so one that fails leaves a record that doesn't hold, still naming the la
 A clean removes the record with the artifacts.
 
 A build compiles an input only where it's newer than the outputs it was built into, so each file changed since the
-recorded build that passed and dated before it, a failed build between them or not, as a copy keeping its source's time leaves it, is given the current time first, as
-Update-ChangedFileTime gives it.
+recorded build that passed and dated before the build on disk, as a copy keeping its source's time leaves it, is given
+the current time first, as Update-ChangedFileTime gives it. The build on disk is the later of that build and the newest
+assembly a build wrote since, as one that failed or a test run's, as Get-BuildOnDiskTime tells it.
 
 The build is the Debug configuration's, whatever the environment sets, since that's the one its record vouches for.
 
@@ -939,6 +1015,7 @@ function Build-Solution {
     $readSolutionBuildRecord = ${function:Read-SolutionBuildRecord}
     $getChangedPath = ${function:Get-ChangedPath}
     $updateChangedFileTime = ${function:Update-ChangedFileTime}
+    $getBuildOnDiskTime = ${function:Get-BuildOnDiskTime}
 
     Invoke-BuildStep -Name 'build' -Target $solution -Description 'dotnet build, unless the build on disk is the solution''s build of what the working tree holds, which passed' -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
         $current = & $getWorkingTreeState -Context $Context
@@ -953,10 +1030,10 @@ function Build-Solution {
 
         if ($record -and $record['head'] -and $null -ne $record['builtAt']) {
             $changed = & $getChangedPath -Context $Context -Previous ([pscustomobject]@{ Head = $record['head']; Files = $record['files'] ?? @{} }) -Current $current
-            $dated = @(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $record['builtAt'])
+            $dated = @(if (@($changed).Count -gt 0) { & $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt (& $getBuildOnDiskTime -Context $Context -Configuration $configuration -BuiltAt $record['builtAt']) })
 
             if ($dated.Count -gt 0) {
-                Write-Host "   the current time is given to what changed since the recorded build and is dated before it: $($dated -join ', ')"
+                Write-Host "   the current time is given to what changed since the recorded build and is dated before the build on disk: $($dated -join ', ')"
                 $current = & $getWorkingTreeState -Context $Context
             }
         }
@@ -3598,12 +3675,12 @@ function Get-WorkingTreeState {
 
 <#
 .SYNOPSIS
-Gives each file that changed since the check loop's last build, and is dated before that build, the current time.
+Gives each changed file dated before the build on disk the current time.
 
 .DESCRIPTION
 A build compiles an input only where it's newer than the outputs it was built into, so a file put back with an earlier
-time, as a copy keeping its source's time leaves it, would stay uncompiled while the loop reads it as changed.
-Where the time of the last build isn't known, every changed file is given the current time.
+time, as a copy keeping its source's time leaves it, would stay uncompiled while it reads as changed.
+Where the time of the build on disk isn't known, every changed file is given the current time.
 
 .PARAMETER Context
 The build context.
@@ -3612,7 +3689,7 @@ The build context.
 The changed files, relative to the repository's root with forward slashes, as Get-ChangedPath lists them.
 
 .PARAMETER BuiltAt
-When the last build ended, in UTC ticks.
+When the build on disk was made, in UTC ticks, as Get-BuildOnDiskTime tells it.
 
 .OUTPUTS
 The paths of the files given the current time.
@@ -4164,6 +4241,7 @@ function Invoke-CheckLoop {
     $getWorkingTreeState = ${function:Get-WorkingTreeState}
     $getChangedPath = ${function:Get-ChangedPath}
     $updateChangedFileTime = ${function:Update-ChangedFileTime}
+    $getBuildOnDiskTime = ${function:Get-BuildOnDiskTime}
     $getCheckLoopBuild = ${function:Get-CheckLoopBuild}
     $getBrowserCheckMap = ${function:Get-BrowserCheckMap}
     $testLoopServedCheck = ${function:Test-LoopServedCheck}
@@ -4224,9 +4302,9 @@ function Invoke-CheckLoop {
                 $current = & $getWorkingTreeState -Context $Context
                 $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
 
-                # A changed file dated before the last build is given the current time, so the build compiles it, and the tree is
-                # read again to record that time.
-                if (@(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $state.BuiltAt).Count -gt 0) {
+                # A changed file dated before the build on disk, the loop's last or a later Release build's, is given the current
+                # time, so the build compiles it, and the tree is read again to record that time.
+                if (@($changed).Count -gt 0 -and @(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt (& $getBuildOnDiskTime -Context $Context -Configuration 'Release' -BuiltAt $state.BuiltAt)).Count -gt 0) {
                     $current = & $getWorkingTreeState -Context $Context
                 }
 
