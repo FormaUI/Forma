@@ -160,7 +160,7 @@ public sealed class InputRouterTests
             await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
 
             // Act
-            var scope = await router.RegisterAsync<object>(Element, Profile, isActive: true);
+            var scope = await router.RegisterAsync<object>(Element, Profile, owner: null, parent: null, within: null, isActive: true);
 
             // Assert
             var register = Assert.Single(module.Recorder.Calls);

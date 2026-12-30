@@ -91,7 +91,7 @@ web view running it before the render goes on.
 | `InputRegistration.GetRouteKeys(profile)` | The keys a profile's routes take in, as a text field or an input scope names them in its `data-forma-route-keys` attribute. |
 | `InputRouter.ConfigureAsync()` | Sends the host's policy and routes to the page's entry once for the user scope, before it returns, and answers whether the router has them; a Forma component's first interactive parameters call it. |
 | `InputRouter.PreloadAsync()` | Imports the router's script ahead of a first registration, so the registration waits on no import, and answers whether it loaded. |
-| `InputRouter.RegisterAsync(element, profile, owner, parent, within, isActive)` | Registers an element directly, held active from the start while `isActive`, and returns its `InputScope`, whose `ActivateAsync`, `ReleaseAsync`, `UpdateAsync(profile)` and `DisposeAsync` drive it by hand. |
+| `InputRouter.RegisterAsync(element, profile, owner, parent, within)` | Registers an element directly, and returns its `InputScope`; an overload that also takes `isActive` registers it held active from the start while `isActive`. Its `ActivateAsync`, `ReleaseAsync`, `UpdateAsync(profile)` and `DisposeAsync` drive it by hand. |
 | `InputRouter.GetKeyShortcutsAsync(element, actions)` | The keys each action is bound to on an element's scope, a host's remapping included, as `aria-keyshortcuts` writes them, which a component names its keys by once its registration has answered. |
 | `InputInspector.AttachAsync(element, owner)` | A behavior built from `Context.JS` that reports how the router resolves each key, press and wheel turn to the owner's `ReportAsync`, for a debugging surface. |
 

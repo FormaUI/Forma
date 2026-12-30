@@ -54,7 +54,7 @@
 - **A popover opens one round trip after the render its click makes.** `FormaPopover` registers its input scope
   active in one call and attaches and opens its placement in another, sending both together, and loads the scripts
   they need as it first renders. A select, a menu or a picker on the Server opens two round trips after the click,
-  where it took six on its first open and five after. A host that calls `InputRouter.RegisterAsync` passes `isActive`
+  where it took six on its first open and five after. `InputRouter.RegisterAsync` gains an overload taking `isActive`
   to register a scope active in the same call, and `PreloadAsync` imports a wrapper's script ahead of its first call.
 
 - **A new authentication state carrying the same person** keeps the page `FormaAuthorizeRouteView` shows, and its
