@@ -11,6 +11,24 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 102. A statically rendered stepper reads at any width, its names never cut to a letter or two
+
+*Open · Unscheduled*
+
+- **Need** — for a host: `FormaStepper`, rendered statically, reads at any width and in any language without
+  measuring its names. Either every step's name shows whole, or each step shows its number and the step in force is
+  named whole, wrapping where it must. A compact form chosen by the width of the stepper's container, as a container
+  query chooses, would give it.
+  - The case: a host renders a stepper of four steps statically above a gallery, named from "Find Your Event" to
+    "Download Without the Watermark". The stepper never takes its compact form there, so every name keeps to one line
+    and gives way to an ellipsis. On a phone each name ends after a letter or two, in every language, and no step can be
+    read.
+- **Current workaround** — below `64rem` the host's own styles hide the names from the eye, keeping them for screen
+  readers, and a line of its own beneath the stepper names the step in force.
+- **Acceptance** — a Forma release whose stepper, rendered statically, shows every name whole or names the step in
+  force whole at any width, in a left-to-right and a right-to-left language, with its tests. The host, having taken
+  it, draws its steps with no styles of its own on the stepper.
+
 ## 101. Forma's verification runs take less of the machine's time, each change measured
 
 *Open · Unscheduled*

@@ -20,6 +20,7 @@
 | # | Work | Target | Expected outcome |
 | ---: | --- | --- | --- |
 | 82 | [Request 101](requests.md#101-formas-verification-runs-take-less-of-the-machines-time-each-change-measured), Dev-Workflows asking that Forma's builds, tests and gates take less of the machine's time | — | Each item investigated in its order, each change kept where paired runs show it helps, and the results sent back |
+| 85 | [A host's request 102](requests.md#102-a-statically-rendered-stepper-reads-at-any-width-its-names-never-cut-to-a-letter-or-two), a statically rendered stepper readable at any width | — | Every name whole, or the step in force named whole, at any width, in both directions, with its tests |
 
 ### Blocked
 
