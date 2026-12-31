@@ -636,9 +636,17 @@
             // Arrange — the first window's activation holds the workspace on a focus that never answers, as a reloaded Blazor Hybrid page leaves one
             using var ctx = new FormaWindowTests();
             var manager = GetWindowManager(ctx);
+            var attach = new HeldObjectReferenceHandler("attach");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Window.js").AddInvocationHandler(attach);
             ctx.Render(@<FormaWindow Title="Second" />);
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Window.js").SetupModule("attach", _ => true).AddInvocationHandler(new HeldVoidCallHandler("focus"));
             var cut = ctx.Render(@<FormaWindow Title="First" />);
+            await using var first = new RecordingJSObjectReference((_, _) => null);
+            first.Recorder.Hold("focus");
+            await cut.ReleaseAsync(() =>
+            {
+                attach.Answer(attach.HeldCalls[0], new FakeJSObjectReference((_, _) => null));
+                attach.Answer(attach.HeldCalls[1], first);
+            });
             var activating = manager.ActivateAsync(new WindowSelector { Title = "First" }).AsTask();
             var window = cut.FindComponent<FormaWindow>();
             var isActivatingAtTeardown = !activating.IsCompleted;

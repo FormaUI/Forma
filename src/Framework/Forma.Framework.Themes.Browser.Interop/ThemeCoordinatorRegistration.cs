@@ -81,7 +81,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
 
         await using (module.ConfigureAwait(false))
         {
-            if (await module.TryInvokeAsync("describePage", ThemesJsonContext.Default.HostPageThemes).ConfigureAwait(false) is { } page
+            if (await module.TryReadAsync("describePage", ThemesJsonContext.Default.HostPageThemes).ConfigureAwait(false) is { } page
                 && page.FindDifferences(_registry) is { Count: > 0 } differences)
             {
                 throw new InvalidOperationException($"The host page's themes differ from the registration: {string.Join("; ", differences)}. A standalone app's host page links each registered theme's stylesheet and names the registration's default choice on its bootstrap.");
@@ -97,7 +97,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
 
         await using (module.ConfigureAwait(false))
         {
-            return await module.TryInvokeAsync("getSelectableThemes", ThemesJsonContext.Default.IReadOnlyListString).ConfigureAwait(false);
+            return await module.TryReadAsync("getSelectableThemes", ThemesJsonContext.Default.IReadOnlyListString).ConfigureAwait(false);
         }
     }
 

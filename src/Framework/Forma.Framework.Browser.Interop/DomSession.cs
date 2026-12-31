@@ -57,6 +57,10 @@ internal sealed class DomSession
     public DomBridge Bridge
         => _sharedBridge ?? (_ownBridge ??= new DomBridge(_js, inputRouter: null));
 
+    /// <summary>Canceled as the connection after the current one comes up, ending every call made over the current one that the browser hasn't answered.</summary>
+    public CancellationToken Connection
+        => Bridge.Connection;
+
     /// <summary>The reference to the owner's receiver.</summary>
     public DotNetObjectReference<DomReceiver> Receiver
         => _receiver ??= DotNetObjectReference.Create(new DomReceiver(this));
@@ -163,7 +167,8 @@ internal sealed class DomSession
     {
         ArgumentNullException.ThrowIfNull(typeInfo);
 
-        var module = await TryImportAsync(root, operation);
+        var connection = Connection;
+        var module = await TryImportAsync(root, operation, connection);
 
         if (module is null || IsReleased || !isWanted())
         {
@@ -176,7 +181,7 @@ internal sealed class DomSession
             _sharedBridge?.Track(this);
         }
 
-        return ReadAnswer(await TryInvokeCoreAsync(module, root, identifier, operation, args), typeInfo, operation, root);
+        return ReadAnswer(await TryInvokeCoreAsync(module, root, identifier, operation, args, connection), typeInfo, operation, root);
     }
 
     /// <summary>Releases every registration, then what the browser holds for the owner, in one call.</summary>
@@ -248,32 +253,42 @@ internal sealed class DomSession
         }
     }
 
-    // Reaches the browser only through an import that has landed, as everything the browser holds through the root did.
+    // Reaches the browser only through an import that has landed, as everything the browser holds through the root did. A release the browser
+    // hadn't answered as its connection went may never have reached it, so it is sent again over the next, which releasing twice leaves as it is.
     private async Task TryReleaseAsync(DomRoot root, string identifier, string operation, object?[] args)
     {
-        IJSObjectReference? module;
-
-        try
+        while (true)
         {
-            if (!Bridge.TryGetImported(root, out module))
+            IJSObjectReference? module;
+            var connection = Connection;
+
+            try
+            {
+                if (!Bridge.TryGetImported(root, out module))
+                {
+                    return;
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                DomLog.BridgeReleased(_js.Logger, operation, root.Name, _js.RuntimeId);
+                return;
+            }
+
+            var answer = await TryInvokeCoreAsync(module, root, identifier, operation, args, connection);
+
+            if (answer.ValueKind is not JsonValueKind.Undefined || !connection.IsCancellationRequested)
             {
                 return;
             }
         }
-        catch (ObjectDisposedException)
-        {
-            DomLog.BridgeReleased(_js.Logger, operation, root.Name, _js.RuntimeId);
-            return;
-        }
-
-        await TryInvokeCoreAsync(module, root, identifier, operation, args);
     }
 
-    private async Task<IJSObjectReference?> TryImportAsync(DomRoot root, string operation)
+    private async Task<IJSObjectReference?> TryImportAsync(DomRoot root, string operation, CancellationToken connection)
     {
         try
         {
-            return await Bridge.ImportAsync(root);
+            return await Bridge.ImportAsync(root).WaitAsync(connection);
         }
         catch (JSDisconnectedException)
         {
@@ -315,11 +330,11 @@ internal sealed class DomSession
     }
 
     // What the browser answers is read as JSON alone, so a value that isn't what the call reads is refused as browser input rather than failing the call.
-    private async Task<JsonElement> TryInvokeCoreAsync(IJSObjectReference module, DomRoot root, string identifier, string operation, object?[] args)
+    private async Task<JsonElement> TryInvokeCoreAsync(IJSObjectReference module, DomRoot root, string identifier, string operation, object?[] args, CancellationToken connection)
     {
         try
         {
-            return await module.InvokeAsync<JsonElement>(identifier, args);
+            return await module.InvokeAsync<JsonElement>(identifier, args).AsTask().WaitAsync(connection);
         }
         catch (JSDisconnectedException)
         {

@@ -553,6 +553,151 @@ public sealed class JSModuleTests
         }
     }
 
+    public sealed class Reconnection
+    {
+        [Fact]
+        public async Task Should_import_again_an_import_a_dropped_connection_cut_short_and_log_it_at_debug()
+        {
+            // Arrange — an import still in flight as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new RecordingJSObjectReference((_, _) => null);
+            var js = new RecordingJSRuntime((identifier, _) => identifier == "import" ? moduleReference : null);
+            js.Recorder.Hold("import");
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            var loading = module.TryLoadAsync().AsTask();
+            js.Recorder.Release("import");
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.True(await loading);
+            Assert.True(await module.TryInvokeVoidAsync("measure"));
+            Assert.Equal(2, js.Recorder.GetCalls("import").Count);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(LogLevel.Debug, entry.Level);
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Owner.ToString(), entry.Message, StringComparison.Ordinal);
+            });
+        }
+
+        [Fact]
+        public async Task Should_report_a_call_a_dropped_connection_cut_short_without_sending_it_again_and_log_it_at_debug()
+        {
+            // Arrange — a call still in flight as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new RecordingJSObjectReference((_, _) => null);
+            moduleReference.Recorder.Hold("measure");
+            var js = new RecordingJSRuntime((identifier, _) => identifier == "import" ? moduleReference : null);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            Assert.True(await module.TryLoadAsync());
+            var measuring = module.TryInvokeVoidAsync("measure").AsTask();
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.False(await measuring);
+            Assert.Single(moduleReference.Recorder.GetCalls("measure"));
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(LogLevel.Debug, entry.Level);
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("measure", entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
+            });
+        }
+
+        [Fact]
+        public async Task Should_read_again_a_read_a_dropped_connection_cut_short_and_answer_what_the_second_read_answered()
+        {
+            // Arrange — a read still in flight as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new RecordingJSObjectReference((_, _) => 120);
+            moduleReference.Recorder.Hold("measure");
+            var js = new RecordingJSRuntime((identifier, _) => identifier == "import" ? moduleReference : null);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            Assert.True(await module.TryLoadAsync());
+            var measuring = module.TryReadAsync("measure", Int32Type).AsTask();
+            moduleReference.Recorder.Release("measure");
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.Equal(120, await measuring);
+            Assert.Equal(2, moduleReference.Recorder.GetCalls("measure").Count);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_release_a_dropped_connection_cut_short_and_log_it_at_debug()
+        {
+            // Arrange — the module's release still in flight as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new RecordingJSObjectReference((_, _) => null);
+            var js = new RecordingJSRuntime((identifier, _) => identifier == "import" ? moduleReference : null);
+            var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            Assert.True(await module.TryLoadAsync());
+            moduleReference.LosesDisposal = true;
+            var releasing = module.DisposeAsync().AsTask();
+            moduleReference.LosesDisposal = false;
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            await releasing.WaitAsync(TestContext.Current.CancellationToken);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(LogLevel.Debug, entry.Level);
+                Assert.Contains($"Releasing {Path}", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+            });
+        }
+    }
+
+    public sealed class Timeouts
+    {
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_an_import_the_browser_never_answers_as_the_runtime_s_timeout_ends_it()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var module = new JSModule(CreateEnvironment(new TimingOutJSRuntime(), loggerFactory), Path);
+
+            // Act
+            var isLoaded = await module.TryLoadAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(isLoaded);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Contains($"Importing {Path} was canceled", entry.Message, StringComparison.Ordinal);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_call_the_browser_never_answers_as_the_runtime_s_timeout_ends_it()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new TimingOutJSObjectReference();
+            var js = new FakeJSRuntime((identifier, _) => identifier == "import" ? moduleReference : null);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+
+            // Act
+            var isCalled = await module.TryInvokeVoidAsync("measure").AsTask().WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(isCalled);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Contains($"The call to measure in {Path} was canceled", entry.Message, StringComparison.Ordinal);
+        }
+    }
+
     private static JSEnvironment CreateEnvironment(IJSRuntime js, FakeLoggerFactory loggerFactory)
         => new(js, loggerFactory.CreateLogger("probe"), Owner);
 }

@@ -18,6 +18,7 @@
  * the page, ahead of the first render that shows a Forma component.
  */
 
+import { hold, release } from '../../core/scripts/Attachments.js';
 import { Controls } from '../../core/scripts/Controls.js';
 import { Scrolling } from '../../core/scripts/Scrolling.js';
 
@@ -164,7 +165,15 @@ export function install() {
         Object.defineProperty(globalThis, 'Forma', { value: {}, writable: true, configurable: true, enumerable: true });
     }
 
-    globalThis.Forma.InputRouter = Object.freeze({ configure, registerHost });
+    globalThis.Forma.InputRouter = Object.freeze({ configure, registerHost: registerHostUnder });
+}
+
+// The host's routes are held under the .NET router's key, so a registration made again after a dropped connection lost its answer
+// replaces the one the lost call made.
+function registerHostUnder(key, generation, profile, owner) {
+    release(key, generation);
+
+    return hold(key, generation, registerHost(profile, owner));
 }
 
 /**

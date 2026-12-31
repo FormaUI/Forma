@@ -38,7 +38,7 @@ public sealed class JSInteropTests
             // Act
             var attached = await probe.AttachAsync(default);
 
-            // Assert
+            // Assert — the attach goes through the attachments script, the one module .NET imports for it
             Assert.False(attached);
             Assert.False(probe.IsAttached);
             var entry = Assert.Single(loggerFactory.Entries);
@@ -46,7 +46,7 @@ public sealed class JSInteropTests
             {
                 Assert.Equal(LogLevel.Debug, entry.Level);
                 Assert.Contains("circuit dropped while importing", entry.Message, StringComparison.Ordinal);
-                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
+                Assert.Contains(FakeAttachments.ModulePath, entry.Message, StringComparison.Ordinal);
                 Assert.Contains(Owner.ToString(), entry.Message, StringComparison.Ordinal);
             });
         }
@@ -202,6 +202,25 @@ public sealed class JSInteropTests
                 Assert.Contains(Owner.ToString(), entry.Message, StringComparison.Ordinal);
             });
         }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_call_the_browser_never_answers_as_the_runtime_s_timeout_ends_it()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new TimingOutJSObjectReference();
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? handle : null);
+            await using var probe = new Probe(CreateEnvironment(FakeJSRuntime.Importing(moduleReference), loggerFactory));
+            await probe.AttachAsync(default);
+
+            // Act
+            var ran = await probe.MeasureAsync().AsTask().WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(ran);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Contains($"The call to measure in {Path} was canceled", entry.Message, StringComparison.Ordinal);
+        }
     }
 
     public sealed class Answers
@@ -344,13 +363,14 @@ public sealed class JSInteropTests
             // Act
             await probe.DetachAsync();
 
-            // Assert
+            // Assert — the browser disposes the instance as it releases it
             Assert.False(probe.IsAttached);
             var entry = Assert.Single(loggerFactory.Entries);
             Assert.Multiple(() =>
             {
                 Assert.Equal(LogLevel.Debug, entry.Level);
-                Assert.Contains("call to dispose", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("call to release", entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
                 Assert.Contains("was canceled", entry.Message, StringComparison.Ordinal);
             });
         }
@@ -368,14 +388,14 @@ public sealed class JSInteropTests
             // Act
             await probe.DetachAsync();
 
-            // Assert
+            // Assert — the browser disposes the instance as it releases it
             Assert.False(probe.IsAttached);
             var entry = Assert.Single(loggerFactory.Entries);
             Assert.Multiple(() =>
             {
                 Assert.Equal(LogLevel.Debug, entry.Level);
-                Assert.Contains("circuit dropped", entry.Message, StringComparison.Ordinal);
-                Assert.Contains("dispose", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("circuit dropped while calling release", entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
                 Assert.Contains(Owner.ToString(), entry.Message, StringComparison.Ordinal);
             });
         }
@@ -417,6 +437,162 @@ public sealed class JSInteropTests
                 () => Assert.False(isAttached),
                 () => Assert.False(probe.IsAttached),
                 () => Assert.Empty(loggerFactory.Entries));
+        }
+    }
+
+    public sealed class Reconnection
+    {
+        [Fact]
+        public async Task Should_attach_again_an_attach_whose_answer_a_dropped_connection_lost_leaving_one_instance()
+        {
+            // Arrange — the browser made the instance, and the connection dropped before its answer came back
+            await using var made = new RecordingJSObjectReference((_, _) => null);
+            await using var remade = new RecordingJSObjectReference((_, _) => null);
+            var instances = new Queue<RecordingJSObjectReference>([made, remade]);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instances.Dequeue() : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js));
+            js.Attachments.LosesAnswers = true;
+            var attaching = probe.AttachAsync(default).AsTask();
+            js.Attachments.LosesAnswers = false;
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.True(await attaching);
+            Assert.True(await probe.MeasureAsync());
+            Assert.Multiple(
+                () => Assert.Single(made.Recorder.GetCalls("dispose")),
+                () => Assert.Empty(remade.Recorder.GetCalls("dispose")),
+                () => Assert.Single(remade.Recorder.GetCalls("measure")),
+                () => Assert.Single(js.Attachments.Keys));
+        }
+
+        [Fact]
+        public async Task Should_attach_again_an_attach_a_dropped_connection_kept_from_the_browser()
+        {
+            // Arrange — the attach was lost on its way to the browser
+            await using var instance = new RecordingJSObjectReference((_, _) => null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instance : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js));
+            js.Attachments.LosesCalls = true;
+            var attaching = probe.AttachAsync(default).AsTask();
+            js.Attachments.LosesCalls = false;
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.True(await attaching);
+            Assert.True(probe.IsAttached);
+            Assert.Single(js.Attachments.Keys);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_the_release_of_its_instance_a_dropped_connection_cut_short_and_log_it_at_debug()
+        {
+            // Arrange — the instance's reference still being released as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var instance = new RecordingJSObjectReference((_, _) => null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instance : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js, loggerFactory));
+            Assert.True(await probe.AttachAsync(default));
+            instance.LosesDisposal = true;
+            var detaching = probe.DetachAsync().AsTask();
+            instance.LosesDisposal = false;
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            await detaching.WaitAsync(TestContext.Current.CancellationToken);
+            Assert.Single(instance.Recorder.GetCalls("dispose"));
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(LogLevel.Debug, entry.Level);
+                Assert.Contains("The call to dispose", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+            });
+        }
+
+        [Fact]
+        public async Task Should_release_what_an_attach_a_dropped_connection_cut_short_made_once_a_detach_superseded_it()
+        {
+            // Arrange — the browser made the instance, its answer was lost, and the wrapper detached before the connection came back
+            await using var instance = new RecordingJSObjectReference((_, _) => null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instance : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js));
+            js.Attachments.LosesAnswers = true;
+            var attaching = probe.AttachAsync(default).AsTask();
+            js.Attachments.LosesAnswers = false;
+            await probe.DetachAsync();
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.False(await attaching);
+            Assert.False(probe.IsAttached);
+            Assert.Single(instance.Recorder.GetCalls("dispose"));
+            Assert.Empty(js.Attachments.Keys);
+        }
+
+        [Fact]
+        public async Task Should_send_again_a_release_a_dropped_connection_kept_from_the_browser()
+        {
+            // Arrange — an attached wrapper whose release was lost on its way to the browser
+            await using var instance = new RecordingJSObjectReference((_, _) => null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instance : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js));
+            Assert.True(await probe.AttachAsync(default));
+            js.Attachments.LosesCalls = true;
+            var detaching = probe.DetachAsync().AsTask();
+            js.Attachments.LosesCalls = false;
+
+            // Act
+            JSConnection.Get(js).Renew();
+            await detaching;
+
+            // Assert
+            Assert.Single(instance.Recorder.GetCalls("dispose"));
+            Assert.Equal(1, instance.DisposalCount);
+            Assert.Empty(js.Attachments.Keys);
+        }
+
+        [Fact]
+        public async Task Should_report_a_call_a_dropped_connection_cut_short_without_sending_it_again_and_log_it_at_debug()
+        {
+            // Arrange — a call on the attached instance still in flight as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var instance = new RecordingJSObjectReference((_, _) => null);
+            instance.Recorder.Hold("measure");
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instance : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js, loggerFactory));
+            Assert.True(await probe.AttachAsync(default));
+            var measuring = probe.MeasureAsync().AsTask();
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.False(await measuring);
+            Assert.True(probe.IsAttached);
+            Assert.Single(instance.Recorder.GetCalls("measure"));
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(LogLevel.Debug, entry.Level);
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("measure", entry.Message, StringComparison.Ordinal);
+                Assert.Contains(Path, entry.Message, StringComparison.Ordinal);
+            });
         }
     }
 

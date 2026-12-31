@@ -20,6 +20,7 @@ public sealed class JSEnvironment : IJSEnvironment
         Logger = logger;
         RuntimeId = runtimeId;
         TransferOptions = transferOptions ?? JSTransferOptions.Default;
+        Connection = JSConnection.Get(runtime);
     }
 
     /// <inheritdoc />
@@ -30,6 +31,10 @@ public sealed class JSEnvironment : IJSEnvironment
 
     /// <inheritdoc />
     public JSTransferOptions TransferOptions { get; }
+
+    /// <inheritdoc />
+    /// <remarks>The runtime's own connection, which every environment over the runtime shares.</remarks>
+    public JSConnection Connection { get; }
 
     /// <inheritdoc />
     public ValueTask<TValue> InvokeAsync<[DynamicallyAccessedMembers(LinkerFlags.JsonSerialized)] TValue>(string identifier, object?[]? args)

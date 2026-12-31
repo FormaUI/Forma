@@ -26,6 +26,14 @@
 
 ### Fixed issues
 
+- **A component recovers from a dropped connection** on the Server. An import, an attach or a registration on its way
+  to the browser as the connection dropped waited for an answer that never came, until the runtime's 60-second timeout,
+  so its component stayed disabled, or never heard what the reader typed. This covers a script a component attaches, a
+  scope it registers with the input router, a text field's edits and a watch on an element's focus. As the connection
+  comes back, each such import, attach and registration is made again, and one the browser had made is
+  replaced rather than doubled. A text the field hadn't taken is written again, and a release the browser may not have
+  had is sent again. A read the drop cut short is made again, so the theme picker still learns which themes it can
+  list, and any other call it cut short ends at once and is never repeated.
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
   trigger by 3:1, at rest, under the pointer and open, as it does from the menu. The part of the circle a fill leaves
   is tinted with 70% of the mark's color, up from 60%.

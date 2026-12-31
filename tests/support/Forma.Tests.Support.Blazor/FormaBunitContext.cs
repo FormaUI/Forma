@@ -13,11 +13,13 @@ using Forma.Framework.Localization;
 using Forma.Framework.Localization.Json;
 using Forma.Framework.Localization.Runtime;
 using Forma.Tests.Culture;
+using Forma.Tests.Interop;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 
 /// <summary>A bUnit context with the services every Forma component expects registered, and the input router's script answering the configuration every component's first render asks for, rendering as an interactive server circuit until a test sets another renderer.</summary>
 public abstract class FormaBunitContext : BunitContext
@@ -29,6 +31,7 @@ public abstract class FormaBunitContext : BunitContext
 
     private static readonly RendererInfo InteractiveServer = new("Server", isInteractive: true);
 
+    private readonly AttachmentsImport _attachmentsImport;
     private bool _isRendererInfoSet;
 
     // Read from this assembly, where the build records the referenced locale packs; a test's entry assembly is its runner's.
@@ -56,7 +59,17 @@ public abstract class FormaBunitContext : BunitContext
         // component registering with the router imports its module.
         JSInterop.SetupVoid(InputRouterConfigure, _ => true).SetVoidResult();
         JSInterop.SetupModule(InputRouterModule);
+
+        // An attach goes through the attachments script, which imports the module it names and calls its export as the browser's
+        // does. Its import answers with the module itself, so every call reaches it, a call answering nothing among them, which bUnit
+        // hands only to the handlers it makes.
+        Attachments = new FakeAttachments(JSInterop.JSRuntime);
+        _attachmentsImport = new AttachmentsImport(Attachments);
+        JSInterop.AddInvocationHandler(_attachmentsImport);
     }
+
+    /// <summary>The attachments script's module, which holds each instance the rendered components attach.</summary>
+    public FakeAttachments Attachments { get; }
 
     /// <summary>Switches the cultures the rendered components follow through the test switch, leaving the caller's own cultures as they were.</summary>
     /// <param name="culture">The name of the culture that formats dates, numbers and collation.</param>
@@ -98,6 +111,17 @@ public abstract class FormaBunitContext : BunitContext
         return base.Render(renderFragment);
     }
 
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _attachmentsImport.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private static FakeTimeProvider CreateClock()
     {
         var clock = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
@@ -113,5 +137,13 @@ public abstract class FormaBunitContext : BunitContext
         {
             SetRendererInfo(InteractiveServer);
         }
+    }
+
+    /// <summary>Answers the import of the attachments script with its module.</summary>
+    private sealed class AttachmentsImport(FakeAttachments module)
+        : JSRuntimeInvocationHandlerBase<IJSObjectReference>(invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], FakeAttachments.ModulePath), isCatchAllHandler: false)
+    {
+        protected override Task<IJSObjectReference> HandleAsync(JSRuntimeInvocation invocation)
+            => Task.FromResult<IJSObjectReference>(module);
     }
 }

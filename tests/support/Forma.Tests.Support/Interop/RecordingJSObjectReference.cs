@@ -20,6 +20,9 @@ public sealed class RecordingJSObjectReference(Func<string, object?[], object?> 
     public Task DisposalStarted
         => _disposalStartedSource.Task;
 
+    /// <summary>Whether a release reaches the browser and is never answered, as one sent over a connection that went.</summary>
+    public bool LosesDisposal { get; set; }
+
     /// <inheritdoc />
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         => Recorder.TakeAsync<TValue>(identifier, args);
@@ -34,6 +37,6 @@ public sealed class RecordingJSObjectReference(Func<string, object?[], object?> 
         Interlocked.Increment(ref _disposalCount);
         _disposalStartedSource.TrySetResult();
 
-        return ValueTask.CompletedTask;
+        return LosesDisposal ? new ValueTask(Task.Delay(Timeout.Infinite)) : ValueTask.CompletedTask;
     }
 }

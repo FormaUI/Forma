@@ -9,7 +9,9 @@ using Microsoft.AspNetCore.Components;
 /// <remarks>
 /// Each sync records the latest request and joins the settle underway, which applies requests until the one it applied last is the latest; a
 /// request superseded while another was being applied is never applied. Each attempt runs under a generation minted before its call; a result
-/// or a state arriving for an earlier generation is dropped, and the browser drops an attach for an earlier generation still loading.
+/// or a state arriving for an earlier generation is dropped, and the browser drops an attach for an earlier generation still loading. An attempt
+/// whose connection went before the browser answered it is made again over the next under a new generation, which replaces whatever the browser
+/// installed for the earlier one.
 /// </remarks>
 internal sealed class DomRegistration<TOptions> : IDomRegistration
     where TOptions : notnull
@@ -120,6 +122,8 @@ internal sealed class DomRegistration<TOptions> : IDomRegistration
     {
         while (!IsDisposed && _request is { } request)
         {
+            var isCutShort = false;
+
             // An unrendered @ref arrives with no id.
             if (!request.ShouldApply || request.Element.Id is not { Length: > 0 })
             {
@@ -130,28 +134,38 @@ internal sealed class DomRegistration<TOptions> : IDomRegistration
             }
             else if (_established is not { } established || established.ElementId != request.Element.Id || !established.Options.Equals(request.Options))
             {
-                await EstablishAsync(request);
+                isCutShort = await EstablishAsync(request);
             }
 
-            if (ReferenceEquals(_request, request))
+            if (ReferenceEquals(_request, request) && !isCutShort)
             {
                 return;
             }
         }
     }
 
-    private async Task EstablishAsync(Request request)
+    // Answers whether the connection the attempt was made over went before the browser answered it.
+    private async Task<bool> EstablishAsync(Request request)
     {
         var generation = Invalidate();
         _mayHoldBrowserState = true;
 
+        var connection = _session.Connection;
         var isEstablished = await _host.EstablishAsync(request.Element, request.Options, generation);
 
-        if (isEstablished && !IsDisposed && Generation == generation)
+        if (IsDisposed || Generation != generation)
+        {
+            return false;
+        }
+
+        if (isEstablished)
         {
             _established = new Established(request.Element.Id, request.Options);
             _host.OnEstablished(generation);
+            return false;
         }
+
+        return connection.IsCancellationRequested;
     }
 
     private async Task RemoveAsync()

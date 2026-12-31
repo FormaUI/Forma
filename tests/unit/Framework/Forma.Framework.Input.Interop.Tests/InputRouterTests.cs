@@ -1,6 +1,7 @@
 namespace Forma.Framework.Input.Interop.Tests;
 
 using Forma.Framework.Input.Keyboard;
+using Forma.Framework.JavaScript.Interop;
 using Forma.Tests.Interop;
 using Forma.Tests.Shared;
 
@@ -21,6 +22,22 @@ public sealed class InputRouterTests
 
     public sealed class Configuration
     {
+        [Fact(Timeout = 10_000)]
+        public async Task Should_report_the_host_s_policy_unsent_once_the_runtime_s_timeout_ends_a_push_the_browser_never_answers()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var router = new InputRouter(new TimingOutJSRuntime(), loggerFactory.CreateLogger<InputRouter>(), new InputRouterOptions(), new IgnoringActionHandler());
+
+            // Act
+            var isConfigured = await router.ConfigureAsync().WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(isConfigured);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Contains("was canceled", entry.Message, StringComparison.Ordinal);
+        }
+
         [Fact]
         public async Task Should_send_the_host_s_policy_and_routes_to_the_page_s_entry_before_the_push_returns()
         {
@@ -256,6 +273,124 @@ public sealed class InputRouterTests
         }
     }
 
+    public sealed class Reconnection
+    {
+        [Fact]
+        public async Task Should_push_the_host_s_policy_again_once_a_dropped_connection_cut_it_short()
+        {
+            // Arrange — the policy still on its way as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(Configure);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+            var configuring = router.ConfigureAsync();
+            runtime.Recorder.Release(Configure);
+
+            // Act
+            JSConnection.Get(runtime).Renew();
+
+            // Assert
+            Assert.True(await configuring);
+            Assert.Equal(2, runtime.Recorder.GetCalls(Configure).Count);
+        }
+
+        [Fact]
+        public async Task Should_answer_configured_to_a_caller_that_came_with_the_new_connection_to_a_push_the_old_one_cut_short()
+        {
+            // Arrange — a caller that arrives after the connection came back, before the push's first caller resumes
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(Configure);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+            var dispatcher = new QueuedSynchronizationContext();
+            var previousContext = SynchronizationContext.Current;
+            Task<bool> earlier;
+            Task<bool> later;
+            SynchronizationContext.SetSynchronizationContext(dispatcher);
+
+            try
+            {
+                earlier = router.ConfigureAsync();
+                runtime.Recorder.Release(Configure);
+
+                // The runtime ends the calls of the connection that went off the dispatcher, so what resumes on it is queued.
+                SynchronizationContext.SetSynchronizationContext(null);
+                JSConnection.Get(runtime).Renew();
+                SynchronizationContext.SetSynchronizationContext(dispatcher);
+                later = router.ConfigureAsync();
+
+                // Act
+                dispatcher.RunQueued();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+
+            // Assert
+            Assert.True(await earlier);
+            Assert.True(await later);
+            Assert.Equal(2, runtime.Recorder.GetCalls(Configure).Count);
+        }
+
+        [Fact]
+        public async Task Should_register_again_a_scope_whose_answer_a_dropped_connection_lost_leaving_one_registration()
+        {
+            // Arrange — the page registered the scope, and the connection dropped before its answer came back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var registered = new RecordingJSObjectReference((_, _) => null);
+            await using var reregistered = new RecordingJSObjectReference((_, _) => null);
+            var handles = new Queue<RecordingJSObjectReference>([registered, reregistered]);
+            await using var module = new FakeJSObjectReference((identifier, _) => identifier == "register" ? handles.Dequeue() : null);
+            var runtime = CreateRuntime(module, registered);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+            runtime.Attachments.LosesAnswers = true;
+            var registering = router.RegisterAsync<object>(Element, Profile).AsTask();
+            runtime.Attachments.LosesAnswers = false;
+
+            // Act
+            JSConnection.Get(runtime).Renew();
+
+            // Assert
+            await using var scope = await registering;
+            Assert.NotNull(scope);
+            Assert.Multiple(
+                () => Assert.Single(registered.Recorder.GetCalls("dispose")),
+                () => Assert.Empty(reregistered.Recorder.GetCalls("dispose")),
+                () => Assert.Single(runtime.Attachments.Keys));
+        }
+
+        [Fact]
+        public async Task Should_register_the_host_s_routes_again_under_their_key_once_a_dropped_connection_cut_them_short()
+        {
+            // Arrange — the host's routes still on their way as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(RegisterHost);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions { Routes = [new InputRoute("host.save", new KeyBinding("s"))] });
+            var configuring = router.ConfigureAsync();
+            runtime.Recorder.Release(RegisterHost);
+
+            // Act
+            JSConnection.Get(runtime).Renew();
+
+            // Assert — the page releases what an earlier generation under the key registered
+            Assert.True(await configuring);
+            var registrations = runtime.Recorder.GetCalls(RegisterHost);
+            Assert.Multiple(
+                () => Assert.Equal(2, registrations.Count),
+                () => Assert.Equal(registrations[0].Arguments[0], registrations[1].Arguments[0]),
+                () => Assert.Equal(1, registrations[0].Arguments[1]),
+                () => Assert.Equal(2, registrations[1].Arguments[1]));
+        }
+    }
+
     private static InputRouter CreateRouter(RecordingJSRuntime runtime, FakeLoggerFactory loggerFactory, InputRouterOptions options)
         => new(runtime, loggerFactory.CreateLogger<InputRouter>(), options, new IgnoringActionHandler());
 
@@ -269,6 +404,23 @@ public sealed class InputRouterTests
             RegisterHost => handle,
             _ => throw new JSException($"'{identifier}' is neither the router's import nor its entry."),
         });
+
+    /// <summary>A dispatcher that runs what is posted to it only when asked, as a renderer's runs its queue in turn.</summary>
+    private sealed class QueuedSynchronizationContext : SynchronizationContext
+    {
+        private readonly Queue<(SendOrPostCallback Callback, object? State)> _posted = [];
+
+        public override void Post(SendOrPostCallback d, object? state)
+            => _posted.Enqueue((d, state));
+
+        public void RunQueued()
+        {
+            while (_posted.TryDequeue(out var work))
+            {
+                work.Callback(work.State);
+            }
+        }
+    }
 
     /// <summary>A host's handler that performs nothing.</summary>
     private sealed class IgnoringActionHandler : IInputActionHandler

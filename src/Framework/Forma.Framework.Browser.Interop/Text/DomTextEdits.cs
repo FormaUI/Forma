@@ -343,10 +343,17 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             while (!IsDisposed && _registration.IsActive && _pendingText is { } text)
             {
+                var connection = _session.Connection;
                 var revision = await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.NullableInt32, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "write", text);
 
+                // A write the browser hadn't answered as its connection went is made again over the next.
                 if (revision is not { } writtenRevision)
                 {
+                    if (connection.IsCancellationRequested)
+                    {
+                        continue;
+                    }
+
                     break;
                 }
 
@@ -383,11 +390,19 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     {
         _isReplacementRequested = true;
 
+        var connection = _session.Connection;
         var isSent = await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.Boolean, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "resend", _revision);
 
         if (!isSent)
         {
             _isReplacementRequested = false;
+
+            // A request the browser hadn't answered as its connection went is made again over the next.
+            if (connection.IsCancellationRequested && !IsDisposed && _registration.IsActive)
+            {
+                await RequestReplacementAsync();
+                return;
+            }
 
             // A whole text that could not be asked for may be the reader's as it stands, so it is lost rather than refused.
             if (_needsReplacement)

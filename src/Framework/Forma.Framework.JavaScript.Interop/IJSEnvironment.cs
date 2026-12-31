@@ -14,4 +14,8 @@ public interface IJSEnvironment : IJSRuntime
 
     /// <summary>What a value the browser sends the owner through the transfer accepts where its receiver names no maximum of its own.</summary>
     JSTransferOptions TransferOptions { get; }
+
+    /// <summary>The connection the owner's calls cross to the browser.</summary>
+    JSConnection Connection
+        => JSConnection.Get(this);
 }

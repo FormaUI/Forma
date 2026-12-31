@@ -11,6 +11,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Forma.Framework.Browser.Interop\Forma.Framework.Browser.Interop.csproj" />
+        <ProjectReference Include="..\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
     </ItemGroup>
 
 </Project>

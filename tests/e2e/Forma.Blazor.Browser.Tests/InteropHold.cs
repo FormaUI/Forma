@@ -6,8 +6,8 @@ using System.Text.Json;
 /// <remarks>The page wraps the interop dispatcher Blazor attaches for its runtime, the Server's circuit's, WebAssembly's or a web view's, so a call to the function whose arguments match the hold's pattern goes on only once the check releases the hold, and every call after the release goes on at once. Another script's function of the same name, called with other arguments, as a coordinator's registration as the page starts, goes on unheld. A hold from the moment the page shows its runtime interactive holds every call the runtime makes from then on, whatever its function. A hold on a .NET method holds each call a script makes to it, in the order made, while every other call goes on, so a call made after a held one reaches .NET first; the page notes each call its scripts make to .NET and when .NET has answered it, so a check can wait for .NET to have taken one.</remarks>
 public static class InteropHold
 {
-    /// <summary>The input router's registration of a scope on an element: <c>register</c>, called with the element's reference first.</summary>
-    public static readonly (string Function, string ArgumentsPattern) ScopeRegistration = ("register", """^\[\{"__internalId":""");
+    /// <summary>The input router's registration of a scope on an element: the attachments module's <c>attach</c>, called with the router's key, generation and script, its <c>register</c>, and the element's reference.</summary>
+    public static readonly (string Function, string ArgumentsPattern) ScopeRegistration = ("attach", """^\["[0-9a-f-]+",\d+,"[^"]*/InputRouter\.js","register",\{"__internalId":""");
 
     /// <summary>The rich text canvas's script giving the canvas the focus: <c>focus</c>, called with no arguments.</summary>
     public static readonly (string Function, string ArgumentsPattern) CanvasFocus = ("focus", """^\[\]$""");

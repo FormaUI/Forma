@@ -492,6 +492,7 @@ formaui-net.Framework.JavaScript.Interop
     LICENSE
     NOTICE
     README.md
+    staticwebassets/scripts/Attachments.js
     staticwebassets/scripts/Controls.js
     staticwebassets/scripts/Direction.js
     staticwebassets/scripts/FrameScheduler.js

@@ -2016,7 +2016,8 @@ describe('InputRouter host entry', () => {
     it('publishes the host\'s policy and routes to the page as it installs', () => {
         install();
 
-        expect(globalThis.Forma.InputRouter).toEqual({ configure, registerHost });
+        expect(Object.keys(globalThis.Forma.InputRouter)).toEqual(['configure', 'registerHost']);
+        expect(globalThis.Forma.InputRouter.configure).toBe(configure);
         expect(Object.isFrozen(globalThis.Forma.InputRouter)).toBe(true);
     });
 
@@ -2033,7 +2034,7 @@ describe('InputRouter host entry', () => {
             install();
             namedElement.remove();
 
-            expect(globalThis.Forma?.InputRouter).toEqual({ configure, registerHost });
+            expect(Object.keys(globalThis.Forma?.InputRouter ?? {})).toEqual(['configure', 'registerHost']);
         } finally {
             delete pagePrototype.Forma;
         }
@@ -2042,11 +2043,24 @@ describe('InputRouter host entry', () => {
     it('routes a host key through the routes the page\'s entry registered', () => {
         install();
         const handle = vi.fn();
-        handles.push(globalThis.Forma.InputRouter.registerHost({ routes: [route('host.open', handle, keyBinding('F2'))] }));
+        handles.push(globalThis.Forma.InputRouter.registerHost('host-routes', 1, { routes: [route('host.open', handle, keyBinding('F2'))] }, null));
 
         key(elsewhere(), 'F2');
 
         expect(handle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'host.open' }));
+    });
+
+    it('replaces the routes an earlier generation under the key registered', () => {
+        install();
+        const earlier = vi.fn();
+        const later = vi.fn();
+        handles.push(globalThis.Forma.InputRouter.registerHost('host-routes-again', 1, { routes: [route('host.open', earlier, keyBinding('F2'))] }, null));
+        handles.push(globalThis.Forma.InputRouter.registerHost('host-routes-again', 2, { routes: [route('host.open', later, keyBinding('F2'))] }, null));
+
+        key(elsewhere(), 'F2');
+
+        expect(earlier).not.toHaveBeenCalled();
+        expect(later).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'host.open' }));
     });
 });
 

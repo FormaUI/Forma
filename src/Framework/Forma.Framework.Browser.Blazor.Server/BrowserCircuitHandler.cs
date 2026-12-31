@@ -1,15 +1,32 @@
 namespace Forma.Framework.Browser.Blazor.Server;
 
 using Forma.Framework.Browser.Interop;
+using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
-/// <summary>Refreshes a circuit's established observations, and brings its text fields' edits back in step, as its connection to the browser comes up.</summary>
-internal sealed class BrowserCircuitHandler(DomBridge bridge) : CircuitHandler
+/// <summary>Renews a circuit's connection as it comes back, refreshing the circuit's established observations and bringing its text fields' edits back in step.</summary>
+/// <remarks>
+/// The handler runs ahead of every other, so whatever another handler sends as the connection comes back crosses the renewed
+/// connection, and nothing is renewed as the circuit's first connection comes up, since nothing has crossed one before it.
+/// </remarks>
+internal sealed class BrowserCircuitHandler(JSConnection connection, DomBridge bridge) : CircuitHandler
 {
+    private bool _hasConnected;
+
+    /// <inheritdoc />
+    public override int Order
+        => int.MinValue;
+
     /// <inheritdoc />
     public override Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken)
     {
+        if (_hasConnected)
+        {
+            connection.Renew();
+        }
+
+        _hasConnected = true;
         bridge.BeginRefresh();
 
         return Task.CompletedTask;

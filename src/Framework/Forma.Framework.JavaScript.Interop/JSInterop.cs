@@ -10,14 +10,19 @@ using Microsoft.JSInterop.Infrastructure;
 /// <summary>A JS module attached to an element.</summary>
 /// <remarks>
 /// Every attach and detach starts a new generation, so an attach answering after a later attach, a detach or the
-/// disposal has superseded it releases the instance it got rather than holding it. A call on the attached instance
-/// ends as its attachment is released, reporting that it didn't run, so a release never waits behind a call a
-/// runtime leaves unanswered, as Blazor Hybrid leaves a reloaded page's.
+/// disposal has superseded it releases the instance it got rather than holding it. The browser holds each instance under
+/// the interop's key, as <see cref="JSAttachments"/> sets out, so an attach a dropped connection cut short is made again
+/// over the connection that came up and leaves one instance. A call on the attached instance ends as its attachment is
+/// released, reporting that it didn't run, so a release never waits behind a call a runtime leaves unanswered, as Blazor
+/// Hybrid leaves a reloaded page's; one a dropped connection cut short reports the same, since it may have run.
 /// </remarks>
 public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposable
 {
     private readonly JSModule _module = new(js, path);
+    private readonly JSAttachments _attachments = new(js, path);
+    private readonly Guid _key = Guid.CreateVersion7();
     private IJSObjectReference? _handle;
+    private int _handleGeneration;
     private CancellationTokenSource? _attachment;
     private int _generation;
 
@@ -27,23 +32,24 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
 
     /// <summary>Imports the module ahead of its first attach, so the attach crosses without waiting on the import, and reports whether it loaded, for a wrapper to offer a caller that loads it ahead.</summary>
     protected ValueTask<bool> TryLoadCoreAsync()
-        => _module.TryLoadAsync();
+        => _attachments.TryLoadAsync();
 
     /// <summary>Attaches the module and reports whether it attached.</summary>
     protected async ValueTask<bool> AttachCoreAsync(params object?[] args)
     {
         var generation = ++_generation;
-        await ReleaseAsync(TakeHandle());
-        var handle = await _module.TryInvokeReferenceAsync("attach", args);
+        await ReleaseAsync(TakeHandle(), _handleGeneration);
+        var handle = await _attachments.TryAttachAsync(_key, generation, "attach", () => generation == _generation, args);
 
         if (generation != _generation)
         {
-            await ReleaseAsync(handle);
+            await ReleaseAsync(handle, generation);
 
             return false;
         }
 
         _handle = handle;
+        _handleGeneration = generation;
         _attachment = handle is null ? null : new CancellationTokenSource();
 
         return handle is not null;
@@ -54,7 +60,7 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
     {
         _generation++;
 
-        return ReleaseAsync(TakeHandle());
+        return ReleaseAsync(TakeHandle(), _handleGeneration);
     }
 
     /// <summary>Invokes a function the module exports and reports whether the call ran.</summary>
@@ -70,14 +76,20 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
         }
 
         var releaseToken = _attachment!.Token;
+        var connection = js.Connection.Token;
 
         try
         {
-            await AwaitWhileAttachedAsync(_handle.InvokeAsync<IJSVoidResult>(identifier, args), releaseToken);
+            await AwaitWhileAttachedAsync(_handle.InvokeAsync<IJSVoidResult>(identifier, args), releaseToken, connection);
             return true;
         }
         catch (OperationCanceledException) when (releaseToken.IsCancellationRequested)
         {
+            return false;
+        }
+        catch (OperationCanceledException) when (connection.IsCancellationRequested)
+        {
+            InteropLog.CallCutShort(js.Logger, identifier, path, js.RuntimeId);
             return false;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
@@ -125,6 +137,7 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
     public async ValueTask DisposeAsync()
     {
         await DetachAsync();
+        await _attachments.DisposeAsync();
         await _module.DisposeAsync();
         GC.SuppressFinalize(this);
     }
@@ -138,13 +151,19 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
         }
 
         var releaseToken = _attachment!.Token;
+        var connection = js.Connection.Token;
 
         try
         {
-            return await AwaitWhileAttachedAsync(_handle.InvokeAsync<TValue>(identifier, args), releaseToken);
+            return await AwaitWhileAttachedAsync(_handle.InvokeAsync<TValue>(identifier, args), releaseToken, connection);
         }
         catch (OperationCanceledException) when (releaseToken.IsCancellationRequested)
         {
+            return default;
+        }
+        catch (OperationCanceledException) when (connection.IsCancellationRequested)
+        {
+            InteropLog.CallCutShort(js.Logger, identifier, path, js.RuntimeId);
             return default;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
@@ -154,10 +173,10 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
         }
     }
 
-    // The wait ends with the attachment while the call keeps the runtime's own timeout, and a fault arriving after the release is observed.
-    private static async ValueTask<TValue> AwaitWhileAttachedAsync<TValue>(ValueTask<TValue> call, CancellationToken releaseToken)
+    // The wait ends with the attachment or the connection while the call keeps the runtime's own timeout, and a fault arriving after the release is observed.
+    private static async ValueTask<TValue> AwaitWhileAttachedAsync<TValue>(ValueTask<TValue> call, CancellationToken releaseToken, CancellationToken connection)
     {
-        var answer = call.AsTask();
+        var answer = call.AsTask().WaitAsync(connection);
 
         try
         {
@@ -186,37 +205,9 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
         return handle;
     }
 
-    private async ValueTask ReleaseAsync(IJSObjectReference? handle)
-    {
-        if (handle is null)
-        {
-            return;
-        }
-
-        // A script whose dispose throws still has its reference released, which only a dropped circuit can't release.
-        try
-        {
-            await handle.InvokeVoidAsync("dispose");
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
-        {
-            LogCallFailure("dispose", ex);
-
-            if (ex is JSDisconnectedException)
-            {
-                return;
-            }
-        }
-
-        try
-        {
-            await handle.DisposeAsync();
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
-        {
-            LogCallFailure("dispose", ex);
-        }
-    }
+    // The browser releases the instance an attach of the generation made, and the reference to it is released.
+    private ValueTask ReleaseAsync(IJSObjectReference? handle, int generation)
+        => handle is null ? ValueTask.CompletedTask : _attachments.ReleaseAsync(_key, generation, handle);
 
     private void LogCallFailure(string identifier, Exception ex)
     {

@@ -34,6 +34,10 @@ public sealed class DomBridge : IAsyncDisposable, IDisposable
     /// <summary>The JS runtime scope's input router.</summary>
     internal InputRouter? InputRouter { get; }
 
+    /// <summary>The token of the connection the bridge's calls cross, which ends as the connection after it comes up, ending every call and import made over it that the browser hasn't answered.</summary>
+    internal CancellationToken Connection
+        => _environment.Connection.Token;
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -62,8 +66,10 @@ public sealed class DomBridge : IAsyncDisposable, IDisposable
         _imports.Clear();
     }
 
-    /// <summary>Starts refreshing every established observation of the bridge's sessions, in one call, and bringing every text field's edits back in step with its field.</summary>
+    /// <summary>Starts refreshing every established observation of the bridge's sessions, in one call, bringing every text field's edits back in step with its field, once the connection that came up is renewed.</summary>
     /// <remarks>
+    /// Renewing the connection has ended every call made over the one that went, so an import that hadn't landed is made again by the next
+    /// call that needs it, and a registration whose establishment it ended establishes itself again over this connection.
     /// Each observation is named by its owner, token and generation at the start of the refresh, and the browser refreshes nothing for one
     /// released or replaced since. The reply, and the states the refresh delivers, reach a circuit only after the connection that asked for the
     /// refresh has finished coming up. A field whose edits could not be delivered while the connection was down sends its whole text.

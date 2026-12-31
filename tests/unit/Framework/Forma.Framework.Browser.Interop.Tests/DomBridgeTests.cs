@@ -127,6 +127,26 @@ public sealed class DomBridgeTests
         }
     }
 
+    public sealed class Calling
+    {
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_call_the_browser_never_answers_as_the_runtime_s_timeout_ends_it()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var entry = new TimingOutJSObjectReference();
+            var runtime = new RecordingJSRuntime((identifier, _) => identifier == "import" ? entry : null);
+            await using var bridge = new DomBridge(runtime, NullLogger<DomBridge>.Instance);
+            await using var watcher = new DomWatcher(new JSEnvironment(runtime, loggerFactory.CreateLogger("Owner"), Guid.CreateVersion7()), bridge);
+
+            // Act
+            await using var observation = await WatchAsync(watcher).WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(observation.IsActive);
+        }
+    }
+
     public sealed class Disposing
     {
         [Fact]

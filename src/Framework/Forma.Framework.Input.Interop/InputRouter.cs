@@ -18,19 +18,26 @@ using Microsoft.JSInterop;
 /// the runtime calls at once and the page runs as it receives the call, so a push made as the first Forma component's interactive
 /// render begins reaches the router before that render reaches the page: the Server's circuit sends the call ahead of the render's
 /// batch on its one connection, which keeps their order, and WebAssembly and a web view run or send it before the render they are in
-/// goes on. A scope's registration goes through the imported module.
+/// goes on. A scope's registration goes through the imported module. The browser holds each registration, the host's routes among them,
+/// under a key of the router's, as <see cref="JSAttachments"/> sets out, so one a dropped connection cut short is made again over the
+/// connection that came up without leaving two, and a push of the policy it cut short is made again in full.
 /// </remarks>
 public sealed class InputRouter : IAsyncDisposable, IDisposable
 {
     // The name the router's host entry has on the page, which the input interop's startup module publishes.
     private const string PageEntry = "Forma.InputRouter";
 
+    private const string ModulePath = "./_content/forma/input/scripts/InputRouter.js";
+
     private readonly JSEnvironment _environment;
     private readonly JSModule _module;
+    private readonly JSAttachments _attachments;
+    private readonly Guid _hostKey = Guid.CreateVersion7();
+    private int _hostGeneration;
     private readonly InputRouterOptions _options;
     private readonly IInputActionHandler? _hostHandler;
     private DotNetObjectReference<InputRouter>? _selfReference;
-    private Task<bool>? _configuration;
+    private (Task<bool> Push, CancellationToken Connection)? _configuration;
     private InputScope? _hostScope;
 
     /// <summary>Creates the router for one circuit, carrying <paramref name="options"/> and performing host routes through <paramref name="hostHandler"/>.</summary>
@@ -39,7 +46,8 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         ArgumentNullException.ThrowIfNull(options);
 
         _environment = new JSEnvironment(js, logger, Guid.CreateVersion7());
-        _module = new JSModule(_environment, "./_content/forma/input/scripts/InputRouter.js");
+        _module = new JSModule(_environment, ModulePath);
+        _attachments = new JSAttachments(_environment, ModulePath);
         _options = options;
         _hostHandler = hostHandler;
     }
@@ -52,8 +60,9 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         ArgumentNullException.ThrowIfNull(profile);
 
         var configuration = ConfigureAsync();
-        var handle = await _module.TryInvokeReferenceAsync("register", element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] }, isActive);
-        var scope = handle is null ? null : new InputScope(handle, _environment, isActive);
+        var key = Guid.CreateVersion7();
+        var handle = await _attachments.TryAttachAsync(key, 1, "register", static () => true, element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] }, isActive);
+        var scope = handle is null ? null : new InputScope(handle, _environment, isActive, new(_attachments, key, 1));
         var isConfigured = false;
 
         try
@@ -73,21 +82,34 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
 
     /// <summary>Imports the router's script ahead of a first registration, so the registration crosses without waiting on the import, and reports whether it loaded.</summary>
     public ValueTask<bool> TryLoadAsync()
-        => _module.TryLoadAsync();
+        => _attachments.TryLoadAsync();
 
     /// <summary>Carries the host's policy and routes to the script, returning whether the script has them.</summary>
     /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The policy and the routes are both sent before the call returns, the routes behind the policy, without waiting for the script to answer either, so a push made in the middle of a render reaches the page ahead of it.</remarks>
     public async Task<bool> ConfigureAsync()
     {
-        var configuration = _configuration ??= PushAsync();
-        var isConfigured = await configuration;
-
-        if (!isConfigured && ReferenceEquals(_configuration, configuration))
+        while (true)
         {
-            _configuration = null;
-        }
+            if (_configuration is not { } configuration)
+            {
+                var connection = _environment.Connection.Token;
+                configuration = (PushAsync(), connection);
+                _configuration = configuration;
+            }
 
-        return isConfigured;
+            var isConfigured = await configuration.Push;
+
+            if (!isConfigured && ReferenceEquals(_configuration?.Push, configuration.Push))
+            {
+                _configuration = null;
+            }
+
+            // A push a dropped connection cut short is made again over the connection that came up, whichever caller awaited it.
+            if (isConfigured || !configuration.Connection.IsCancellationRequested)
+            {
+                return isConfigured;
+            }
+        }
     }
 
     /// <summary>Reads the keys each of <paramref name="actions"/> is bound to on <paramref name="element"/>'s scope, as the page's router holds them with the host's bindings in force, in <c>aria-keyshortcuts</c> notation.</summary>
@@ -104,7 +126,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
             return null;
         }
 
-        var shortcuts = await _module.TryInvokeAsync("keyShortcuts", InputJsonContext.Default.StringArray, element, actions);
+        var shortcuts = await _module.TryReadAsync("keyShortcuts", InputJsonContext.Default.StringArray, element, actions);
 
         return shortcuts is not null && shortcuts.Length == actions.Count && shortcuts.All(keys => keys is not null) ? shortcuts : null;
     }
@@ -134,6 +156,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
                 await hostScope.DisposeAsync();
             }
 
+            await _attachments.DisposeAsync();
             await _module.DisposeAsync();
         }
         finally
@@ -179,7 +202,8 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         }
 
         _selfReference ??= DotNetObjectReference.Create(this);
-        var hostRegistration = TryInvokeReferenceOnPageAsync("registerHost", new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
+        var hostAttachment = new InputScopeAttachment(_attachments, _hostKey, ++_hostGeneration);
+        var hostRegistration = TryInvokeReferenceOnPageAsync("registerHost", _hostKey, hostAttachment.Generation, new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
         var isConfigured = await configuring;
         var handle = await hostRegistration;
 
@@ -188,13 +212,13 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         {
             if (handle is not null)
             {
-                await new InputScope(handle, _environment).DisposeAsync();
+                await new InputScope(handle, _environment, isActive: false, hostAttachment).DisposeAsync();
             }
 
             return false;
         }
 
-        _hostScope = handle is null ? null : new InputScope(handle, _environment);
+        _hostScope = handle is null ? null : new InputScope(handle, _environment, isActive: false, hostAttachment);
 
         return handle is not null;
     }
@@ -204,7 +228,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     {
         try
         {
-            await _environment.InvokeVoidAsync($"{PageEntry}.{identifier}", args);
+            await _environment.InvokeVoidAsync($"{PageEntry}.{identifier}", args).AsTask().WaitAsync(_environment.Connection.Token);
 
             return true;
         }
@@ -220,7 +244,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     {
         try
         {
-            return await _environment.InvokeAsync<IJSObjectReference>($"{PageEntry}.{identifier}", args);
+            return await _environment.InvokeAsync<IJSObjectReference>($"{PageEntry}.{identifier}", args).AsTask().WaitAsync(_environment.Connection.Token);
         }
         catch (Exception ex) when (IsInteropFailure(ex))
         {

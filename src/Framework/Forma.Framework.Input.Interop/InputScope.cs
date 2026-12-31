@@ -8,12 +8,14 @@ using Microsoft.JSInterop;
 public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environment) : IAsyncDisposable
 {
     private IJSObjectReference? _handle = handle;
+    private InputScopeAttachment? _attachment;
 
-    /// <summary>Initializes a scope the router registered, held active from the start while <paramref name="isActive"/>.</summary>
-    internal InputScope(IJSObjectReference handle, IJSEnvironment environment, bool isActive)
+    /// <summary>Initializes a scope the router registered under <paramref name="attachment"/>, held active from the start while <paramref name="isActive"/>.</summary>
+    internal InputScope(IJSObjectReference handle, IJSEnvironment environment, bool isActive, InputScopeAttachment attachment)
         : this(handle, environment)
     {
         IsActive = isActive;
+        _attachment = attachment;
     }
 
     /// <summary>Whether the scope is held active.</summary>
@@ -49,11 +51,20 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
     public async ValueTask DisposeAsync()
     {
         var handle = _handle;
+        var attachment = _attachment;
         _handle = null;
+        _attachment = null;
         IsActive = false;
 
         if (handle is null)
         {
+            return;
+        }
+
+        if (attachment is not null)
+        {
+            await attachment.Attachments.ReleaseAsync(attachment.Key, attachment.Generation, handle);
+
             return;
         }
 
@@ -91,7 +102,7 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
 
         try
         {
-            await _handle.InvokeVoidAsync(identifier, args);
+            await _handle.InvokeVoidAsync(identifier, args).AsTask().WaitAsync(environment.Connection.Token);
             return true;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)

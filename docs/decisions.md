@@ -27,6 +27,36 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## What a dropped connection cut short is made again, and the browser holds each attach under its owner's key
+
+*December 31, 2026 · Decided by a session, carrying out recovery, the first part of step 5 the maintainer approved · Accepted · In force*
+
+- **Decision:**
+  - **Every crossing ends with its connection.** Every import, call and release is awaited while its runtime's
+    connection lasts, which the Server integration renews each time the circuit's connection comes back, so nothing
+    waits for the 60-second timeout on a connection that went. The call itself goes without a token, since a call
+    given one goes without the runtime's own timeout.
+  - **What a drop cut short is made again.** An import, an attach, a registration and a release cut short are made
+    again over the connection that came up. A reference whose release the drop cut short stays in the browser, since
+    a reference is released once. A read cut short is made again, and any other call cut short is never sent again
+    and reports that it didn't run.
+  - **The browser holds each attach.** The floor's `Attachments.js` holds the instance each attach or registration makes
+    under its owner's key and generation, and an attach first releases what an earlier one under the key made, so one
+    made again leaves one instance whether or not the browser had run the first. A release names the latest generation
+    it ends, so it never ends what a later attach made.
+  - The [DOM watcher and engine design](proposals/dom-watcher-engine-design.md#cleanup-and-reconnection) states the rule.
+- **Why:** a drop loses a message either way. Sending an attach again blindly leaves two instances where the browser
+  ran the first and only its answer was lost, and leaving it unsent leaves its component disabled. A call can't be
+  told apart from one that ran, so repeating it could run an action twice. The cost is a wrapper's preload,
+  `TryLoadCoreAsync`, which crosses twice, once to import the registry and once to load the wrapper's module through
+  it, until step 5's next part loads each module in the browser on its first use.
+- **Alternatives:** attaching every wrapper again on each reconnect, which costs every component a crossing and still
+  doubles an instance the browser kept; retrying once the runtime's timeout ends a call, which leaves a component
+  disabled for a minute; sending a cut-short call again; giving each call the connection's token, which ends the call
+  with the connection but costs it the runtime's own timeout, so a call the browser never answers for another reason
+  waits forever; having each component that keeps a read's answer ask again as its connection comes back, which every
+  such component would carry, where the module makes again any read made through `TryReadAsync`.
+
 ## Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL
 
 *December 31, 2026 · Decided by the maintainer, taking a session's proposal from the survey of round trips and recovery · Accepted · In force*
@@ -3693,6 +3723,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [What a dropped connection cut short is made again, and the browser holds each attach under its owner's key](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
 - [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)
 - [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10)
 - [A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`](#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10)
