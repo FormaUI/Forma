@@ -1079,7 +1079,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ## The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan
 
-*December 26, 2026 · Decided by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the session's · Accepted · Superseded in part on December 31, 2026, by [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)*
+*December 26, 2026 · Decided by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the session's · Accepted · Superseded in part on December 31, 2026, by [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql): DOMQL as what steps 5 to 11 convert the scripts onto*
 
 - **Decision:** the survey of what replacing Forma's JavaScript with DOMQL needs of DOMQL and DOMQL.NET, and what each
   script becomes, is an approved implementation plan. It is the section
