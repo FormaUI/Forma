@@ -17,6 +17,25 @@ public static partial class ComponentChecks
     // A script declaring describe, which names an element by its tag, its id, and its role and label where it has them.
     private const string DescribeElement = "const describe = element => element === null ? 'nothing' : [element.localName, element.id ? `#${element.id}` : '', element.getAttribute('role') ? ` role=${element.getAttribute('role')}` : '', element.getAttribute('aria-label') ? ` \"${element.getAttribute('aria-label')}\"` : ''].join('');";
 
+    // A script recording, from the keys typed next, each key the page takes, as it was pressed, as the page took it and where, and each move
+    // of the focus, in the order they come, so a check's failure can tell how its keys reached the page.
+    private const string RecordTyping = """
+        () => {
+            if (!globalThis.formaTyping) {
+                const describe = element => element instanceof Element
+                    ? `${element.localName}${element.getAttribute('role') ? ` role=${element.getAttribute('role')}` : ''} "${(element.textContent ?? '').trim().slice(0, 24)}"`
+                    : 'nothing';
+                addEventListener('keydown', event => globalThis.formaTyping.push({ event, line: `${event.key === ' ' ? 'Space' : event.key} pressed at ${event.timeStamp.toFixed(0)} ms, taken at ${performance.now().toFixed(0)} ms on ${describe(event.target)}` }), { capture: true });
+                addEventListener('focusin', event => globalThis.formaTyping.push({ line: `the focus moved to ${describe(event.target)} at ${performance.now().toFixed(0)} ms` }), { capture: true });
+            }
+
+            globalThis.formaTyping = [];
+        }
+        """;
+
+    // A script reading what RecordTyping recorded, a key's default prevented where a route took it, or null where nothing was typed.
+    private const string ReadTyping = "() => globalThis.formaTyping ? globalThis.formaTyping.map(entry => entry.event ? `${entry.line}, ${entry.event.defaultPrevented ? 'its default prevented' : 'its default kept'}` : entry.line).join('; ') : null";
+
     // The time from one key's press to the next one's, a quick typist's.
     private static readonly TimeSpan KeyInterval = TimeSpan.FromMilliseconds(40);
 
@@ -506,7 +525,7 @@ public static partial class ComponentChecks
     public static void SkipGestureInEarlyRun(IPage page)
         => Assert.SkipWhen(ScriptHold.IsInstalled(page), "A gesture goes to the script listening as it begins, and an early run begins it while that script is held.");
 
-    /// <summary>Waits until <paramref name="element"/> holds the focus, failing with what holds it instead.</summary>
+    /// <summary>Waits until <paramref name="element"/> holds the focus, failing with what holds it instead and, on a page <see cref="TypeAsync"/> typed into, how the keys reached it and where the focus moved since.</summary>
     /// <param name="page">The page.</param>
     /// <param name="element">The element expected to hold the focus.</param>
     /// <returns>A task that completes once the element holds the focus.</returns>
@@ -521,7 +540,8 @@ public static partial class ComponentChecks
         catch (PlaywrightException exception)
         {
             var focused = await page.EvaluateAsync<string>("() => document.activeElement === null ? 'nothing' : document.activeElement.outerHTML.slice(0, 300)").ConfigureAwait(false);
-            Assert.Fail($"{exception.Message}{Environment.NewLine}The focus was on {focused}");
+            var typing = await page.EvaluateAsync<string?>(ReadTyping).ConfigureAwait(false);
+            Assert.Fail($"{exception.Message}{Environment.NewLine}The focus was on {focused}{(typing is null ? string.Empty : $"{Environment.NewLine}From the first key typed: {typing}.")}");
         }
     }
 
@@ -682,6 +702,8 @@ public static partial class ComponentChecks
     /// Playwright sends to Android's web view is a round trip through adb, so there the device's own input queues the keys at once,
     /// each stamped as it was pressed, as a hardware keyboard's are. WebKit's protocol takes no stamp, so there Playwright types. In an early
     /// run the whole text is one action, which releases the scripts held once all of it has landed.
+    /// The page records each key it takes and each move of its focus from then on, which <see cref="ExpectFocusedAsync"/> tells
+    /// where the focus doesn't land.
     /// </remarks>
     /// <param name="page">The page typed into.</param>
     /// <param name="runtime">The runtime the page runs in.</param>
@@ -699,6 +721,7 @@ public static partial class ComponentChecks
             throw new InvalidOperationException($"\"{text}\" holds a character a check doesn't type; a check types letters, digits and spaces.");
         }
 
+        await page.EvaluateAsync(RecordTyping).ConfigureAwait(false);
         await ScriptHold.ActAsync(page, () => TypeKeysAsync(page, runtime, text)).ConfigureAwait(false);
     }
 
