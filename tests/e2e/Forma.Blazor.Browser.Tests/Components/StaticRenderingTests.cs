@@ -107,6 +107,12 @@ public sealed class StaticRenderingTests(BrowserHost host)
             }
         };
 
+        // A page whose scripts never say they are installed tells what it raised meanwhile, which the check's own assertion never reaches.
+        var isInstalled = false;
+        CheckLifetime.AddFailureDescription(() => isInstalled ? null : errors.Count == 0
+            ? "Before its scripts said they were installed, the page raised no error, logged none to its console and had no response of 400 or more."
+            : $"Before its scripts said they were installed, the page raised:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
+
         // Act
         var response = await PageNavigations.GotoAsync(page, $"static/{path}");
 
@@ -116,6 +122,7 @@ public sealed class StaticRenderingTests(BrowserHost host)
 
         // What the page's scripts raise as they install is raised by the time the page says they are installed.
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-installed", string.Empty);
+        isInstalled = true;
         var controls = await page.EvaluateAsync<string[]>(FindControlsNeedingInteractivity);
         var waits = await page.EvaluateAsync<string[]>(FindWaits);
         Assert.Multiple(
