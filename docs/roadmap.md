@@ -4,13 +4,13 @@
 
 **Latest release** [`1.0.0-rc.9`](../CHANGELOG.md#100-rc9) · **[On dev](#on-dev)** `1.0.0-rc.10` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** The survey of the components' round trips and recovery, [#92](#in-progress).
+**Current focus** Recovery from a dropped connection, the first part of [#42](#in-progress).
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 92 | A survey of every interactive component's crossings under a simulated latency, and of what it does as its circuit drops, pauses, resumes or is rejected and as its script fails, as [the decision](decisions.md#a-measured-survey-of-the-components-round-trips-and-recovery-starts-once-100-rc9-is-on-nuget) holds | — | Implementing | The Server component checks recorded at no added latency and at 200 ms, ranked by the turns each interaction waits on |
+| 42 | [The DOM watcher and engine's steps 5 to 11](#work-42): Forma's one browser infrastructure, with typed requests in place of DOMQL, as [the decision](decisions.md#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql) holds | — | Implementing | Step 5's recovery: a dropped connection never leaves a component broken, its measure the drop runs' 208 and 104 failing checks |
 
 ### Next
 
@@ -26,7 +26,7 @@
 | ---: | --- | --- | --- | --- |
 | 45 | [Blazor Hybrid on iOS and Mac Catalyst](#work-45) | — | Implementing | A Mac to run the component suite on |
 | 51 | [NVDA's focus moves onto a field's suggestion list as the list opens, so whether it reads the caret's moves and a deleted character while the list is open is unchecked](decisions.md#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked) | — | Outstanding | The maintainer's check by hand |
-| 53 | `@field.suggestions`, the DOMQL vocabulary [the suggestions design](proposals/suggestions-design.md#where-each-part-lives) names, isn't built | — | Outstanding | #42, whose request model every capability's vocabulary lands with |
+| 53 | The suggestions behavior's facts, which [the suggestions design](proposals/suggestions-design.md#where-each-part-lives) names, aren't built | — | Outstanding | #42's typed requests, which every capability's facts land with |
 | 59 | The locale lint takes 32 seconds, loading the solution | — | Outstanding | A Locali release whose lint takes less |
 
 ## Needs a decision
@@ -45,7 +45,6 @@
 
 | # | Work | Area | Expected outcome |
 | ---: | --- | --- | --- |
-| 42 | [The DOM watcher and engine's steps 5 to 11](#work-42) | Components and services | Every script a component calls runs through the watcher and engine, its queries written in DOMQL |
 | 43 | [The composer's later phases](#work-43) | The composer | The Markdown and code editors, the composer's satellite capabilities and the page designer |
 | 44 | [The Showcase's review modes](#work-44) | The Showcase | A reviewer sees a page in each device, pointer, theme, scheme and direction, and side by side |
 | 41 | [One type for a range of text](#work-41) | Text and suggestions | One public record stands for a range of text |
@@ -90,17 +89,15 @@ waits on a Mac to run the checks.
 **Goal** The rest of Forma's browser work runs on the DOM watcher and engine, with one lifetime, one notification path
 and one release for everything a component holds in the browser.
 
-**Scope** DOMQL as the language a component's queries are written in, the input router's participation, and each
-remaining script. Step 5 builds on the first release of [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), once it
-meets the needs [the order of the work](proposals/dom-watcher-engine-implementation-plan.md#the-order-of-the-work)
-lists.
+**Scope** The infrastructure step 5 builds, recovery first, then one load per module, startup, a failed script's
+degraded mode, typed requests and budgets in the gate; the input router's participation; and each remaining script.
 
 **Done when**
 
 - Steps 5 to 11 of the plan have landed.
 - No component script stands outside the watcher, the engine and their areas.
 
-**References** [The design](proposals/dom-watcher-engine-design.md) · [its plan](proposals/dom-watcher-engine-implementation-plan.md) · [the survey's decision](decisions.md#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan)
+**References** [The design](proposals/dom-watcher-engine-design.md) · [its plan](proposals/dom-watcher-engine-implementation-plan.md) · [the decision](decisions.md#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql) · [the survey of round trips and recovery](proposals/dom-watcher-engine-implementation-plan.md#the-survey-of-round-trips-and-recovery)
 
 <a id="work-43"></a>
 

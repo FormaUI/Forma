@@ -695,7 +695,7 @@ rectangle in a field, and the handle places the popover again on request, as the
 | Part | Assembly and folder | Kind |
 | --- | --- | --- |
 | `ISuggestionProvider`, `SuggestionSearch`, `Suggestion`, `SuggestionMatches`, `CompositeSuggestionProvider` | `Forma.Framework.Suggestions`, at its root | Contracts, and the merge |
-| `TextSuggestions`: the behavior's options, its session state and its actions | `Forma.Framework.Browser.Interop`, `Text/` | An engine behavior, with the DOMQL vocabulary `@field.suggestions` |
+| `TextSuggestions`: the behavior's options, its session state and its actions | `Forma.Framework.Browser.Interop`, `Text/` | An engine behavior, whose state a component reads as the capability's facts |
 | `text/TextSuggestions.js` | `Forma.Framework.Browser.Interop`, `wwwroot/scripts/text/` | A behavior, composing the anchored popover and its router registration in script, so C# holds only the outermost behavior |
 | `text/CaretGeometry.js` | the same folder | A concept class: the rectangle of a position in an `input` or a `textarea`, measured through a mirror of the field's text and style |
 | `TextSources`: the stretch before the caret, the rectangle of a position, and a replacement of a range at a revision | the same folder | Members of a text source. A field's own source implements them over `selectionStart`, `setRangeText` and `CaretGeometry`, and each composer editor provides its own |

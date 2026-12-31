@@ -27,6 +27,49 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL
+
+*December 31, 2026 · Decided by the maintainer, taking a session's proposal from the survey of round trips and recovery · Accepted · In force*
+
+- **Decision:**
+  - **One infrastructure in two packages.** The DOM watcher and engine become Forma's one browser infrastructure: a
+    JavaScript runtime package, and a C# interop package holding the typed surface and every wrapper. What needs
+    ASP.NET Core's server framework, such as the circuit hook that starts recovery, goes in the Server registrar
+    assembly a host references for its server half. A component writes no script, wrapper or callback of its own.
+  - **Typed, flat requests.** A component asks through typed C# facts, actions and behaviors, each bound to a target,
+    never through DOMQL text. A request is a flat list of targets, each with a fact, an action or a behavior and its
+    options, and no request takes another's answer. Nothing is parsed or evaluated, so a computation a component
+    needs, such as type-ahead, is a capability of its own.
+  - **Capabilities as the one extension point.** A capability is one browser implementation and its C# declaration,
+    each checked against the other. Its options configure it alone, so a new need becomes a new capability, never a
+    parameter on a shared one.
+  - **A dropped connection never leaves a component broken.** As the connection comes back, the infrastructure
+    establishes again what a drop left unanswered, and sends again what the browser couldn't deliver. It never
+    repeats an action. Forma recovers with no code of a host's. A host's part is the reconnect notice, for a circuit
+    the server can't bring back.
+  - **The order.** Recovery comes first. One load per module with an attach in one crossing comes next, then
+    startup. Each is measured before and after by the survey's instrument and lands on its own, before the typed
+    requests. Step 5 of [the plan](proposals/dom-watcher-engine-implementation-plan.md#steps) holds the order. The
+    design's request model, crossing and packaging are written without DOMQL as the typed requests start.
+  - **DOMQL and Nexo leave Forma's plan.** Forma tells their sessions, and each project changes its own requirements.
+- **Why:** the maintainer wants one infrastructure that stays simple to keep however many components and libraries it
+  serves. Today each need adds a script, a parameter or a wrapper, with state and other cross-cutting concerns spread
+  between them. They want the components safe and stable. The survey found a dropped connection the costliest
+  failure: 208 of 466 component checks failed on a drop as the page turned interactive, and 104 on a drop once it
+  settled. It also measured the opening and attach costs that one load per module, and the coordinators established
+  together, remove.
+- **Alternatives:**
+  - DOMQL and DOMQL.NET, as the plan held. Their expressions compute inside a request, at the cost of a language and
+    of three projects' releases that Forma waits on.
+  - The browser work spread over feature interop assemblies, each shipping its own scripts and wrappers, as Forma's
+    other features are.
+  - Recovery left to each host, through a hook on each component, which the session turned down: every host would
+    write it again.
+- **Supersedes:** in part,
+  [The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan](#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan):
+  DOMQL as what steps 5 to 11 convert the scripts onto. The survey's inventory of what each script does stays the
+  plan's input.
+
 ## A reconnect notice that offers Reload gives Resume the focus
 
 *December 31, 2026 · Decided by a session, building a host's request 104 · Accepted · In force*
@@ -1036,7 +1079,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ## The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan
 
-*December 26, 2026 · Decided by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the session's · Accepted · In force*
+*December 26, 2026 · Decided by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the session's · Accepted · Superseded in part on December 31, 2026, by [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)*
 
 - **Decision:** the survey of what replacing Forma's JavaScript with DOMQL needs of DOMQL and DOMQL.NET, and what each
   script becomes, is an approved implementation plan. It is the section
@@ -3650,6 +3693,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)
 - [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10)
 - [A language picker's empty mark stands apart by 3:1 wherever it's drawn, in `1.0.0-rc.10`](#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10)
 - [A language picker's empty mark is tinted inside by 3:1, in `1.0.0-rc.9`](#a-language-pickers-empty-mark-is-tinted-inside-by-31-in-100-rc9)
