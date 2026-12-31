@@ -16,9 +16,9 @@ using Xunit.v3;
 /// every task, semaphore and polling loop; the check then fails with its limit named beside what it was waiting on. A failure in ending
 /// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place. A
 /// Playwright wait of the check that times out, an action's or an expectation's, or a wait of the checks' own on a page that stopped,
-/// starts reading the pages the check opened as it is thrown, as <see cref="PageAnswers"/> reads them, and what the check opened ends
-/// only once the reading is done; a check that fails then says how each page answered as it timed out. A check that fails also tells
-/// what each description added for it says, as what a host it ran on logged while it ran.
+/// starts reading the pages the check opened as it is thrown, with the element the wait last resolved, as <see cref="PageAnswers"/>
+/// reads them, and what the check opened ends only once the reading is done; a check that fails then says how each page answered as it
+/// timed out. A check that fails also tells what each description added for it says, as what a host it ran on logged while it ran.
 /// </remarks>
 public static class CheckLifetime
 {
@@ -176,7 +176,7 @@ public static class CheckLifetime
     {
         if (IsPageTimeout(args.Exception) && TestContext.Current is { Test.UniqueID: { } checkId } && RunningChecks.TryGetValue(checkId, out var check))
         {
-            check.StartReading();
+            check.StartReading(args.Exception);
         }
     }
 
@@ -226,12 +226,13 @@ public static class CheckLifetime
         public void AddFailureDescription(Func<string?> describe)
             => _failureDescriptions.Enqueue(describe);
 
-        // Reads the pages the check holds open, once, however many timeouts the check meets.
-        public void StartReading()
+        // Reads the pages the check holds open, with the element the first timed-out wait last resolved, once, however many timeouts the
+        // check meets.
+        public void StartReading(Exception timeout)
         {
             if (Interlocked.Exchange(ref _isReading, 1) == 0)
             {
-                Volatile.Write(ref _reading, Task.Run(() => PageAnswers.ReadAsync([.. _pages.SelectMany(pages => pages())])));
+                Volatile.Write(ref _reading, Task.Run(() => PageAnswers.ReadAsync([.. _pages.SelectMany(pages => pages())], timeout)));
             }
         }
 

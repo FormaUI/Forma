@@ -3,8 +3,9 @@ namespace Forma.Blazor.Browser.Tests;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
-/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, whether its document stands visible, how many animation frames it draws, in Chromium how much of a core its renderer runs, and in WebKit on Windows how much each of WebKit's processes runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
+/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, whether its document stands visible, how many animation frames it draws, in Chromium how much of a core its renderer runs, and in WebKit on Windows how much each of WebKit's processes runs, and the state of the element the wait last resolved, so the check's failure tells a page that stopped from a held script, from a check waiting on a state that never came, and from an element that never became actionable.</summary>
 /// <remarks>
 /// Each page is read on its own, a script's answer, which names the document's visibility, beside the count of its frames; a hidden
 /// document draws no frame. A script that answers at all answers within milliseconds, so one that doesn't within
@@ -18,8 +19,11 @@ using System.Text.Json;
 /// document visible and draws no frame over the window is waited on for its next frame for <see cref="NextFrameTimeout"/>, so a page
 /// whose frames each wait out a timeout reads apart from one whose drawing stopped: WebKit on Windows waits up to 15 seconds on the GPU
 /// process for each frame it draws, and holds every frame after one whose drawing the GPU process or the UI process never acknowledged.
+/// The element is the one the wait's call log last names as resolved, found again in each page by its <c>data-rid</c>, else its
+/// <c>id</c>, and read as Playwright's actions wait on it, enabled, visible and still, so a target that never became actionable reads
+/// apart from a browser that never answered Playwright's check of one that had.
 /// </remarks>
-internal static class PageAnswers
+internal static partial class PageAnswers
 {
     /// <summary>How long a page may take to answer a script before it reads as held.</summary>
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(5);
@@ -74,17 +78,65 @@ internal static class PageAnswers
         })
         """;
 
-    /// <summary>Reads each of <paramref name="pages"/> still open, all at once.</summary>
+    // The state of the element the selector it is given finds, as Playwright's actions wait on it: whether it is disabled, natively or
+    // through aria-disabled, whether it stands in an inert part of the page, its visibility and its box, which element a press at its
+    // center reaches, and whether its box moved between two animation frames, left unread where the page draws none within the timeout.
+    private const string ReadTarget = """
+        ({ selector, timeout }) => new Promise(resolve => {
+            const target = document.querySelector(selector);
+            if (target === null) {
+                resolve({ isFound: false });
+                return;
+            }
+            const box = target.getBoundingClientRect();
+            const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            const state = {
+                isFound: true,
+                isDisabled: target.matches(':disabled'),
+                isAriaDisabled: target.closest('[aria-disabled="true"]') !== null,
+                isInert: target.closest('[inert]') !== null,
+                visibility: getComputedStyle(target).visibility,
+                box: [box.x, box.y, box.width, box.height].map(Math.round),
+                reached: center === null ? null
+                    : target.contains(center) ? ''
+                    : center.localName + (center.id ? '#' + center.id : '') + [...center.classList].map(name => '.' + name).join(''),
+            };
+            const frames = setTimeout(() => resolve(state), timeout);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                clearTimeout(frames);
+                const next = target.getBoundingClientRect();
+                state.hasMoved = next.x !== box.x || next.y !== box.y || next.width !== box.width || next.height !== box.height;
+                resolve(state);
+            }));
+        })
+        """;
+
+    // What a call log writes before the element a locator resolved to.
+    private const string ResolvedTo = "locator resolved to <";
+
+    /// <summary>Reads each of <paramref name="pages"/> still open, all at once, with the element the wait that timed out last resolved.</summary>
     /// <param name="pages">The pages the check holds open.</param>
-    /// <returns>A sentence for each page read, naming the page and how it answered; a reading that fails says why.</returns>
-    public static async Task<IReadOnlyList<string>> ReadAsync(IEnumerable<IPage> pages)
+    /// <param name="timeout">The failure of the wait that timed out, whose call log names the element it last resolved.</param>
+    /// <returns>A sentence for each page read, naming the page and how it answered, and the element's state where the call log names one; a reading that fails says why.</returns>
+    public static async Task<IReadOnlyList<string>> ReadAsync(IEnumerable<IPage> pages, Exception timeout)
     {
         ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(timeout);
 
-        return await Task.WhenAll(pages.Where(page => !page.IsClosed).Distinct().Select(ReadAsync)).ConfigureAwait(false);
+        var resolvedLine = timeout.Message.Split('\n').LastOrDefault(line => line.Contains(ResolvedTo, StringComparison.Ordinal));
+
+        return await Task.WhenAll(pages.Where(page => !page.IsClosed).Distinct().Select(page => ReadAsync(page, resolvedLine))).ConfigureAwait(false);
     }
 
-    private static async Task<string> ReadAsync(IPage page)
+    private static async Task<string> ReadAsync(IPage page, string? resolvedLine)
+    {
+        var targetState = resolvedLine is null ? Task.FromResult(string.Empty) : ReadTargetAsync(page, resolvedLine);
+        var pageState = ReadPageAsync(page);
+
+        return $"{await pageState.ConfigureAwait(false)}{await targetState.ConfigureAwait(false)}";
+    }
+
+    private static async Task<string> ReadPageAsync(IPage page)
     {
         var address = Uri.TryCreate(page.Url, UriKind.Absolute, out var url) && url.Scheme.StartsWith("http", StringComparison.Ordinal) ? url.PathAndQuery : page.Url;
         var answer = ReadAnswerAsync(page);
@@ -420,6 +472,77 @@ internal static class PageAnswers
             // The page or the browser closed first, which ends the session with it.
         }
     }
+
+    // The state of the element a call log line names, as a sentence after the page's own: the element is found again by its data-rid,
+    // the runtime identity of a Forma component's root, or else by its id.
+    private static async Task<string> ReadTargetAsync(IPage page, string resolvedLine)
+    {
+        var element = resolvedLine[(resolvedLine.IndexOf(ResolvedTo, StringComparison.Ordinal) + ResolvedTo.Length - 1)..].Trim();
+        var attributes = ElementAttribute().Matches(element).ToLookup(match => match.Groups["name"].Value, match => match.Groups["value"].Value);
+        var selector = attributes["data-rid"].Select(value => $"[data-rid=\"{value}\"]")
+            .Concat(attributes["id"].Select(value => $"[id=\"{value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"]"))
+            .FirstOrDefault();
+
+        if (selector is null)
+        {
+            return " The element the wait last resolved carried neither a data-rid nor an id to find it by.";
+        }
+
+        var reading = page.EvaluateAsync<JsonElement>(ReadTarget, new { selector, timeout = FrameWindow.TotalMilliseconds });
+
+        try
+        {
+            var state = await reading.WaitAsync(AnswerTimeout + FrameWindow).ConfigureAwait(false);
+
+            return $" The element the wait last resolved, {selector}, {DescribeTarget(state)}.";
+        }
+        catch (TimeoutException)
+        {
+            Observe(reading);
+
+            return $" The element the wait last resolved, {selector}, couldn't be read within {(AnswerTimeout + FrameWindow).TotalSeconds} s.";
+        }
+        catch (PlaywrightException exception)
+        {
+            return $" The element the wait last resolved, {selector}, couldn't be read: {FirstLine(exception)}.";
+        }
+    }
+
+    private static string DescribeTarget(JsonElement state)
+    {
+        if (!state.GetProperty("isFound").GetBoolean())
+        {
+            return "wasn't in the page";
+        }
+
+        var box = state.GetProperty("box").EnumerateArray().Select(side => side.GetDouble().ToString(CultureInfo.InvariantCulture)).ToArray();
+        var visibility = state.GetProperty("visibility").GetString();
+        string?[] parts =
+        [
+            state.GetProperty("isDisabled").GetBoolean() ? "disabled"
+                : state.GetProperty("isAriaDisabled").GetBoolean() ? "disabled through aria-disabled"
+                : "enabled",
+            state.GetProperty("isInert").GetBoolean() ? "inside an inert part of the page" : null,
+            visibility == "visible" ? "visible" : $"of visibility {visibility}",
+            $"{box[2]} by {box[3]} px at {box[0]}, {box[1]}",
+            state.GetProperty("reached").GetString() switch
+            {
+                null => "its center outside the viewport",
+                "" => "a press at its center reaching it",
+                var reached => $"a press at its center reaching {reached}",
+            },
+            state.TryGetProperty("hasMoved", out var hasMoved)
+                ? hasMoved.GetBoolean() ? "moving between two frames" : "still over two frames"
+                : $"the page drawing no two frames within {FrameWindow.TotalSeconds} s",
+        ];
+        var described = parts.OfType<string>().ToArray();
+
+        return $"was {string.Join(", ", described[..^1])} and {described[^1]}";
+    }
+
+    // An attribute of an element as a call log writes it, its name and its value.
+    [GeneratedRegex(@"\s(?<name>[\w-]+)=""(?<value>[^""]*)""")]
+    private static partial Regex ElementAttribute();
 
     // Takes the failure of a call left behind once its timeout passed, which the page's close gives it.
     private static void Observe(Task call)
