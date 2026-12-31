@@ -33,7 +33,9 @@
   comes back, each such import, attach and registration is made again, and one the browser had made is
   replaced rather than doubled. A text the field hadn't taken is written again, and a release the browser may not have
   had is sent again. A read the drop cut short is made again, so the theme picker still learns which themes it can
-  list, and any other call it cut short ends at once and is never repeated.
+  list, and any other call it cut short ends at once and is never repeated. A theme or culture switch it cut short fails
+  at once with `InvalidOperationException`, as a switch does while the connection is down, and the state takes what the
+  page accepted as it registers again.
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
   trigger by 3:1, at rest, under the pointer and open, as it does from the menu. The part of the circle a fill leaves
   is tinted with 70% of the mark's color, up from 60%.

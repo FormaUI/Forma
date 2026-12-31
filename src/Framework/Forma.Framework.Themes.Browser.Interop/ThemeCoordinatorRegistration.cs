@@ -103,7 +103,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
 
     /// <summary>Requests a switch to <paramref name="choice"/> from the coordinator, completing once it was accepted, the browser's record holds it, this registration's state applied it, and the store holds it or a newer choice.</summary>
     /// <remarks>Each request carries its place among this registration's requests, taken as the request is made, before it waits for the registration, so a request reaching the coordinator after a later one completes as canceled, changing nothing.</remarks>
-    /// <exception cref="InvalidOperationException">The choice names a theme that isn't selectable, or the registration is unavailable.</exception>
+    /// <exception cref="InvalidOperationException">The choice names a theme that isn't selectable, the registration is unavailable, or the connection to the browser went down before the coordinator answered.</exception>
     /// <exception cref="TaskCanceledException">A switch requested after this one reached the coordinator first.</exception>
     internal async Task RequestAsync(ThemeChoice choice)
     {
@@ -113,7 +113,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
 
         try
         {
-            outcome = await registration.InvokeAsync<string>("request", choice.Theme, ThemeAttributes.GetSchemeValue(choice.Scheme), order).ConfigureAwait(false);
+            outcome = await InvokeAsync<string>(registration, "request", choice.Theme, ThemeAttributes.GetSchemeValue(choice.Scheme), order).ConfigureAwait(false);
         }
         catch (JSException) when (TakeStoreFailure(order) is { } storeFailure)
         {

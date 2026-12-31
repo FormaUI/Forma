@@ -1,5 +1,7 @@
 namespace Forma.Framework.State.Browser.Interop;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.JSInterop;
@@ -8,7 +10,7 @@ using Microsoft.JSInterop;
 /// <remarks>
 /// Each attempt registers the state under the scope's identity, recovering a registration the browser still holds, and the state adopts the
 /// value the synchronizer accepted last; the synchronizer then delivers each value it accepts. The registration is registering while an attempt
-/// is under way, registered once it completed, and unavailable after it failed or the connection to the browser went down, until the next
+/// is under way, registered once it completed, and unavailable after the latest attempt failed or the connection to the browser went down, until the next
 /// attempt. A module whose import faulted or was canceled is imported again by the next attempt.
 /// </remarks>
 public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
@@ -17,6 +19,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
     private readonly string _modulePath;
     private JSModule _module;
     private Task<IJSObjectReference>? _attempt;
+    private int _attemptCount;
     private IJSObjectReference? _registration;
     private volatile bool _isUnavailable;
     private volatile bool _isDisposed;
@@ -93,7 +96,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 
         // An attempt that fails before it yields marks the registration unavailable as it starts, which stands.
         _isUnavailable = false;
-        var attempt = RegisterCoreAsync(register);
+        var attempt = RegisterCoreAsync(register, Interlocked.Increment(ref _attemptCount));
         _attempt = attempt;
 
         return attempt;
@@ -116,7 +119,52 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
             : registration;
     }
 
-    /// <summary>Calls <paramref name="identifier"/> on the browser's <paramref name="registration"/>, logging and absorbing a dropped connection, a canceled call and a script that threw.</summary>
+    /// <summary>Calls <paramref name="identifier"/> on the browser's <paramref name="registration"/> while the connection to the browser lasts.</summary>
+    /// <typeparam name="TValue">The type of the function's answer.</typeparam>
+    /// <param name="registration">The browser's registration.</param>
+    /// <param name="identifier">The function called.</param>
+    /// <param name="arguments">The function's arguments.</param>
+    /// <returns>The function's answer.</returns>
+    /// <exception cref="InvalidOperationException">The connection to the browser went down before the function answered.</exception>
+    protected async Task<TValue> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] TValue>(IJSObjectReference registration, string identifier, params object?[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(registration);
+
+        var connection = JS.Connection.Token;
+
+        try
+        {
+            return await registration.InvokeAsync<TValue>(identifier, arguments).AsTask().WaitAsync(connection).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (connection.IsCancellationRequested)
+        {
+            throw CreateCutShortException(identifier, ex);
+        }
+    }
+
+    /// <summary>Calls the void-returning <paramref name="identifier"/> on the browser's <paramref name="registration"/> while the connection to the browser lasts.</summary>
+    /// <param name="registration">The browser's registration.</param>
+    /// <param name="identifier">The function called.</param>
+    /// <param name="arguments">The function's arguments.</param>
+    /// <returns>A task that completes once the function returned.</returns>
+    /// <exception cref="InvalidOperationException">The connection to the browser went down before the function returned.</exception>
+    protected async Task InvokeVoidAsync(IJSObjectReference registration, string identifier, params object?[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(registration);
+
+        var connection = JS.Connection.Token;
+
+        try
+        {
+            await registration.InvokeVoidAsync(identifier, arguments).AsTask().WaitAsync(connection).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (connection.IsCancellationRequested)
+        {
+            throw CreateCutShortException(identifier, ex);
+        }
+    }
+
+    /// <summary>Calls <paramref name="identifier"/> on the browser's <paramref name="registration"/> while the connection to the browser lasts, logging and absorbing a dropped connection, a canceled call and a script that threw.</summary>
     /// <param name="registration">The browser's registration.</param>
     /// <param name="identifier">The function called.</param>
     /// <param name="cancellationToken">Gives up on a document that doesn't answer.</param>
@@ -126,11 +174,17 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
     {
         ArgumentNullException.ThrowIfNull(registration);
 
+        var connection = JS.Connection.Token;
+
         try
         {
-            await registration.InvokeVoidAsync(identifier, cancellationToken, arguments).ConfigureAwait(false);
+            await registration.InvokeVoidAsync(identifier, arguments).AsTask().WaitAsync(connection).WaitAsync(cancellationToken).ConfigureAwait(false);
 
             return true;
+        }
+        catch (OperationCanceledException) when (connection.IsCancellationRequested)
+        {
+            StateBrowserInteropLog.CallCutShort(JS.Logger, identifier, _setting, JS.RuntimeId);
         }
         catch (JSDisconnectedException)
         {
@@ -170,8 +224,12 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
     private void ReleaseManagedState()
         => Dispose(disposing: true);
 
-    private async Task<IJSObjectReference> RegisterCoreAsync(Func<JSModule, ValueTask<IJSObjectReference>> register)
+    // An attempt a later one replaced leaves the registration's availability to the later one, and one the connection cut short
+    // is made again as the next connection comes up.
+    private async Task<IJSObjectReference> RegisterCoreAsync(Func<JSModule, ValueTask<IJSObjectReference>> register, int attemptNumber)
     {
+        var connection = JS.Connection.Token;
+
         try
         {
             var registration = await register(GetModule()).ConfigureAwait(false);
@@ -187,12 +245,26 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {
-            _isUnavailable = true;
-            StateBrowserInteropLog.RegistrationFailed(JS.Logger, ex, _setting, JS.RuntimeId);
+            if (attemptNumber == Volatile.Read(ref _attemptCount))
+            {
+                _isUnavailable = true;
+            }
+
+            if (ex is OperationCanceledException && connection.IsCancellationRequested)
+            {
+                StateBrowserInteropLog.RegistrationCutShort(JS.Logger, _setting, JS.RuntimeId);
+            }
+            else
+            {
+                StateBrowserInteropLog.RegistrationFailed(JS.Logger, ex, _setting, JS.RuntimeId);
+            }
 
             throw;
         }
     }
+
+    private InvalidOperationException CreateCutShortException(string identifier, OperationCanceledException exception)
+        => new($"The call to {identifier} on the {_setting} state's registration with the page's {_setting} coordinator was cut short by a dropped connection; the state takes what the page accepted as it registers again.", exception);
 
     private JSModule GetModule()
     {
@@ -204,11 +276,18 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
         return _module;
     }
 
+    // A reference releases once, so a release the connection cut short can't be made again.
     private async Task ReleaseAsync(IJSObjectReference registration)
     {
+        var connection = JS.Connection.Token;
+
         try
         {
-            await registration.DisposeAsync().ConfigureAwait(false);
+            await registration.DisposeAsync().AsTask().WaitAsync(connection).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (connection.IsCancellationRequested)
+        {
+            StateBrowserInteropLog.CallCutShort(JS.Logger, "release", _setting, JS.RuntimeId);
         }
         catch (JSDisconnectedException)
         {

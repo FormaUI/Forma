@@ -1,6 +1,7 @@
 namespace Forma.Tests.Culture;
 
 using Forma.Framework.Culture.Browser.Interop;
+using Forma.Framework.JavaScript.Interop;
 using Forma.Tests.Interop;
 
 using Microsoft.JSInterop;
@@ -127,6 +128,10 @@ public sealed class FakeCultureCoordinatorBrowser
     /// <summary>Closes the circuit, releasing its registrations as the initializer does.</summary>
     public void CloseCircuit()
         => _registrations.Clear();
+
+    /// <summary>Brings the circuit's connection back after it dropped, ending every call still waiting on the connection that went.</summary>
+    public void Reconnect()
+        => JSConnection.Get(Runtime).Renew();
 
     private void Enqueue(string identifier, Exception exception)
     {

@@ -89,7 +89,7 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
         var order = Interlocked.Increment(ref _requestCount);
         var registration = await GetRegistrationAsync().ConfigureAwait(false);
         var direction = uiCulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
-        var outcome = await registration.InvokeAsync<string>("request", culture.Name, uiCulture.Name, direction, order).ConfigureAwait(false);
+        var outcome = await InvokeAsync<string>(registration, "request", culture.Name, uiCulture.Name, direction, order).ConfigureAwait(false);
 
         if (outcome == "canceled")
         {
@@ -164,7 +164,7 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
         var order = Interlocked.Increment(ref _landingCount);
         var registration = await GetRegistrationAsync().ConfigureAwait(false);
 
-        await registration.InvokeVoidAsync("reportLanding", token, order).ConfigureAwait(false);
+        await InvokeVoidAsync(registration, "reportLanding", token, order).ConfigureAwait(false);
     }
 
     /// <summary>Applies the pair of the cultures <paramref name="cultureName"/> and <paramref name="uiCultureName"/> name, which the coordinator delivered as number <paramref name="number"/> of the document <paramref name="documentKey"/> names, completing once the state holds it.</summary>

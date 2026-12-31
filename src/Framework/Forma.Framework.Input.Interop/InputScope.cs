@@ -68,10 +68,11 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
             return;
         }
 
-        // A script whose dispose throws still has its reference released, which only a dropped circuit can't release.
+        // A script whose dispose throws, or whose dispose a dropped connection cut short, still has its reference released, which only
+        // a dropped circuit can't release.
         try
         {
-            await handle.InvokeVoidAsync("dispose");
+            await handle.InvokeVoidAsync("dispose").AsTask().WaitAsync(environment.Connection.Token);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
         {
@@ -85,7 +86,7 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
 
         try
         {
-            await handle.DisposeAsync();
+            await handle.DisposeAsync().AsTask().WaitAsync(environment.Connection.Token);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
         {

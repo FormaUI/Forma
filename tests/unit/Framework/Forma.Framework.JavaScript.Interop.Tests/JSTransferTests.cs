@@ -87,6 +87,23 @@ public sealed class JSTransferTests
                 () => Assert.True(stream.IsDisposed));
         }
 
+        [Fact(Timeout = 10_000)]
+        public async Task Should_answer_a_streamed_text_whose_release_the_browser_never_answers()
+        {
+            // Arrange — as a release sent over a connection that went is never answered
+            await using var stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes("Héllo")) { LosesDisposal = true };
+            var transfer = CreateStreamed(stream, isText: true);
+
+            // Act
+            var text = await transfer.ReadTextAsync(Accepted, TestContext.Current.CancellationToken);
+            stream.LosesDisposal = false;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Héllo", text),
+                () => Assert.True(stream.IsDisposed));
+        }
+
         [Fact]
         public async Task Should_read_a_streamed_text_of_megabytes_in_pieces_of_64_kilobytes()
         {

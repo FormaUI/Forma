@@ -205,7 +205,8 @@ public sealed class JSTransfer
         }
         finally
         {
-            await ReleaseAsync(reference).ConfigureAwait(false);
+            // The read answers as the release starts, since a dropped connection never answers a release.
+            _ = ReleaseAsync(reference);
         }
     }
 
@@ -261,7 +262,7 @@ public sealed class JSTransfer
     }
 
     // A release that doesn't reach the browser has nothing left to release there, its runtime having gone or failed the call.
-    private static async ValueTask ReleaseAsync(IJSStreamReference reference)
+    private static async Task ReleaseAsync(IJSStreamReference reference)
     {
         try
         {

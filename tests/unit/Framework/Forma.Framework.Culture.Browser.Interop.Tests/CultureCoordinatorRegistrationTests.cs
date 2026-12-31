@@ -110,6 +110,179 @@ public sealed class CultureCoordinatorRegistrationTests
         }
     }
 
+    public sealed class Reconnecting
+    {
+        private static readonly CultureInfo Hebrew = CultureInfo.GetCultureInfo("he");
+
+        private static ServiceProvider CreateServices(FakeCultureCoordinatorBrowser browser, FakeLoggerFactory? loggerFactory = null)
+        {
+            var services = new ServiceCollection().AddSingleton<IJSRuntime>(browser.Runtime);
+
+            if (loggerFactory is not null)
+            {
+                services.AddSingleton<ILoggerFactory>(loggerFactory).AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+            }
+
+            return services.AddFormaCultureCoordination().BuildServiceProvider();
+        }
+
+        [Fact]
+        public async Task Should_stay_registered_where_an_attempt_it_replaced_fails_after_it_registered_again()
+        {
+            // Arrange — as an attempt under way as the connection dropped fails once the runtime gives up on it, after the next connection registered
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            browser.HoldRegistrations();
+            var replaced = registration.RegisterAsync();
+            registration.MarkUnavailable();
+            var current = registration.RegisterAsync();
+            browser.AnswerRegistration(1);
+            await current;
+
+            // Act
+            browser.Module.Recorder.GetCalls("register")[0].Fail(new TaskCanceledException());
+            await Record.ExceptionAsync(() => replaced);
+            var exception = await Record.ExceptionAsync(() => new CoordinatedCultureSwitch(registration).SwitchAsync(Hebrew));
+
+            // Assert
+            Assert.Null(exception);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_registration_a_dropped_connection_cut_short_and_log_it_at_debug()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser, loggerFactory);
+            await using var scope = provider.CreateAsyncScope();
+            browser.HoldRegistrations();
+            var attempt = GetRegistration(scope).RegisterAsync();
+
+            // Act
+            browser.Reconnect();
+            var exception = await Record.ExceptionAsync(() => attempt.WaitAsync(TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.IsType<TaskCanceledException>(exception),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("cut short", StringComparison.Ordinal)),
+                () => Assert.DoesNotContain(loggerFactory.Entries, entry => entry.Level == LogLevel.Warning));
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_fail_a_switch_a_dropped_connection_cut_short_as_unavailable()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            await registration.RegisterAsync();
+            browser.GetRegistration(Assert.Single(browser.Identities)).Recorder.Hold("request");
+            var request = new CoordinatedCultureSwitch(registration).SwitchAsync(Hebrew);
+
+            // Act
+            browser.Reconnect();
+            var exception = await Record.ExceptionAsync(() => request.WaitAsync(TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.IsType<InvalidOperationException>(exception);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_fail_a_landing_report_a_dropped_connection_cut_short()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            await registration.RegisterAsync();
+            browser.GetRegistration(Assert.Single(browser.Identities)).Recorder.Hold("reportLanding");
+            var report = registration.ReportLandingAsync("he");
+
+            // Act
+            browser.Reconnect();
+            var exception = await Record.ExceptionAsync(() => report.WaitAsync(TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.IsType<InvalidOperationException>(exception);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_answer_that_the_document_took_nothing_where_a_dropped_connection_cut_its_follow_short()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            await registration.RegisterAsync();
+            browser.GetRegistration(Assert.Single(browser.Identities)).Recorder.Hold("follow");
+            var follow = registration.FollowAsync(Hebrew, Hebrew, TestContext.Current.CancellationToken);
+
+            // Act
+            browser.Reconnect();
+            var isFollowed = await follow.WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(isFollowed);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_release_its_reference_where_a_dropped_connection_cut_its_dispose_short()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            await registration.RegisterAsync();
+            var reference = browser.GetRegistration(Assert.Single(browser.Identities));
+            reference.Recorder.Hold("dispose");
+            var disposal = registration.DisposeAsync().AsTask();
+
+            // Act
+            browser.Reconnect();
+            await disposal.WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(1, reference.DisposalCount);
+        }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_release_a_dropped_connection_cut_short()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            var browser = new FakeCultureCoordinatorBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = provider.CreateAsyncScope();
+            var registration = GetRegistration(scope);
+            await registration.RegisterAsync();
+            var reference = browser.GetRegistration(Assert.Single(browser.Identities));
+            reference.LosesDisposal = true;
+            var disposal = registration.DisposeAsync().AsTask();
+            reference.LosesDisposal = false;
+
+            // Act
+            browser.Reconnect();
+            await disposal.WaitAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(1, reference.DisposalCount);
+        }
+    }
+
     public sealed class Starting
     {
         [Fact]

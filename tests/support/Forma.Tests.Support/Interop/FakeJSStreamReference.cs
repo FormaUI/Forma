@@ -17,6 +17,9 @@ public sealed class FakeJSStreamReference(byte[] bytes, Exception? failure = nul
     /// <summary>Whether the reference has been released.</summary>
     public bool IsDisposed { get; private set; }
 
+    /// <summary>Whether a release reaches the browser and is never answered, as one sent over a connection that went.</summary>
+    public bool LosesDisposal { get; set; }
+
     /// <summary>The bytes each read of its stream asked for, in order, each pulled through the reference.</summary>
     public IReadOnlyList<int> ReadLengths
         => _readLengths;
@@ -38,7 +41,7 @@ public sealed class FakeJSStreamReference(byte[] bytes, Exception? failure = nul
     {
         IsDisposed = true;
 
-        return ValueTask.CompletedTask;
+        return LosesDisposal ? new ValueTask(Task.Delay(Timeout.Infinite)) : ValueTask.CompletedTask;
     }
 
     private PullingStream CreateStream()

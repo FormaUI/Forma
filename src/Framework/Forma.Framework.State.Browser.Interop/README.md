@@ -46,7 +46,8 @@ change and after every page update, so a coordinator can show them to a check on
 
 `PageStateRegistration` is the base of a user scope's registration with a synchronizer. It makes each attempt to
 register through the module holding the synchronizer, marks the registration unavailable as the connection to the
-browser goes down, so a switch fails at once until it registers again, and releases the browser's registration, its
+browser goes down, so a switch fails at once until it registers again, awaits each call on the browser's registration
+while the connection lasts, so a switch the drop cut short fails at once too, and releases the browser's registration, its
 receiver and its module as it's disposed. A value's registration derives from it, as `CultureCoordinatorRegistration`
 does, and adds its own requests and its receiver's deliveries.
 

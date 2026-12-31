@@ -102,6 +102,25 @@ public sealed class InputScopeTests
         });
     }
 
+    [Fact(Timeout = 10_000)]
+    public async Task Should_release_its_reference_where_a_dropped_connection_cut_its_dispose_short()
+    {
+        // Arrange — a dispose sent over a connection that went is never answered
+        using var loggerFactory = new FakeLoggerFactory();
+        await using var handle = new RecordingJSObjectReference((_, _) => null);
+        handle.Recorder.Hold("dispose");
+        var runtime = new FakeJSRuntime((_, _) => null);
+        var scope = new InputScope(handle, new JSEnvironment(runtime, loggerFactory.CreateLogger("scope"), Owner));
+        var disposal = scope.DisposeAsync().AsTask();
+
+        // Act
+        JSConnection.Get(runtime).Renew();
+        await disposal.WaitAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(1, handle.DisposalCount);
+    }
+
     private static JSEnvironment CreateEnvironment(FakeLoggerFactory loggerFactory)
         => new(new FakeJSRuntime((_, _) => null), loggerFactory.CreateLogger("scope"), Owner);
 }
