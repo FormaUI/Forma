@@ -9,13 +9,15 @@ public sealed class AuthorizationTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_layout_while_the_next_page_is_authorized_and_focus_the_page_once_shown(string runtime)
         {
-            // Arrange — the first page shown in the layout's first instance, and the gate shut
+            // Arrange — the first page shown in the layout's first instance, holding the focus its first render moves to it, and the gate
+            // shut; the move reaches the page a round trip after it turns interactive, so the check acts only once it has
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "authorize-route-view");
             await using var _ = context;
             var destination = page.Locator(".check-destination");
             var layoutInstance = page.Locator("#layout-instance");
             await Assertions.Expect(destination).ToHaveTextAsync("First Page");
             await Assertions.Expect(layoutInstance).ToHaveTextAsync("1");
+            await ComponentChecks.ExpectFocusedAsync(page, destination);
             await page.Locator("#shut-gate").ClickAsync();
 
             // Act — from the keyboard, so the control pressed holds the focus in every engine
