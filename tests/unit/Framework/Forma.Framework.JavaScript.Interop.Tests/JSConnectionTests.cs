@@ -192,6 +192,21 @@ public sealed class JSConnectionTests
             Assert.True(crossed.IsCancellationRequested);
         }
 
+        [Fact]
+        public async Task Should_end_a_call_canceled_as_its_circuit_closed_as_a_disconnection()
+        {
+            // Arrange — a call canceled as its circuit closed
+            var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
+            var crossed = connection.Token;
+            connection.End();
+
+            // Act
+            var waiting = connection.WaitAsync(Task.FromCanceled<int>(new CancellationToken(canceled: true)), crossed);
+
+            // Assert
+            await Assert.ThrowsAsync<JSDisconnectedException>(() => waiting);
+        }
+
         [Fact(Timeout = 10_000)]
         public async Task Should_end_a_call_the_runtime_stopped_waiting_for_while_its_connection_was_down_as_a_disconnection()
         {

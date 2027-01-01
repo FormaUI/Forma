@@ -134,6 +134,13 @@ public sealed class JSConnection
 
             throw;
         }
+        catch (OperationCanceledException) when (connection == _closed)
+        {
+            // The call itself ended canceled as its circuit closed.
+            ThrowIfClosed(connection);
+
+            throw;
+        }
     }
 
     // A call whose circuit closed ends as a disconnection, so nothing waiting on it is made again.
