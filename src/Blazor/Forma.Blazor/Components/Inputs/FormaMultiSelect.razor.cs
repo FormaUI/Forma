@@ -249,16 +249,9 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
             return;
         }
 
-        if (_tagRemoveButtons.TryGetValue(Math.Min(removedIndex, count - 1), out var heir) && heir.RootElement.Id is not null)
+        if (_tagRemoveButtons.TryGetValue(Math.Min(removedIndex, count - 1), out var heir))
         {
-            try
-            {
-                await heir.RootElement.FocusAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // A circuit gone with the page has no focus to hand on.
-            }
+            await Context.TryFocusAsync(heir.RootElement);
         }
     }
 
@@ -336,8 +329,8 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         _matches = matches;
     }
 
-    private Task FocusSearchAsync()
-        => SearchBox.RootElement.FocusAsync().AsTask();
+    private async Task FocusSearchAsync()
+        => await Context.TryFocusAsync(SearchBox.RootElement);
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)

@@ -28,8 +28,8 @@ public sealed partial class FormaExplorerSearchBox : FormaComponentBase
         => SearchBox.RootElement;
 
     /// <summary>Moves keyboard focus into the search input.</summary>
-    public ValueTask FocusAsync()
-        => SearchBox.RootElement.FocusAsync();
+    public async ValueTask FocusAsync()
+        => await Context.TryFocusAsync(SearchBox.RootElement);
 
     /// <inheritdoc />
     protected override void OnInitialized()

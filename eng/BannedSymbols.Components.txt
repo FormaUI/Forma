@@ -13,3 +13,5 @@ P:System.DateTimeOffset.Now;A component reads the time from the TimeProvider it 
 P:System.DateTimeOffset.UtcNow;A component reads the time from the TimeProvider it injects: Clock.GetUtcNow()
 T:System.Diagnostics.Stopwatch;A component measures elapsed time on the TimeProvider it injects: Clock.GetTimestamp() and Clock.GetElapsedTime(start)
 P:System.TimeProvider.System;A component injects its TimeProvider, which the event services register as the system clock unless the host registered its own
+M:Microsoft.AspNetCore.Components.ElementReferenceExtensions.FocusAsync(Microsoft.AspNetCore.Components.ElementReference);A component moves the focus through its context, which ends the wait as a dropped connection comes back: Context.TryFocusAsync(element)
+M:Microsoft.AspNetCore.Components.ElementReferenceExtensions.FocusAsync(Microsoft.AspNetCore.Components.ElementReference,System.Boolean);A component moves the focus through its context, which ends the wait as a dropped connection comes back: Context.TryFocusAsync(element, preventScroll)

@@ -328,7 +328,7 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
 
             try
             {
-                await RootElement.FocusAsync();
+                await Context.TryFocusAsync(RootElement);
             }
             catch (JSException)
             {
@@ -855,21 +855,22 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
         }
     }
 
-    // A node's element, or its marker's where a marker carries the focus; one scrolled out of a virtualizing tree has none to focus.
+    // A node's element, or its marker's where a marker carries the focus, answering whether the node had one on the page to ask; one
+    // scrolled out of a virtualizing tree has none to focus. A focus a dropped connection cut short was asked, so it isn't asked again.
     private async Task<bool> TryFocusAsync(object key)
     {
         ElementReference? target = HasSelection
             ? _nodeMarkers.TryGetValue(key, out var marker) ? marker.RootElement : null
             : _nodeElements.TryGetValue(key, out var element) ? element : null;
 
-        if (target is not { } focusable)
+        if (target is not { Id: not null } focusable)
         {
             return false;
         }
 
         try
         {
-            await focusable.FocusAsync();
+            await Context.TryFocusAsync(focusable);
 
             return true;
         }

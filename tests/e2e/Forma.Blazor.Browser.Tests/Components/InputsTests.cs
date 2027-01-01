@@ -1233,6 +1233,47 @@ public sealed partial class InputsTests
             await Assertions.Expect(asked).ToHaveTextAsync("body True");
             await Assertions.Expect(page.Locator("#body").GetByRole(AriaRole.Textbox)).ToBeFocusedAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_answer_a_focus_a_dropped_connection_cut_short_once_it_comes_back_and_focus_again_after(string runtime)
+        {
+            // Arrange — the circuit's connection carried through a route the check drops, and the browser's focus of an element held, as
+            // a busy page answers it late
+            var server = new DroppableServer();
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "input-focus", async page =>
+            {
+                await InteropHold.InstallAsync(page, InteropHold.ElementFocus);
+                await server.CarryAsync(page);
+            });
+            await using var _ = context;
+            var asked = page.Locator("#asked");
+            var reconnection = page.Locator("#components-reconnect-modal");
+            await page.Locator("#focus-publish").ClickAsync();
+            await ComponentChecks.WaitForPageStateAsync(
+                page,
+                "() => ({ isReached: globalThis.formaCountHeldScriptCalls() === 1, description: `${globalThis.formaCountHeldScriptCalls()} focus calls were held` })",
+                null,
+                "The page held no focus call");
+
+            // Act — the connection dropped while the focus is on its way, and back
+            await server.DropAsync();
+            await Assertions.Expect(reconnection).ToHaveClassAsync(new Regex("components-reconnect-(show|retrying|failed)"));
+            server.Restore();
+            await Assertions.Expect(reconnection).ToHaveClassAsync(new Regex("components-reconnect-hide"));
+
+            // Assert — the picker answers that the focus wasn't confirmed, and asks it no second time
+            await Assertions.Expect(asked).ToHaveTextAsync("publish False");
+            Assert.Equal(1, await InteropHold.CountHeldScriptCallsAsync(page));
+
+            // Act — the page answering again, the picker asked for the focus once more
+            await InteropHold.ReleaseAsync(page);
+            await page.Locator("#focus-publish").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(asked).ToHaveTextAsync("publish True");
+            await Assertions.Expect(page.Locator("#publish-date")).ToBeFocusedAsync();
+        }
     }
 
     public sealed class RadioGroup(BrowserHost host)

@@ -13,6 +13,9 @@
   that such wording is meant for everyone. It reads in English, and in Hebrew and Spanish with their packs, and an
   application gives it its own text in any culture, as it rewords any of Forma's strings. The README's
   [language notice](README.md#the-language-notice) shows it.
+- **A component built on Forma's bases moves the focus through its context:** `Context.TryFocusAsync(element,
+  preventScroll)` answers whether the browser confirmed the focus, and answers false at once where a dropped
+  connection cut the request short, rather than waiting for the runtime's 60-second timeout.
 
 ### Changed behavior
 
@@ -35,7 +38,9 @@
   had is sent again. A read the drop cut short is made again, so the theme picker still learns which themes it can
   list, and any other call it cut short ends at once and is never repeated. A theme or culture switch it cut short fails
   at once with `InvalidOperationException`, as a switch does while the connection is down, and the state takes what the
-  page accepted as it registers again.
+  page accepted as it registers again. A focus the drop cut short, one a component moves or one an input's `FocusAsync`
+  asks for, ends as the connection comes back and is never asked again, so a component's set-up goes on after it, and
+  `FocusAsync` answers false.
 - **A click on `FormaWorldMap`, or on what a host draws in `FormaInputScope`,** made before the component's registration
   with the input router answered, reaches its route once it has, where it was lost. The component names the buttons of
   the clicks its routes take in in its `data-forma-route-clicks` attribute, and the router holds them with the keys a

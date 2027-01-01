@@ -189,9 +189,9 @@ public abstract class FormaInputBase<TValue> : InputBase<TValue>, IHandleAfterRe
         return firstRender ? Task.WhenAll(rendered, OwnContext.ConfigureInputRouterAsync()) : rendered;
     }
 
-    /// <summary>Focuses the input's control, answering whether the focus was asked of an element.</summary>
+    /// <summary>Focuses the input's control, answering whether the browser confirmed it.</summary>
     /// <param name="preventScroll">Whether the page stays where it is rather than scrolling the control into view.</param>
-    /// <remarks>Before the input is first drawn, once it is disposed, under a static render, while it is disabled and once its circuit is gone, nothing is asked and the answer is false.</remarks>
+    /// <remarks>Before the input is first drawn, once it is disposed, under a static render and while it is disabled, nothing is asked and the answer is false. It is false too once the circuit is gone, and where a dropped connection cut the request short, which ends as the next connection comes up and isn't asked again.</remarks>
     public async ValueTask<bool> FocusAsync(bool preventScroll = false)
     {
         if (IsDisposed || !RendererInfo.IsInteractive || !CanFocus)
@@ -319,19 +319,10 @@ public abstract class FormaInputBase<TValue> : InputBase<TValue>, IHandleAfterRe
     {
     }
 
-    /// <summary>Focuses the element of the input that takes the focus, its root unless it says otherwise, answering whether the focus was asked of an element.</summary>
+    /// <summary>Focuses the element of the input that takes the focus, its root unless it says otherwise, answering whether the browser confirmed it.</summary>
     /// <param name="preventScroll">Whether the page stays where it is rather than scrolling the element into view.</param>
-    protected virtual async ValueTask<bool> FocusControlAsync(bool preventScroll)
-    {
-        if (RootElement.Id is null)
-        {
-            return false;
-        }
-
-        await RootElement.FocusAsync(preventScroll);
-
-        return true;
-    }
+    protected virtual ValueTask<bool> FocusControlAsync(bool preventScroll)
+        => Context.TryFocusAsync(RootElement, preventScroll);
 
     // A component its renderer has disposed takes no further render.
     private Task HandleCultureChangedAsync()

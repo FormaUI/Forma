@@ -12,6 +12,9 @@ public static class InteropHold
     /// <summary>The rich text canvas's script giving the canvas the focus: <c>focus</c>, called with no arguments.</summary>
     public static readonly (string Function, string ArgumentsPattern) CanvasFocus = ("focus", """^\[\]$""");
 
+    /// <summary>Blazor's focus of an element, which a component's context asks for: <c>Blazor._internal.domWrapper.focus</c>, called with the element's reference and a page that scrolls to it.</summary>
+    public static readonly (string Function, string ArgumentsPattern) ElementFocus = ("Blazor._internal.domWrapper.focus", """^\[\{"__internalId":"[^"]+"\},false\]$""");
+
     /// <summary>The rich text canvas's script putting a link dialog's link in: <c>exec</c>, called with <c>createLink</c> first.</summary>
     public static readonly (string Function, string ArgumentsPattern) CanvasLink = ("exec", """^\["createLink",""");
 

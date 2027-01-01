@@ -301,7 +301,7 @@ public sealed partial class FormaEmojiPicker(IEmojiProvider? emojiProvider = nul
 
         if (_tabButtons.TryGetValue(groupId, out var button))
         {
-            await button.FocusAsync();
+            await Context.TryFocusAsync(button);
         }
     }
 

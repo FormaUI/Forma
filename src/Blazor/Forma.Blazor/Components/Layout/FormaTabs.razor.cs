@@ -126,7 +126,7 @@ public sealed partial class FormaTabs : FormaElementBase
 
         if (_tabButtons.TryGetValue(tab, out var button))
         {
-            await button.FocusAsync();
+            await Context.TryFocusAsync(button);
         }
     }
 

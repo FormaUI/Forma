@@ -340,7 +340,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
         }
 
         _focusedIndex = index;
-        await _optionElements[_focusedIndex].FocusAsync();
+        await Context.TryFocusAsync(_optionElements[_focusedIndex]);
     }
 
     /// <inheritdoc />

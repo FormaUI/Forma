@@ -114,10 +114,13 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     }
 
     /// <summary>Moves focus to the first item's handle.</summary>
-    public ValueTask FocusAsync()
-        => !Disabled && _items.Length > 0 && _handles.TryGetValue(ItemKey(_items[0]), out var handle)
-            ? handle.RootElement.FocusAsync()
-            : ValueTask.CompletedTask;
+    public async ValueTask FocusAsync()
+    {
+        if (!Disabled && _items.Length > 0 && _handles.TryGetValue(ItemKey(_items[0]), out var handle))
+        {
+            await Context.TryFocusAsync(handle.RootElement);
+        }
+    }
 
     private string HandleLabel(int index)
     {

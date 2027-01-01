@@ -68,7 +68,7 @@ public sealed partial class FormaExplorerSelectionBar : FormaComponentBase
         // closes, handing the focus back to its trigger.
         if (items.Count > 0 && RemoveButtons.TryGetValue(items[Math.Min(position, items.Count - 1)].Key, out var nextButton) && nextButton.RootElement is { } element)
         {
-            await element.FocusAsync();
+            await Context.TryFocusAsync(element);
         }
         else if (ReviewPopover is { IsOpen: true } popover)
         {
@@ -105,7 +105,7 @@ public sealed partial class FormaExplorerSelectionBar : FormaComponentBase
 
         if (View.ReviewsSelection() && ReviewButton?.RootElement is { } trigger)
         {
-            await trigger.FocusAsync();
+            await Context.TryFocusAsync(trigger);
         }
     }
 }

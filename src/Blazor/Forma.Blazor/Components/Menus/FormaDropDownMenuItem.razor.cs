@@ -84,8 +84,8 @@ public sealed partial class FormaDropDownMenuItem : FormaElementBase, IDisableab
     protected override void OnParametersSet()
         => _linkAddress = Context.GetAllowedAddress(Href, LinkAttributes.GetAddressKind(AdditionalAttributes));
 
-    internal ValueTask FocusAsync()
-        => RootElement.FocusAsync();
+    internal ValueTask<bool> FocusAsync()
+        => Context.TryFocusAsync(RootElement);
 
     private void HandleFocusIn()
         => Menu.SetFocusedItem(this);

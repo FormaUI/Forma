@@ -27,6 +27,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A component moves the focus through its context, which ends the request with the connection
+
+*January 1, 2027 · Decided by the maintainer, with its shape decided by a session carrying it out · Accepted · In force*
+
+- **Decision:**
+  - **A component moves the focus through `Context.TryFocusAsync`,** which honors `preventScroll` and answers whether
+    the browser confirmed the focus. The component analyzers refuse Blazor's own `FocusAsync` in the library's
+    components.
+  - **A request ends with the connection.** A focus a dropped connection cut short ends as the next connection comes
+    up, and one made as the circuit goes ends at once. Each answers false, is logged at `Debug`, and is never asked
+    again. A script that refuses the element and the runtime's own timeout reach the caller.
+  - **A component goes on after an interrupted focus,** as the data tree's set-up does.
+  - **The helper is an extension on `IComponentContext`,** rather than a member of it. The session chose this.
+- **Why:** Blazor's `ElementReference.FocusAsync` crosses outside the interop bases, so a drop left it waiting for the
+  runtime's 60-second timeout, and a component awaiting it in its set-up stayed disabled that long. A focus asked
+  again after a drop could take the focus from where the reader put it meanwhile. An extension leaves every host's and
+  test's implementation of the public interface compiling.
+- **Alternatives:** a member on `IComponentContext`, which breaks every implementation of the interface; calling
+  Blazor's internal focus function through the interop bases, which rests on an undocumented identifier; asking a
+  cut-short focus again once the connection returns.
+
 ## A click a component names is held until its scope registers, as its keys are
 
 *January 1, 2027 · Decided by the maintainer, with the delivery, the time limit and the data tree's part decided by a session carrying it out · Accepted · In force*
@@ -3684,6 +3705,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Focus, keyboard and pointer
 
+- [A component moves the focus through its context, which ends the request with the connection](#a-component-moves-the-focus-through-its-context-which-ends-the-request-with-the-connection)
 - [A click a component names is held until its scope registers, as its keys are](#a-click-a-component-names-is-held-until-its-scope-registers-as-its-keys-are)
 - [A reconnect notice that offers Reload gives Resume the focus](#a-reconnect-notice-that-offers-reload-gives-resume-the-focus)
 - [A check box no label encloses takes a finger's press around it](#a-check-box-no-label-encloses-takes-a-fingers-press-around-it)

@@ -499,6 +499,24 @@
         }
 
         [Fact]
+        public async Task Should_answer_false_once_the_connection_comes_back_after_a_drop_cut_its_focus_short_and_ask_it_once()
+        {
+            // Arrange — a focus whose answer the dropped connection never brings
+            using var ctx = new FormaInputBaseTests();
+            ctx.JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true);
+            var cut = RenderField(ctx);
+            var focusing = cut.InvokeAsync(() => cut.Instance.FocusAsync().AsTask());
+
+            // Act
+            JSConnection.Get(ctx.JSInterop.JSRuntime).Renew();
+            var asked = await focusing.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.False(asked);
+            Assert.Single(GetFocusCalls(ctx.JSInterop));
+        }
+
+        [Fact]
         public async Task Should_answer_false_without_asking_before_it_is_drawn()
         {
             // Arrange

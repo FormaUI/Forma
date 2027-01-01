@@ -185,17 +185,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     }
 
     // The textarea takes the focus the composer is given.
-    private async ValueTask<bool> FocusEditableAsync(bool preventScroll)
-    {
-        if (_textareaElement.Id is null)
-        {
-            return false;
-        }
-
-        await _textareaElement.FocusAsync(preventScroll);
-
-        return true;
-    }
+    private ValueTask<bool> FocusEditableAsync(bool preventScroll)
+        => Context.TryFocusAsync(_textareaElement, preventScroll);
 
     // What reads the document reads the reader's edits made before it, applied and committed, and the selection as it stands.
     private async Task<bool> SettleAsync()

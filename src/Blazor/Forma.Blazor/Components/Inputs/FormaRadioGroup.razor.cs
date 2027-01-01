@@ -151,14 +151,7 @@ public sealed partial class FormaRadioGroup<TValue> : FormaInputBase<TValue>, ID
             index = Options.ToList().FindIndex(option => !HasDisabledAttribute(option));
         }
 
-        if (index < 0 || _optionElements[index].Id is null)
-        {
-            return false;
-        }
-
-        await _optionElements[index].FocusAsync(preventScroll);
-
-        return true;
+        return index >= 0 && await Context.TryFocusAsync(_optionElements[index], preventScroll);
     }
 
     /// <inheritdoc />

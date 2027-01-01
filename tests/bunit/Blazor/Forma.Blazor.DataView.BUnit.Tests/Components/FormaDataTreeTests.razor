@@ -7,6 +7,7 @@
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
 @using Forma.Framework.Input.Pointer
+@using Forma.Framework.JavaScript.Interop
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
 
@@ -1305,6 +1306,32 @@
 
             // Assert
             Assert.Equal("Notes.txt", LastFocused(ctx, cut));
+        }
+
+        [Fact]
+        public async Task Should_ask_the_focus_of_a_removed_node_once_where_a_dropped_connection_cut_it_short()
+        {
+            // Arrange — Reports focused under the open Documents, and the browser's focus held, as a dropped connection never answers it
+            using var ctx = new FormaDataTreeTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var probe = new DomProbe<FocusState>(ctx);
+            var cut = await RenderOpenDocumentsAsync(ctx, probe);
+            await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[1]);
+            ctx.JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true);
+            var before = ctx.JSInterop.Invocations.Count(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
+            Replace(cut, entry => entry.Id is not (3 or 6));
+
+            // Act — the connection back, and the tree drawn again
+            JSConnection.Get(ctx.JSInterop.JSRuntime).Renew();
+            await loggerFactory.WaitForEntryAsync(entry => entry.Message.Contains("cut short by a dropped connection", StringComparison.Ordinal)).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Replace(cut, entry => entry.Id is not (3 or 6));
+
+            // Assert — the heir was asked for the focus once, and the tree went on without an error
+            Assert.Multiple(
+                () => Assert.Equal("Notes.txt", LastFocused(ctx, cut)),
+                () => Assert.Equal(before + 1, ctx.JSInterop.Invocations.Count(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
         [Fact]

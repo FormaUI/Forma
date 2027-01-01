@@ -116,10 +116,7 @@ public sealed partial class FormaToastContainer : FormaElementBase
             ? action.RootElement
             : _closeButtons.TryGetValue(heir.Id, out var close) ? close.RootElement : default;
 
-        if (control.Context is not null)
-        {
-            await control.FocusAsync();
-        }
+        await Context.TryFocusAsync(control);
     }
 
     private void ScheduleAutoRemoval()

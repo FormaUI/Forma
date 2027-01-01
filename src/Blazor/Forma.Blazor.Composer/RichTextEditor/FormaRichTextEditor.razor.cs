@@ -285,17 +285,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         => range is null ? null : new ComposerSelection { Start = range.Start, End = range.End };
 
     // The canvas takes the focus the composer is given.
-    private async ValueTask<bool> FocusEditableAsync(bool preventScroll)
-    {
-        if (_editorElement.Id is null)
-        {
-            return false;
-        }
-
-        await _editorElement.FocusAsync(preventScroll);
-
-        return true;
-    }
+    private ValueTask<bool> FocusEditableAsync(bool preventScroll)
+        => Context.TryFocusAsync(_editorElement, preventScroll);
 
     // What reads the document reads every edit the reader made in the canvas, its pause cut short.
     private async Task<bool> SettleAsync()

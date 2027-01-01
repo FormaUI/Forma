@@ -498,19 +498,10 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         return new DateTimeOffset(clock, timeZone.GetUtcOffset(clock));
     }
 
+    // The date comes first, so its trigger takes the focus the picker is given.
     /// <inheritdoc />
-    protected override async ValueTask<bool> FocusControlAsync(bool preventScroll)
-    {
-        // The date comes first, so its trigger takes the focus the picker is given.
-        if (DateBox?.TriggerElement is not { Id: not null } trigger)
-        {
-            return false;
-        }
-
-        await trigger.FocusAsync(preventScroll);
-
-        return true;
-    }
+    protected override ValueTask<bool> FocusControlAsync(bool preventScroll)
+        => DateBox is { } dateBox ? Context.TryFocusAsync(dateBox.TriggerElement, preventScroll) : ValueTask.FromResult(false);
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)

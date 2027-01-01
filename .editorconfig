@@ -538,4 +538,9 @@ dotnet_diagnostic.CA1062.severity = none
 # Disable "Class is never instantiated" warning in test projects
 resharper_class_never_instantiated_global_highlighting = none
 
+[src/Blazor/Forma.Blazor/Components/ComponentContextExtensions.cs]
+# Disable RS0030 - the context's focus is the one place a component calls Blazor's own focus of an element, which it awaits
+# while the connection lasts.
+dotnet_diagnostic.RS0030.severity = none
+
 # End of .editorconfig
