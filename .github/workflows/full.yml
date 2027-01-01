@@ -106,7 +106,7 @@ jobs:
 
       - name: Decide whether the run checks the commit
         id: plan
-        uses: AlonSoft-net/Dev-Workflows/actions/schedule-plan@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
+        uses: AlonSoft-net/Dev-Workflows/actions/schedule-plan@e31c280de4eaa3e89b26f4e903f934b035b0df87 # v1.0.0
         with:
           commit: ${{ steps.resolve.outputs.sha }}
 
@@ -289,7 +289,7 @@ jobs:
       # The action names the version, and keeps the packages with the run for the publish job.
       - name: Pack the tip build
         id: tip
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-pack@e31c280de4eaa3e89b26f4e903f934b035b0df87 # v1.0.0
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
@@ -313,6 +313,6 @@ jobs:
 
     steps:
       - name: Publish the tip build
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-publish@e31c280de4eaa3e89b26f4e903f934b035b0df87 # v1.0.0
         with:
           version: ${{ needs.tip-pack.outputs.version }}

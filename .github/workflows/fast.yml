@@ -65,7 +65,7 @@ jobs:
           "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Check the documents
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@120cdf4e874a7bb1a3acec5b057d1da8263ef1ce # v1.0.0-rc.11
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@e31c280de4eaa3e89b26f4e903f934b035b0df87 # v1.0.0
         with:
           release: ${{ steps.shipped.outputs.release }}
           pinned: ${{ steps.shipped.outputs.documents }}

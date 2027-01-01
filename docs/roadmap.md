@@ -44,6 +44,7 @@
 
 | # | Change | Target | Model time |
 | ---: | --- | --- | ---: |
+| 99 | Forma on Dev-Workflows `1.0.0`, its first stable release, taken in a commit of its own, as [the decision](decisions.md#100-rc10-carries-every-piece-of-agreed-work-and-its-candidate-waits-for-all-of-it) holds | `1.0.0-rc.10` | — |
 | 94 | [Request 104](requests.md#104-a-reconnect-notice-reloads-the-page-only-when-reload-is-pressed): the reconnect notice offers Reload, with Resume beside it, where the server can't bring the circuit back, and reloads only when Reload is pressed, as [the decision](decisions.md#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10) holds | `1.0.0-rc.10` | — |
 | 95 | The policy on grammatical gender in `forma-localizing`, and `FormaLanguageNotice`, the language notice a host shows, in English, Hebrew and Spanish, as [the decision](decisions.md#formas-texts-prefer-gender-neutral-wording-where-it-reads-naturally-and-forma-ships-a-language-notice) holds | `1.0.0-rc.10` | — |
 | 93 | A language picker's empty mark apart by 3:1 from its trigger, at rest, under the pointer and open, as from its menu, for [a host's request 100](requests.md#100-a-language-picker-takes-its-fields-width-and-its-empty-mark-reads-apart-from-the-letter-o), as [the decision](decisions.md#a-language-pickers-empty-mark-stands-apart-by-31-wherever-its-drawn-in-100-rc10) holds | — | — |

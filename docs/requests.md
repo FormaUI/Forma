@@ -3,7 +3,7 @@
 [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Decisions](decisions.md)
 
 The requests between Forma and other projects, as Dev-Workflows'
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.11/docs/requesting.md) sets out. They make one
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0/docs/requesting.md) sets out. They make one
 list, newest first, each under Forma's number, one sequence for the requests other projects filed with Forma and those
 Forma filed with other projects.
 

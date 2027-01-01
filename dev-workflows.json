@@ -1,4 +1,5 @@
 {
+    "name": "Forma",
     "watcher": {
         "schedules": [
             { "workflow": "full.yml", "period": "1d" },
