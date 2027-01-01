@@ -3,6 +3,8 @@ namespace Forma.Framework.JavaScript.Interop.Tests;
 using Forma.Framework.JavaScript.Interop;
 using Forma.Tests.Interop;
 
+using Microsoft.JSInterop;
+
 using Xunit;
 
 public sealed class JSConnectionTests
@@ -131,7 +133,7 @@ public sealed class JSConnectionTests
     public sealed class End
     {
         [Fact(Timeout = 10_000)]
-        public async Task Should_end_what_waits_on_the_connection()
+        public async Task Should_end_what_waits_on_the_connection_as_a_disconnection()
         {
             // Arrange — a call the browser never answers
             var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
@@ -142,13 +144,12 @@ public sealed class JSConnectionTests
             connection.End();
 
             // Assert
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
-            Assert.True(waiting.IsCanceled);
+            await Assert.ThrowsAsync<JSDisconnectedException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
             Assert.True(crossed.IsCancellationRequested);
         }
 
         [Fact(Timeout = 10_000)]
-        public async Task Should_end_a_call_the_runtime_stopped_waiting_for_while_its_connection_was_down()
+        public async Task Should_end_a_call_the_runtime_stopped_waiting_for_while_its_connection_was_down_as_a_disconnection()
         {
             // Arrange — a drop the circuit never comes back from
             var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
@@ -160,8 +161,7 @@ public sealed class JSConnectionTests
             connection.End();
 
             // Assert
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
-            Assert.True(waiting.IsCanceled);
+            await Assert.ThrowsAsync<JSDisconnectedException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
             Assert.True(crossed.IsCancellationRequested);
         }
     }

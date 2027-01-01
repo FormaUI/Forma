@@ -69,8 +69,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   - **The Server integration marks the connection down as the circuit's connection drops.** A call whose runtime
     timeout ends it while the connection is down waits on for the next connection, and ends cut short as that
     connection comes up, so a drop longer than the timeout is made good as a shorter one is.
-  - **The connection ends as its circuit closes,** so whatever waits on a connection that never comes back ends cut
-    short at once.
+  - **The connection ends as its circuit closes,** so whatever waits on a connection that never comes back ends at
+    once as the circuit's disconnection, and nothing waiting on it is made again.
   - **A call the runtime's timeout ends while the connection is up still fails,** as it did, since the browser had the
     call and didn't answer it.
   - The [DOM watcher and engine design](proposals/dom-watcher-engine-design.md#cleanup-and-reconnection) states the rule.
@@ -80,7 +80,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - **Alternatives:** giving every call a longer timeout, which only moves the limit a drop must outlast; telling a
   timeout from a drop by how long the call waited, which a slow browser on a live connection would pass for a drop;
   making every attach again on each reconnect, which [the recovery decision](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
-  turned down.
+  turned down; ending a closed circuit's waits cut short, which has each loop that makes a call again send one more
+  over a circuit that's gone.
 
 ## The file picker makes its input anew where a dropped connection cut its set-up short
 

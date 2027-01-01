@@ -120,7 +120,8 @@ connection ends its token, so whatever still waits on the connection that went e
 The Server integration marks the connection down as the circuit's connection drops. A call the
 runtime's timeout ends while the connection is down counts as cut short as the next connection comes
 up, so a drop longer than the timeout is made good as a shorter one is. The connection ends as its
-circuit closes, which ends whatever still waits on it.
+circuit closes, which ends whatever still waits on it with `JSDisconnectedException`, so nothing
+waiting on it is made again.
 
 A service that registers through a module's exports, as the input router does its scopes, attaches
 through `JSAttachments` to recover the same way. A runtime that never reconnects, as WebAssembly's or

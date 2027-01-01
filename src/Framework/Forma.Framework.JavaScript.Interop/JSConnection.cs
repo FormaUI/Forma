@@ -12,7 +12,8 @@ using Microsoft.JSInterop;
 /// whatever is still waiting on the connection that went ends at once, and an import, an attach or a release cut short is
 /// made again over the connection that came up. A call the runtime stops waiting for while its connection is down waits on
 /// for the connection after it, so a drop longer than the runtime's timeout cuts it short as a shorter one does. Ending
-/// the connection as its circuit closes ends whatever waits on it.
+/// the connection as its circuit closes ends whatever waits on it with <see cref="JSDisconnectedException"/>, so nothing
+/// waiting on it is made again.
 /// A runtime that never reconnects, as WebAssembly's or a web view's, keeps its first connection for its whole life.
 /// </remarks>
 public sealed class JSConnection
@@ -23,6 +24,9 @@ public sealed class JSConnection
 
     // Whether the current connection has gone down, which the connection after it coming up ends.
     private volatile bool _isDown;
+
+    // The token of the connection that ended as its circuit closed.
+    private CancellationToken _closed;
 
     private JSConnection()
     {
@@ -48,15 +52,19 @@ public sealed class JSConnection
     public void Renew()
         => Replace();
 
-    /// <summary>Ends the current connection as its circuit closes, ending whatever waits on it.</summary>
+    /// <summary>Ends the current connection as its circuit closes, ending whatever waits on it as the circuit's disconnection.</summary>
     public void End()
-        => Replace();
+    {
+        _closed = _current.Token;
+        Replace();
+    }
 
     /// <summary>Waits for <paramref name="call"/>, made over the connection whose token is <paramref name="connection"/>, while that connection lasts.</summary>
     /// <param name="call">The call.</param>
     /// <param name="connection">The token of the connection the call crosses.</param>
     /// <returns>The call's answer.</returns>
     /// <exception cref="OperationCanceledException">The connection after the one the call crosses came up before the call answered.</exception>
+    /// <exception cref="JSDisconnectedException">The circuit closed before the call answered.</exception>
     public async Task<TValue> WaitAsync<TValue>(Task<TValue> call, CancellationToken connection)
     {
         ArgumentNullException.ThrowIfNull(call);
@@ -70,6 +78,7 @@ public sealed class JSConnection
     /// <param name="call">The call.</param>
     /// <returns>The call's answer.</returns>
     /// <exception cref="OperationCanceledException">The connection after the current one came up before the call answered.</exception>
+    /// <exception cref="JSDisconnectedException">The circuit closed before the call answered.</exception>
     public Task<TValue> WaitAsync<TValue>(Task<TValue> call)
         => WaitAsync(call, Token);
 
@@ -77,6 +86,7 @@ public sealed class JSConnection
     /// <param name="call">The call.</param>
     /// <returns>A task that completes as the call does.</returns>
     /// <exception cref="OperationCanceledException">The connection after the current one came up before the call answered.</exception>
+    /// <exception cref="JSDisconnectedException">The circuit closed before the call answered.</exception>
     public Task WaitAsync(Task call)
         => WaitAsync(call, Token);
 
@@ -85,6 +95,7 @@ public sealed class JSConnection
     /// <param name="connection">The token of the connection the call crosses.</param>
     /// <returns>A task that completes as the call does.</returns>
     /// <exception cref="OperationCanceledException">The connection after the one the call crosses came up before the call answered.</exception>
+    /// <exception cref="JSDisconnectedException">The circuit closed before the call answered.</exception>
     public async Task WaitAsync(Task call, CancellationToken connection)
     {
         ArgumentNullException.ThrowIfNull(call);
@@ -97,15 +108,34 @@ public sealed class JSConnection
         {
             // The call goes on without a waiter, so a fault it meets later is observed here.
             _ = call.ContinueWith(static late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            ThrowIfClosed(connection);
 
             throw;
         }
         catch (OperationCanceledException) when (!connection.IsCancellationRequested && _isDown && connection == Token)
         {
             // The runtime stopped waiting for a call its connection's drop left unanswered, which ends cut short as the next connection comes up.
-            await Task.Delay(Timeout.Infinite, connection);
+            try
+            {
+                await Task.Delay(Timeout.Infinite, connection);
+            }
+            catch (OperationCanceledException)
+            {
+                ThrowIfClosed(connection);
+
+                throw;
+            }
 
             throw;
+        }
+    }
+
+    // A call whose circuit closed ends as a disconnection, so nothing waiting on it is made again.
+    private void ThrowIfClosed(CancellationToken connection)
+    {
+        if (connection == _closed)
+        {
+            throw new JSDisconnectedException("The circuit closed before the call was answered.");
         }
     }
 

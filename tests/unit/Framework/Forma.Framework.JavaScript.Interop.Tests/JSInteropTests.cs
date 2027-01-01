@@ -470,6 +470,29 @@ public sealed class JSInteropTests
         }
 
         [Fact]
+        public async Task Should_end_an_attach_whose_answer_a_closed_circuit_lost_without_attaching_again()
+        {
+            // Arrange — the browser made the instance, and the circuit closed before its answer came back
+            await using var made = new RecordingJSObjectReference((_, _) => null);
+            await using var remade = new RecordingJSObjectReference((_, _) => null);
+            var instances = new Queue<RecordingJSObjectReference>([made, remade]);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? instances.Dequeue() : null);
+            var js = CreateImporting(moduleReference);
+            await using var probe = new Probe(CreateEnvironment(js));
+            js.Attachments.LosesAnswers = true;
+            var attaching = probe.AttachAsync(default).AsTask();
+            js.Attachments.LosesAnswers = false;
+
+            // Act
+            JSConnection.Get(js).End();
+
+            // Assert
+            Assert.False(await attaching);
+            Assert.False(probe.IsAttached);
+            Assert.Equal([remade], instances);
+        }
+
+        [Fact]
         public async Task Should_attach_again_an_attach_a_dropped_connection_kept_from_the_browser()
         {
             // Arrange — the attach was lost on its way to the browser
