@@ -16,6 +16,7 @@ public interface IJSEnvironment : IJSRuntime
     JSTransferOptions TransferOptions { get; }
 
     /// <summary>The connection the owner's calls cross to the browser.</summary>
+    /// <remarks>The default is the environment's own connection, which nothing renews, marks down or ends. The Server integration follows the connection of the circuit's runtime, so an environment over that runtime answers <c>JSConnection.Get(runtime)</c>, as Forma's own does.</remarks>
     JSConnection Connection
         => JSConnection.Get(this);
 }
