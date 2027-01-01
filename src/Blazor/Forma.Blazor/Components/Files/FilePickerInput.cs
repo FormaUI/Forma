@@ -14,7 +14,8 @@ using Microsoft.JSInterop;
 /// A call crossing a connection that drops is never answered, so the set-up stands unconfirmed until the browser answers it:
 /// where the connection comes back first, the call or its answer was lost on the way, and the input reports the set-up cut
 /// short. A set-up the browser answered, and a drop after it, leave the input as it is, since the browser keeps its listener.
-/// A set-up the runtime stopped waiting for is still reported once the connection comes back.
+/// A set-up the runtime stopped waiting for is still reported once the connection comes back, and one whose circuit closed
+/// is never reported.
 /// </remarks>
 internal sealed class FilePickerInput : InputFile
 {
@@ -37,7 +38,15 @@ internal sealed class FilePickerInput : InputFile
             return;
         }
 
-        _renewal = JSConnection.Get(Runtime).Token.Register(() => _ = InvokeAsync(ReportCutShortAsync));
+        var connection = JSConnection.Get(Runtime);
+        var crossed = connection.Token;
+        _renewal = crossed.Register(() =>
+        {
+            if (connection.IsCutShort(crossed))
+            {
+                _ = InvokeAsync(ReportCutShortAsync);
+            }
+        });
 
         try
         {

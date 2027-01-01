@@ -317,6 +317,25 @@
         }
 
         [Fact]
+        public async Task Should_keep_its_input_as_its_circuit_closes_before_the_browser_answered_its_set_up()
+        {
+            // Arrange — the input's set-up unanswered as the circuit closes
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => Task.CompletedTask)" />);
+            var first = cut.FindComponent<InputFile>().Instance;
+
+            // Act
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).End);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(setUp.HeldCalls),
+                () => Assert.Same(first, cut.FindComponent<InputFile>().Instance));
+        }
+
+        [Fact]
         public async Task Should_keep_its_input_as_the_connection_comes_back_after_the_browser_answered_its_set_up()
         {
             // Arrange
