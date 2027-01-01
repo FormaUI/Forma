@@ -134,7 +134,7 @@ public sealed class JSConnection
 
             throw;
         }
-        catch (OperationCanceledException) when (connection == _closed)
+        catch (OperationCanceledException) when (IsClosed(connection))
         {
             // The call itself ended canceled as its circuit closed.
             ThrowIfClosed(connection);
@@ -146,11 +146,15 @@ public sealed class JSConnection
     // A call whose circuit closed ends as a disconnection, so nothing waiting on it is made again.
     private void ThrowIfClosed(CancellationToken connection)
     {
-        if (connection == _closed)
+        if (IsClosed(connection))
         {
             throw new JSDisconnectedException("The circuit closed before the call was answered.");
         }
     }
+
+    // A closed connection's token is canceled, so a token that never ends is never taken for one.
+    private bool IsClosed(CancellationToken connection)
+        => connection.IsCancellationRequested && connection == _closed;
 
     private void Replace()
     {

@@ -193,6 +193,19 @@ public sealed class JSConnectionTests
         }
 
         [Fact]
+        public async Task Should_end_a_canceled_call_whose_token_never_ends_as_canceled_while_no_circuit_closed()
+        {
+            // Arrange
+            var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
+
+            // Act
+            var waiting = connection.WaitAsync(Task.FromCanceled<int>(new CancellationToken(canceled: true)), CancellationToken.None);
+
+            // Assert
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        }
+
+        [Fact]
         public async Task Should_end_a_call_canceled_as_its_circuit_closed_as_a_disconnection()
         {
             // Arrange — a call canceled as its circuit closed
