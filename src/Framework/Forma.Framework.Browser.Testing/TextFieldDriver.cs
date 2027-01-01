@@ -351,6 +351,8 @@ public sealed class TextFieldDriver
 
         public int Revision { get; set; }
 
+        public (int Number, int Revision)? Write { get; set; }
+
         public bool BreaksNextReplacement { get; set; }
 
         public bool RefusesWrites { get; set; }
@@ -455,9 +457,18 @@ public sealed class TextFieldDriver
                 return Task.FromResult(CreateAnswer<int?>(null));
             }
 
-            field.Value = field.Sent = (string)invocation.Arguments[4]!;
+            // A write made again, as one whose answer a dropped connection lost, was taken once.
+            var number = (int)invocation.Arguments[5]!;
 
-            return Task.FromResult(CreateAnswer<int?>(++field.Revision));
+            if (field.Write is { } write && write.Number == number)
+            {
+                return Task.FromResult(CreateAnswer<int?>(write.Revision));
+            }
+
+            field.Value = field.Sent = (string)invocation.Arguments[4]!;
+            field.Write = (number, ++field.Revision);
+
+            return Task.FromResult(CreateAnswer<int?>(field.Revision));
         }
     }
 

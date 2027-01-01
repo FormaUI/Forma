@@ -27,6 +27,19 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A text field answers a write it took once, whatever the reader typed since
+
+*January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
+
+- **Decision:** each text .NET writes through a field carries a number of its own, and the field remembers the latest
+  write it took. A write a dropped connection cut short is made again under its number, and a field that had taken it
+  answers the revision it took it at rather than writing it over what the reader typed since.
+- **Why:** a write whose answer the drop lost was made again in full, so what the reader typed while the connection was
+  down was written over and the field's whole text, sent as the connection came back, was dropped as older than the
+  write.
+- **Alternatives:** sending the revision .NET's text stood at with each write and refusing one the field has passed,
+  which also refuses a write racing the reader's typing on a live connection, where .NET's text is meant to win.
+
 ## A call the runtime stops waiting for while its connection is down is cut short
 
 *January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
@@ -3729,6 +3742,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Text and suggestions
 
+- [A text field answers a write it took once, whatever the reader typed since](#a-text-field-answers-a-write-it-took-once-whatever-the-reader-typed-since)
 - [A text field's edits commit a change the field made before they listened](#a-text-fields-edits-commit-a-change-the-field-made-before-they-listened)
 - [Suggestions wait for a keyboard seen composing as it types](#suggestions-wait-for-a-keyboard-seen-composing-as-it-types)
 - [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)

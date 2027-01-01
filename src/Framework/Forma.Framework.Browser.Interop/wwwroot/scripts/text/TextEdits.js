@@ -23,6 +23,8 @@ export class TextEdits {
     #report;
     #text;
     #revision;
+    /** The owner's latest write the field took, by the number the owner gave it, with the revision the field then stood at. */
+    #write = null;
     /** Whether the field has committed every edit it sent. */
     #isCommitted = true;
     /** The edits of the reader's the field has sent that changed its text. */
@@ -69,6 +71,7 @@ export class TextEdits {
         if (predecessor) {
             this.#text = predecessor.#text;
             this.#revision = predecessor.#revision;
+            this.#write = predecessor.#write;
 
             if (predecessor.#element !== field) {
                 this.#source.write(predecessor.#textLeft ?? predecessor.#source.read());
@@ -166,14 +169,21 @@ export class TextEdits {
     /**
      * Writes a text of the owner's own into the field, returning the revision it stands at.
      * @param {string} text
+     * @param {number} number The number the owner gave the write.
      */
-    write(text) {
+    write(text, number) {
+        // A write made again, as one whose answer a dropped connection lost, was taken once, so what the reader typed since stays.
+        if (this.#write !== null && this.#write.number === number) {
+            return this.#write.revision;
+        }
+
         this.#source.write(text);
         this.#forgetInputBegun();
         this.#text = text;
         this.#count?.show();
+        this.#write = { number, revision: ++this.#revision };
 
-        return ++this.#revision;
+        return this.#revision;
     }
 
     /**

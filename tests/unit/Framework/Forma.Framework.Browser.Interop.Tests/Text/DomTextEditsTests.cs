@@ -891,6 +891,32 @@ public sealed class DomTextEditsTests
         }
 
         [Fact]
+        public async Task Should_make_a_write_a_dropped_connection_cut_short_again_under_the_number_it_was_first_made_with()
+        {
+            // Arrange — a write whose answer the drop lost, and a later write of another text
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "write" ? 1 : null);
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            await using var edits = await FollowAsync(engine, "Ada", Live, _ => Task.CompletedTask);
+            browser.Engine.Recorder.Hold("invoke");
+            var writing = edits.SyncAsync(Field, "Grace", Live);
+            browser.Engine.Recorder.Release("invoke");
+
+            // Act
+            JSConnection.Get(browser.Runtime).Renew();
+            await writing;
+            await edits.SyncAsync(Field, "Alan", Live);
+
+            // Assert
+            var writes = GetCommands(browser, "write");
+            Assert.Multiple(
+                () => Assert.Equal(["Grace", "Grace", "Alan"], writes.Select(write => (string?)write.Arguments[4])),
+                () => Assert.Equal(writes[0].Arguments[5], writes[1].Arguments[5]),
+                () => Assert.NotEqual(writes[1].Arguments[5], writes[2].Arguments[5]));
+        }
+
+        [Fact]
         public async Task Should_make_no_write_of_the_text_it_already_holds()
         {
             // Arrange

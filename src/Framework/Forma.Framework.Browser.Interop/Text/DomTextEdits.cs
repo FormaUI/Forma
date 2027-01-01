@@ -15,7 +15,8 @@ using Microsoft.AspNetCore.Components;
 /// is longer than the field's maximum length and the text .NET holds. A text of .NET's own is written
 /// through the field, which answers the revision it then stands at; the edits arriving meanwhile wait, and those it supersedes are dropped,
 /// one lost or still being read among them, with what they committed. A
-/// write the field has not taken is made once it is attached, and again as the connection comes back. Each change is handed to the
+/// write the field has not taken is made once it is attached, and again as the connection comes back, under the number it was first made
+/// with, so a field that had taken it answers the revision it took it at and keeps what the reader typed since. Each change is handed to the
 /// handler in turn, the next edit applied once the handler has finished with the last, so a change's work is done before the next arrives.
 /// A change an edit makes carries the selection the field held after that edit, and the one it held as the edit's first input began.
 /// The browser sends a field's edits in the order they happen and ahead of any action raised after them, so an action that settles the edits
@@ -43,6 +44,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     private int _receivedRevision;
     private string? _shownText;
     private string? _pendingText;
+    private int _writeNumber;
     private bool _isApplying;
     private bool _isWriting;
     private bool _needsReplacement;
@@ -130,6 +132,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             _pendingText = text ?? string.Empty;
             _shownText = text;
+            _writeNumber++;
         }
         else if (_pendingText is null && text is not null)
         {
@@ -344,9 +347,9 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             while (!IsDisposed && _registration.IsActive && _pendingText is { } text)
             {
                 var connection = _session.Connection;
-                var revision = await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.NullableInt32, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "write", text);
+                var revision = await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.NullableInt32, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "write", text, _writeNumber);
 
-                // A write the browser hadn't answered as its connection went is made again over the next.
+                // A write the browser hadn't answered as its connection went is made again over the next, under its number, so a field that took it answers where it took it.
                 if (revision is not { } writtenRevision)
                 {
                     if (connection.IsCancellationRequested)

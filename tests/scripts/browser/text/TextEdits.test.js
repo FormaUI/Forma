@@ -379,7 +379,7 @@ describe('TextEdits', () => {
             const textEdits = follow({ count: { output: 'count', maxLength: null } });
             type('Hello');
 
-            textEdits.write('');
+            textEdits.write('', 1);
 
             expect(document.querySelector('#count').textContent).toBe('0');
         });
@@ -398,7 +398,7 @@ describe('TextEdits', () => {
             const report = vi.fn().mockResolvedValue(undefined);
             const textEdits = follow({ text: 'Ada', revision: 2 }, { report });
 
-            const revision = textEdits.write('ADA');
+            const revision = textEdits.write('ADA', 1);
             type('ADA!');
 
             expect(revision).toBe(3);
@@ -406,6 +406,41 @@ describe('TextEdits', () => {
             expect(sent(report)).toEqual([{ revision: 4, start: 3, removed: 0, inserted: '!', isCommit: false }]);
         });
 
+        it('answers a write made again under its number with the revision it took it at, keeping what the reader typed since', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const textEdits = follow({ text: 'Ada', revision: 2 }, { report });
+            const revision = textEdits.write('ADA', 1);
+            type('ADA!');
+
+            const revisionAgain = textEdits.write('ADA', 1);
+
+            expect(revisionAgain).toBe(revision);
+            expect(document.querySelector('#field').value).toBe('ADA!');
+        });
+
+        it('answers a write its predecessor took with the revision the predecessor took it at', () => {
+            const predecessor = follow({ text: 'Ada', revision: 2 });
+            const revision = predecessor.write('ADA', 1);
+            type('ADA!');
+            predecessor.dispose();
+            const textEdits = follow({ text: 'Ada', revision: 2 }, { predecessor });
+
+            const revisionAgain = textEdits.write('ADA', 1);
+
+            expect(revisionAgain).toBe(revision);
+            expect(document.querySelector('#field').value).toBe('ADA!');
+        });
+        it('writes a write of another number over what the reader typed', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const textEdits = follow({ text: 'Ada', revision: 2 }, { report });
+            textEdits.write('ADA', 1);
+            type('ADA!');
+
+            const revision = textEdits.write('Grace', 2);
+
+            expect(revision).toBe(5);
+            expect(document.querySelector('#field').value).toBe('Grace');
+        });
         it('sends its whole text where its owner\'s stands at another revision', () => {
             const report = vi.fn().mockResolvedValue(undefined);
             const textEdits = follow({}, { report });
@@ -617,7 +652,7 @@ describe('TextEdits', () => {
             source.caret = { start: 3, end: 3 };
             canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
             canvas.dispatchEvent(new Event('input', { bubbles: true }));
-            textEdits.write('<p>Alan</p>');
+            textEdits.write('<p>Alan</p>', 1);
             source.html = '<p>Alan!</p>';
             source.commit();
 
@@ -809,7 +844,7 @@ describe('TextEdits', () => {
             const { canvas, source } = provideCanvas();
             const textEdits = follow({ sendsOnInput: false }, {}, canvas);
 
-            textEdits.write('<p>Notes</p>');
+            textEdits.write('<p>Notes</p>', 1);
 
             expect(source.html).toBe('<p>Notes</p>');
         });
