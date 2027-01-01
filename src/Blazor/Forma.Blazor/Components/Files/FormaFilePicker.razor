@@ -7,7 +7,7 @@
      style="@RootStyle"
      @attributes="AdditionalAttributes"
      @ref="RootElement"
-     aria-busy="@_isBusy">
+     aria-busy="@(_isBusy ? "true" : null)">
     <label @ref="_dropZoneElement" class="forma-file-picker-drop-zone">
         @FileInput
         <span class="forma-file-picker-icon" aria-hidden="true"><FormaIcon Icon="Glyph.CloudUpload" Size="IconSize.Display" /></span>

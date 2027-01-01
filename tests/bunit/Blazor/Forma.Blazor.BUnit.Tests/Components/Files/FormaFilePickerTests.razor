@@ -270,6 +270,25 @@
             // Assert
             Assert.Equal(content, readBack);
         }
+
+        [Fact]
+        public async Task Should_mark_itself_busy_while_the_host_reads_the_files_it_handed_over_and_not_once_it_has()
+        {
+            // Arrange
+            using var ctx = new FormaFilePickerTests();
+            var reading = new TaskCompletionSource();
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => reading.Task)" />);
+            var input = cut.FindComponent<InputFile>();
+
+            // Act
+            var choice = cut.InvokeAsync(() => input.Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([new FakeBrowserFile("cover.jpg", "cover", "image/jpeg")])));
+            var whileReading = cut.Find(".forma-file-picker").GetAttribute("aria-busy");
+            reading.SetResult();
+            await choice;
+
+            // Assert
+            Assert.Equal(["true", null], [whileReading, cut.Find(".forma-file-picker").GetAttribute("aria-busy")]);
+        }
     }
 
     public sealed class Recovery
