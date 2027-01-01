@@ -46,6 +46,10 @@
   the clicks its routes take in in its `data-forma-route-clicks` attribute, and the router holds them with the keys a
   component names, as [the input router design](docs/proposals/input-router-design.md#input-before-a-scope-registers)
   sets out. `InputRegistration.GetRouteClicks` gives them for a profile.
+- **`FormaFilePicker` and `FormaImagePicker` take a file once a dropped connection is back.** A connection that
+  dropped as the picker's file input set itself up left an input that took a file browsed or dropped and never handed
+  it over. As the connection comes back, the picker makes the input anew, and a focus the input held moves to the new
+  one.
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
   trigger by 3:1, at rest, under the pointer and open, as it does from the menu. The part of the circle a fill leaves
   is tinted with 70% of the mark's color, up from 60%.

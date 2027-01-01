@@ -2,6 +2,7 @@
 @using Bunit.TestDoubles
 @using Forma.Blazor.Components.Files
 @using Forma.Framework.Files
+@using Forma.Framework.JavaScript.Interop
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.Extensions.Logging
 
@@ -268,6 +269,143 @@
 
             // Assert
             Assert.Equal(content, readBack);
+        }
+    }
+
+    public sealed class Recovery
+    {
+        private const string InputSetUp = "Blazor._internal.InputFile.init";
+
+        [Fact]
+        public async Task Should_make_its_input_anew_once_the_connection_comes_back_before_the_browser_answered_its_set_up()
+        {
+            // Arrange — the input's set-up unanswered, as a connection that dropped loses it
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => Task.CompletedTask)" />);
+            var first = cut.FindComponent<InputFile>().Instance;
+
+            // Act
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+
+            // Assert — a second input, which sets itself up over the connection that came back, in the first one's place
+            Assert.Multiple(
+                () => Assert.Equal(2, setUp.HeldCalls.Count),
+                () => Assert.NotSame(first, cut.FindComponent<InputFile>().Instance),
+                () => Assert.Single(cut.FindAll("input[type=file]")),
+                () => Assert.True(cut.Find("input[type=file]").HasAttribute("data-focus-heir")));
+        }
+
+        [Fact]
+        public async Task Should_keep_its_input_as_the_connection_comes_back_after_the_browser_answered_its_set_up()
+        {
+            // Arrange
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => Task.CompletedTask)" />);
+            var first = cut.FindComponent<InputFile>().Instance;
+            await cut.InvokeAsync(setUp.SetVoidResult);
+
+            // Act
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(setUp.HeldCalls),
+                () => Assert.Same(first, cut.FindComponent<InputFile>().Instance));
+        }
+
+        [Fact]
+        public async Task Should_keep_its_input_whose_files_the_host_holds_though_the_browser_never_answered_its_set_up()
+        {
+            // Arrange — a file chosen through the input, whose set-up's answer was lost as its listener handed the choice over
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var selections = new List<IReadOnlyList<IBrowserFile>>();
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(files => selections.Add(files))" />);
+            var input = cut.FindComponent<InputFile>();
+            await cut.InvokeAsync(() => input.Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([new FakeBrowserFile("cover.jpg", "cover", "image/jpeg")])));
+
+            // Act
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+
+            // Assert — the same input, through which the host reads the file it holds
+            Assert.Multiple(
+                () => Assert.Single(setUp.HeldCalls),
+                () => Assert.Same(input.Instance, cut.FindComponent<InputFile>().Instance),
+                () => Assert.Equal("cover.jpg", Assert.Single(Assert.Single(selections)).Name));
+        }
+
+        [Fact]
+        public async Task Should_keep_its_input_while_the_host_reads_the_files_it_handed_over()
+        {
+            // Arrange — the host still reading the files as the connection comes back
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var reading = new TaskCompletionSource();
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => reading.Task)" />);
+            var input = cut.FindComponent<InputFile>();
+            var choice = cut.InvokeAsync(() => input.Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([new FakeBrowserFile("cover.jpg", "cover", "image/jpeg")])));
+            Assert.True(cut.Find(".forma-file-picker").HasAttribute("aria-busy"));
+
+            // Act
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+            reading.SetResult();
+            await choice;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(setUp.HeldCalls),
+                () => Assert.Same(input.Instance, cut.FindComponent<InputFile>().Instance));
+        }
+
+        [Fact]
+        public async Task Should_hand_a_choice_over_once_after_making_its_input_anew_as_the_connection_came_back_twice()
+        {
+            // Arrange — the set-up unanswered across two returns of the connection
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var selections = new List<IReadOnlyList<IBrowserFile>>();
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(files => selections.Add(files))" />);
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+            await cut.InvokeAsync(setUp.SetVoidResult);
+
+            // Act
+            cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("Hello", "notes.txt", contentType: "text/plain"));
+
+            // Assert — one input, made anew at each return, which hands the choice over once
+            Assert.Multiple(
+                () => Assert.Equal(3, setUp.HeldCalls.Count),
+                () => Assert.Single(cut.FindComponents<InputFile>()),
+                () => Assert.Equal("notes.txt", Assert.Single(Assert.Single(selections)).Name));
+        }
+
+        [Fact]
+        public async Task Should_make_its_input_anew_only_once_its_focus_hand_off_is_attached()
+        {
+            // Arrange — the drop zone still attaching, behind the input router's configuration, as the connection comes back
+            using var ctx = new FormaFilePickerTests();
+            var setUp = new HeldVoidCallHandler(InputSetUp);
+            ctx.JSInterop.AddInvocationHandler(setUp);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => Task.CompletedTask)" />);
+            await cut.InvokeAsync(JSConnection.Get(ctx.JSInterop.JSRuntime).Renew);
+            var waiting = setUp.HeldCalls.Count;
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, waiting),
+                () => Assert.Equal(2, setUp.HeldCalls.Count));
         }
     }
 

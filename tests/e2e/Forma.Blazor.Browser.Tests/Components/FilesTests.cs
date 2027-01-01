@@ -49,6 +49,57 @@ public sealed partial class FilesTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("notes.txt (5 bytes)");
             await Assertions.Expect(zone).Not.ToContainClassAsync("forma-file-picker-dragging");
         }
+
+        [Theory]
+        [MemberData(nameof(DroppableRuntimes), MemberType = typeof(FilesTests))]
+        public async Task Should_take_a_file_browsed_and_one_dropped_once_the_connection_that_cut_its_input_s_set_up_short_is_back(string runtime)
+        {
+            // Arrange — the input's set-up lost on its way as the connection drops
+            var (context, page, server) = await OpenCuttingSetUpShortAsync(host, runtime, "file-picker");
+            await using var _ = context;
+            var input = page.Locator("#check input[type=file]");
+            await input.EvaluateAsync("input => { input.formaLost = true; }");
+
+            // Act
+            await DropAndReconnectAsync(page, server);
+
+            // Assert — an input in the lost one's place, which Blazor sets up, taking a file browsed
+            await WaitForFileInputAsync(page, "#check input[type=file]");
+            Assert.False(await input.EvaluateAsync<bool>("input => input.formaLost === true"));
+            await input.SetInputFilesAsync(CreateTextFile());
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("notes.txt (5 bytes)");
+
+            // Act — the connection dropped again once the input was set up
+            await input.EvaluateAsync("input => { input.formaSetUp = true; }");
+            await DropAndReconnectAsync(page, server);
+
+            // Assert — the same input, taking a file dropped on its zone
+            await WaitForInputRouteAsync(page, "#check .forma-file-picker-drop-zone", "file-picker.drop");
+            await DropFileAsync(page.Locator("#check .forma-file-picker-drop-zone"), "later.txt", "Later");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("later.txt (5 bytes)");
+            Assert.True(await input.EvaluateAsync<bool>("input => input.formaSetUp === true"));
+            await Assertions.Expect(page.Locator("#check input[type=file]")).ToHaveCountAsync(1);
+        }
+
+        [Theory]
+        [MemberData(nameof(DroppableRuntimes), MemberType = typeof(FilesTests))]
+        public async Task Should_hand_the_focus_its_input_held_to_the_input_made_anew_once_the_connection_is_back(string runtime)
+        {
+            // Arrange — the input holding the focus while its set-up is lost
+            var (context, page, server) = await OpenCuttingSetUpShortAsync(host, runtime, "file-picker");
+            await using var _ = context;
+            var input = page.Locator("#check input[type=file]");
+            await FocusWhenEnabledAsync(input);
+            await input.EvaluateAsync("input => { input.formaLost = true; }");
+
+            // Act
+            await DropAndReconnectAsync(page, server);
+
+            // Assert
+            await WaitForFileInputAsync(page, "#check input[type=file]");
+            Assert.False(await input.EvaluateAsync<bool>("input => input.formaLost === true"));
+            await ExpectFocusedAsync(page, input);
+        }
     }
 
     public sealed class FileUploader(BrowserHost host)
@@ -383,6 +434,65 @@ public sealed partial class FilesTests
             await Assertions.Expect(page.Locator("#check .forma-image-picker-name")).ToHaveTextAsync("pixel.png");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("pixel.png (68 bytes)");
         }
+
+        [Theory]
+        [MemberData(nameof(DroppableRuntimes), MemberType = typeof(FilesTests))]
+        public async Task Should_take_the_image_picked_once_the_connection_that_cut_its_input_s_set_up_short_is_back_leaving_a_focus_moved_away_where_it_went(string runtime)
+        {
+            // Arrange — the input's set-up lost, and the focus the input held moved on to the page's clear before the connection is back
+            var (context, page, server) = await OpenCuttingSetUpShortAsync(host, runtime, "image-picker");
+            await using var _ = context;
+            var input = page.Locator("#check input[type=file]");
+            await FocusWhenEnabledAsync(input);
+            await FocusWhenEnabledAsync(page.Locator("#clear"));
+
+            // Act
+            await DropAndReconnectAsync(page, server);
+
+            // Assert — the focus where the reader moved it, and the input made anew taking the image
+            await WaitForFileInputAsync(page, "#check input[type=file]");
+            await ExpectFocusedAsync(page, page.Locator("#clear"));
+            await input.SetInputFilesAsync(new FilePayload { Name = "pixel.png", MimeType = "image/png", Buffer = PixelImage });
+            await Assertions.Expect(page.Locator("#check .forma-image-picker-name")).ToHaveTextAsync("pixel.png");
+            await Assertions.Expect(page.Locator("#check img[data-forma-preview]")).ToHaveAttributeAsync("src", ObjectAddressPattern());
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("pixel.png (68 bytes)");
+        }
+    }
+
+    /// <summary>The runtimes whose circuit's connection a check drops: the Server's, in Chromium and in WebKit.</summary>
+    public static TheoryData<string> DroppableRuntimes { get; } = [.. ((string[])["server", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+
+    // Opens the check page at the path with the circuit's connection carried through a route the check drops, Blazor's waits between its
+    // attempts to reconnect held, and the first set-up of Blazor's file input lost on its way, as a connection that drops loses it.
+    private static async Task<(IBrowserContext Context, IPage Page, DroppableServer Server)> OpenCuttingSetUpShortAsync(BrowserHost host, string runtime, string path)
+    {
+        var server = new DroppableServer();
+        var (context, page) = await OpenAsync(host, runtime, path, async page =>
+        {
+            await TimerHold.InstallAsync(page, "blazor.web");
+            await InteropHold.InstallLossAsync(page, InteropHold.FileInputSetUp);
+            await server.CarryAsync(page);
+        });
+        await WaitForPageStateAsync(page, "() => ({ isReached: globalThis.formaCountLostScriptCalls() > 0, description: 'the page lost no set-up' })", null, "The file input's set-up wasn't lost");
+
+        return (context, page, server);
+    }
+
+    // Drops the circuit's connection, and brings it back once Blazor shows the page reconnecting.
+    private static async Task DropAndReconnectAsync(IPage page, DroppableServer server)
+    {
+        await server.DropAsync();
+        await Assertions.Expect(page.Locator("#components-reconnect-modal")).ToContainClassAsync("components-reconnect-show");
+        server.Restore();
+        Assert.True(await page.EvaluateAsync<bool>("() => Blazor.reconnect()"));
+    }
+
+    private static async Task DropFileAsync(ILocator zone, string name, string text)
+    {
+        var transfer = await zone.Page.EvaluateHandleAsync("([name, text]) => { const transfer = new DataTransfer(); transfer.items.add(new File([text], name, { type: 'text/plain' })); return transfer; }", new[] { name, text });
+        await zone.DispatchEventAsync("dragenter", new { dataTransfer = transfer });
+        await zone.DispatchEventAsync("dragover", new { dataTransfer = transfer });
+        await zone.DispatchEventAsync("drop", new { dataTransfer = transfer });
     }
 
     private static FilePayload CreateTextFile()

@@ -473,6 +473,17 @@ describe('FocusInteraction handing on from an element that goes away', () => {
         expect(document.activeElement?.id).toBe('second');
     });
 
+    it('hands on the focus an element held as the surface attached, as a surface attached again after a dropped connection', () => {
+        focus('first');
+        start();
+
+        document.querySelector('#second').setAttribute('data-heir', '');
+        document.querySelector('#first').remove();
+        mutations.flush();
+
+        expect(document.activeElement?.id).toBe('second');
+    });
+
     it('hands the focus to the surface itself where the surface is marked', () => {
         start();
         focus('first');

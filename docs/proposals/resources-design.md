@@ -25,6 +25,12 @@ without any of them knowing where bytes live.
   so a click anywhere opens the dialog with no script; the DOM exposes file drag and drop
   only through its own `drop` event, so a module assigns the dropped files onto the input
   and dispatches `change`, and nothing downstream knows which happened.
+- **The input outlasts a dropped connection.** Blazor's `InputFile` attaches its listener
+  once, on its first render. Where the connection comes back before the browser answered
+  that set-up, the picker makes the input anew, which sets itself up over the connection
+  that came back, and a focus the input held passes to the new one. An input that has
+  handed a choice over stays, since its listener is there and the host reads its files
+  through it.
 - **Rejects are reported, never thrown, and judged one by one.** Size, count and type are
   validated in the component; a five-file drop against a cap of two yields two accepted
   and three rejected rather than losing the batch, and a picker that allows one file caps

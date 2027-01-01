@@ -18,6 +18,10 @@ export class FocusRecovery {
         this.#target = target;
         this.#heir = heir;
 
+        // A surface attached again, as after a dropped connection, already holds the focus the reader gave it.
+        const activeElement = target.ownerDocument.activeElement;
+        this.#heldElement = activeElement !== null && target.contains(activeElement) ? activeElement : null;
+
         const signal = this.#abort.signal;
         target.addEventListener('focusin', event => { this.#heldElement = event.target; }, { signal });
 

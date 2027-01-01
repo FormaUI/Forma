@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.Files;
 
+using Forma.Framework.Browser;
+using Forma.Framework.Browser.Interop;
 using Forma.Framework.Browser.Interop.Behaviors;
 using Forma.Framework.Css;
 using Forma.Framework.Files;
@@ -14,6 +16,11 @@ public sealed partial class FormaFilePicker : FormaElementBase
 {
     private const string DraggingClass = "forma-file-picker-dragging";
     private const string DropAction = "file-picker.drop";
+
+    private const string HeirAttribute = "data-focus-heir";
+
+    // The file input carries the mark, so a focus it held as it was made anew goes to the new one.
+    private static readonly FocusInteractionOptions RecoveryOptions = new() { HeirAttribute = HeirAttribute };
 
     /// <summary>The files the picker accepts.</summary>
     [Parameter] public FilePickerOptions Options { get; set; } = FilePickerOptions.Default;
@@ -34,6 +41,17 @@ public sealed partial class FormaFilePicker : FormaElementBase
 
     private bool _isAttached;
 
+    private bool _isAttaching;
+
+    // The file input's generation, which moves on to make the input anew.
+    private int _inputGeneration;
+
+    // Whether the current input has handed a choice over, which shows its listener is there, and whose files read through it.
+    private bool _hasInputChanged;
+
+    // An input whose set-up was cut short while the picker attached, made anew once the hand-off of its focus is there.
+    private bool _isInputRemakePending;
+
     private bool _isClearPending;
 
     private ElementReference _dropZoneElement;
@@ -41,6 +59,8 @@ public sealed partial class FormaFilePicker : FormaElementBase
     private bool _isBusy;
 
     private FileDropZone _fileDropZone = default!;
+
+    private DomInteraction<FocusInteractionOptions>? _focusRecovery;
 
     private readonly List<RejectedFile> _rejections = [];
 
@@ -56,6 +76,23 @@ public sealed partial class FormaFilePicker : FormaElementBase
     // A static render hands the files to no one, so its input takes none.
     private bool IsInputDisabled
         => _isBusy || !RendererInfo.IsInteractive;
+
+    // Blazor's file input, made anew under the next generation where a dropped connection cut its set-up short, and marked as the heir
+    // the focus it held goes to.
+    private RenderFragment FileInput
+        => builder =>
+        {
+            builder.OpenComponent<FilePickerInput>(0);
+            builder.SetKey(_inputGeneration);
+            builder.AddComponentParameter(1, "class", "forma-file-picker-input");
+            builder.AddComponentParameter(2, "accept", Options.Accept);
+            builder.AddComponentParameter(3, "multiple", Options.AllowMultipleFiles);
+            builder.AddComponentParameter(4, "disabled", IsInputDisabled);
+            builder.AddComponentParameter(5, HeirAttribute, true);
+            builder.AddComponentParameter(6, nameof(FilePickerInput.OnChange), EventCallback.Factory.Create<InputFileChangeEventArgs>(this, HandleChangeAsync));
+            builder.AddComponentParameter(7, nameof(FilePickerInput.OnSetUpCutShort), EventCallback.Factory.Create(this, HandleInputSetUpCutShort));
+            builder.CloseComponent();
+        };
 
     /// <inheritdoc />
     protected override void OnInitialized()
@@ -84,10 +121,30 @@ public sealed partial class FormaFilePicker : FormaElementBase
         {
             // Claimed before the await, so a render arriving mid-call attaches no second drop zone.
             _isAttached = true;
+            _isAttaching = true;
 
-            // The drop is a route the script declares itself, so the host's policy reaches the router before it does.
-            await InputRouter.ConfigureAsync();
-            _isAttached = await _fileDropZone.AttachAsync(_dropZoneElement, DropAction, DraggingClass);
+            try
+            {
+                // The drop is a route the script declares itself, so the host's policy reaches the router before it does.
+                await InputRouter.ConfigureAsync();
+                _isAttached = await _fileDropZone.AttachAsync(_dropZoneElement, DropAction, DraggingClass);
+
+                // The focus hand-off stands before the input is made anew, which waits for it.
+                if (firstRender)
+                {
+                    _focusRecovery = await Context.DomEngine.GetElement(_dropZoneElement).Focus.AttachAsync(RecoveryOptions);
+                }
+            }
+            finally
+            {
+                _isAttaching = false;
+            }
+
+            if (_isInputRemakePending && !IsDisposed)
+            {
+                RemakeInput();
+                StateHasChanged();
+            }
         }
 
         // A clear asked for before the script attached waits for it, so a file chosen as the page loads is still let go of.
@@ -131,8 +188,36 @@ public sealed partial class FormaFilePicker : FormaElementBase
         StateHasChanged();
     }
 
+    // A set-up cut short is made again by making the input anew, unless the input has handed a choice over, which its listener made.
+    private void HandleInputSetUpCutShort()
+    {
+        if (_hasInputChanged)
+        {
+            return;
+        }
+
+        if (_isAttaching)
+        {
+            _isInputRemakePending = true;
+        }
+        else
+        {
+            RemakeInput();
+        }
+    }
+
+    private void RemakeInput()
+    {
+        _isInputRemakePending = false;
+        _hasInputChanged = false;
+        _inputGeneration++;
+        FilePickerLog.InputRemade(Context.Logger, Context.RuntimeId);
+    }
+
     private async Task HandleChangeAsync(InputFileChangeEventArgs args)
     {
+        _hasInputChanged = true;
+
         // A choice made after a clear still waiting on the script is the one the input keeps.
         _isClearPending = false;
         _rejections.Clear();
@@ -231,6 +316,12 @@ public sealed partial class FormaFilePicker : FormaElementBase
     protected override async ValueTask DisposeAsyncCore()
     {
         await _fileDropZone.DisposeAsync();
+
+        if (_focusRecovery is not null)
+        {
+            await _focusRecovery.DisposeAsync();
+        }
+
         await base.DisposeAsyncCore();
     }
 }

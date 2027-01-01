@@ -33,9 +33,13 @@ public static class InteropHold
     /// <summary>The DOM watcher's report to its owner in .NET that the reader left the element whose focus it watches: <c>NotifyAsync</c>, with a focus state that isn't within.</summary>
     public static readonly (string Method, string ArgumentsPattern) FocusLeaving = ("NotifyAsync", "\"isWithin\":false");
 
+    /// <summary>Blazor's file input setting itself up on its input element: <c>Blazor._internal.InputFile.init</c>, called with the input's callbacks and the element.</summary>
+    public static readonly (string Function, string ArgumentsPattern) FileInputSetUp = ("Blazor._internal.InputFile.init", "");
+
     // Wraps each dispatcher Blazor attaches as it publishes its interop module. Toward the page's scripts it holds until the release the
     // calls to the functions named whose arguments, as the JSON the runtime sends, match the pattern, or, where no function is named,
-    // every call made once the check page's runtime marker reads interactive. Toward .NET it holds the calls to the method named, noting
+    // every call made once the check page's runtime marker reads interactive; or it loses the first call to the function named whose
+    // arguments match, running and answering it never. Toward .NET it holds the calls to the method named, noting
     // each call the page's scripts make to .NET and whether .NET has answered it.
     private const string HoldingCalls = """
         ((direction, name, argumentsPattern) => {
@@ -43,6 +47,9 @@ public static class InteropHold
             const names = name === null ? null : [].concat(name);
             const isInteractive = () => / True$/.test(document.getElementById('runtime')?.textContent ?? '');
             const isScriptCallHeld = (identifier, argsJson) => direction === 'script' && (names === null ? isInteractive() : names.includes(identifier) && held.test(argsJson));
+            let lostScriptCallCount = 0;
+            globalThis.formaCountLostScriptCalls = () => lostScriptCallCount;
+            const isScriptCallLost = (identifier, argsJson) => direction === 'lose' && lostScriptCallCount === 0 && names.includes(identifier) && held.test(argsJson);
             const describe = args => {
                 try {
                     return JSON.stringify(args) ?? '';
@@ -73,6 +80,12 @@ public static class InteropHold
                         const dispatcher = attachDispatcher.apply(this, args);
                         const beginInvoke = dispatcher.beginInvokeJSFromDotNet;
                         dispatcher.beginInvokeJSFromDotNet = function (asyncHandle, identifier, argsJson, ...rest) {
+                            if (isScriptCallLost(identifier, argsJson)) {
+                                lostScriptCallCount++;
+
+                                return undefined;
+                            }
+
                             if (!isScriptCallHeld(identifier, argsJson)) {
                                 return beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest);
                             }
@@ -112,6 +125,27 @@ public static class InteropHold
         ArgumentNullException.ThrowIfNull(page);
 
         return page.AddInitScriptAsync($"{HoldingCalls}('script', {JsonSerializer.Serialize(call.Function)}, {JsonSerializer.Serialize(call.ArgumentsPattern)});");
+    }
+
+    /// <summary>Loses the first call <paramref name="page"/>'s runtime makes to <paramref name="call"/>'s function with arguments its pattern matches, which the page never runs and never answers, as a connection that drops loses a call on its way, and lets every later call through.</summary>
+    /// <param name="page">The page, before it opens the check.</param>
+    /// <param name="call">The function and the pattern the JSON of its arguments matches, as <see cref="FileInputSetUp"/>.</param>
+    /// <returns>A task that completes once the page loses the call.</returns>
+    public static Task InstallLossAsync(IPage page, (string Function, string ArgumentsPattern) call)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.AddInitScriptAsync($"{HoldingCalls}('lose', {JsonSerializer.Serialize(call.Function)}, {JsonSerializer.Serialize(call.ArgumentsPattern)});");
+    }
+
+    /// <summary>The number of calls into a script <paramref name="page"/>'s runtime made that <see cref="InstallLossAsync"/> lost.</summary>
+    /// <param name="page">The page, losing a call into its scripts.</param>
+    /// <returns>A task whose result is the number lost.</returns>
+    public static Task<int> CountLostScriptCallsAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.EvaluateAsync<int>("() => globalThis.formaCountLostScriptCalls()");
     }
 
     /// <summary>Holds every call <paramref name="page"/>'s runtime makes into a script from the moment the check page shows the runtime interactive, its runtime marker reading true, until <see cref="ReleaseAsync"/>, as a slow connection delivers late whatever .NET sends after the render that made the page interactive.</summary>

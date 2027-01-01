@@ -27,6 +27,25 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The file picker makes its input anew where a dropped connection cut its set-up short
+
+*January 1, 2027 · Decided by the maintainer, subject to tracking the input's set-up reliably, with the tracking decided by a session carrying it out · Accepted · In force*
+
+- **Decision:**
+  - **The picker keeps Blazor's `InputFile`** and its streaming. It draws the input through an internal subclass that
+    observes the input's one set-up through `base.OnAfterRenderAsync`, reading no state of Blazor's scripts.
+  - **An input whose set-up is still unanswered as the connection comes back is made anew under a new key.** An input
+    that has handed a choice over is never made anew, since the host's files read through it, so no selection or file
+    reference is lost and no reading is interrupted.
+  - **The focus the old input held passes to the new one** through the focus hand-off, only where the focus fell to
+    nothing. A focus the reader moved elsewhere stays there.
+  - The [resources design](proposals/resources-design.md#decision-summary) states the rule.
+- **Why:** Blazor's input sets itself up once, on its first render. A drop that cut that call short left an input that
+  never listened, so a file browsed or dropped was never handed over until the page was reloaded.
+- **Alternatives:** calling Blazor's set-up again on the same element, which doubles its listener where the browser had
+  run the first; reading an undocumented property of Blazor's script to learn whether the set-up ran; making the input
+  anew whenever the connection comes back, which breaks the files the host holds.
+
 ## A component moves the focus through its context, which ends the request with the connection
 
 *January 1, 2027 · Decided by the maintainer, with its shape decided by a session carrying it out · Accepted · In force*
@@ -3772,6 +3791,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [The file picker makes its input anew where a dropped connection cut its set-up short](#the-file-picker-makes-its-input-anew-where-a-dropped-connection-cut-its-set-up-short)
 - [What a dropped connection cut short is made again, and the browser holds each attach under its owner's key](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
 - [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)
 - [The reconnect notice reloads the page only when Reload is pressed, in `1.0.0-rc.10`](#the-reconnect-notice-reloads-the-page-only-when-reload-is-pressed-in-100-rc10)
