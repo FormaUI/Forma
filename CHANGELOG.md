@@ -51,6 +51,9 @@
   dropped as the picker's file input set itself up left an input that took a file browsed or dropped and never handed
   it over. As the connection comes back, the picker makes the input anew, and a focus the input held moves to the new
   one.
+- **`FormaDataTree` hands the focus on from a row that goes while it holds the focus** where the row held it as the
+  tree's focus hand-off attached, as the hand-off does again once a dropped connection is back. The focus fell to the
+  page's body.
 - **`FormaFilePicker` and `FormaImagePicker` are announced busy** while the host reads the files they handed over. Their
   `aria-busy` was written empty, which assistive technology reads as false.
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
