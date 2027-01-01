@@ -97,6 +97,24 @@ public sealed partial class MapsTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_select_the_country_tapped_before_its_scope_registers_once_it_does(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late, and the map's held
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var map = page.Locator("#check");
+            await ComponentChecks.WaitForPageStateAsync(page, "() => ({ isReached: globalThis.formaCountHeldScriptCalls() > 0, description: 'no registration was held' })", null, "The map's registration wasn't held");
+
+            // Act — India tapped while the registration is held, then the registration answered
+            await TapAsync(map.Locator("[data-country='IN'] path"));
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert — the tap selected India once the map's scope registered
+            await ExpectCardAsync(map, "India", "25");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_select_the_country_a_tap_lands_on(string runtime)
         {
             // Arrange

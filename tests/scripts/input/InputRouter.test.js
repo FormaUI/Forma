@@ -2012,6 +2012,243 @@ describe('InputRouter keys held until a scope registers', () => {
     });
 });
 
+describe('InputRouter clicks held until a scope registers', () => {
+    const clickBinding = (init = {}) => ({ type: 'click', button: 0, ...init });
+
+    // A pointer's press, travel and release on the target, and the click the browser raises after them.
+    function tap(target, { travel = 0, ...init } = {}) {
+        press(target, { clientX: 10, clientY: 10, ...init });
+        target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: 10 + travel, clientY: 10, ...init }));
+        release(target, { clientX: 10 + travel, clientY: 10, ...init });
+
+        return click(target, { clientX: 10 + travel, clientY: 10, ...init });
+    }
+
+    // The scope names the clicks and keys its routes take in, as a Forma input scope does while its registration is on its way.
+    beforeEach(() => {
+        install();
+        grid().setAttribute('data-forma-route-clicks', '0');
+        grid().setAttribute('data-forma-route-keys', 'ArrowDown');
+    });
+
+    it('holds a click on its content until it registers, then raises it there once', async () => {
+        const chosen = vi.fn();
+        const held = tap(cell());
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(held.defaultPrevented).toBe(true);
+        expect(chosen).toHaveBeenCalledOnce();
+        expect(chosen).toHaveBeenCalledWith(expect.objectContaining({ type: 'click', target: cell() }), expect.objectContaining({ action: 'test.choose', owner: grid() }));
+    });
+
+    it('keeps a click it holds from every other listener until it raises it again', async () => {
+        const heard = vi.fn();
+        cell().addEventListener('click', heard);
+
+        tap(cell());
+        const heardWhileHeld = heard.mock.calls.length;
+        scope(grid(), { routes: [route('test.choose', vi.fn(), clickBinding())] });
+        await replayed();
+
+        expect([heardWhileHeld, heard.mock.calls.length]).toEqual([0, 1]);
+    });
+
+    it('raises the keys and clicks it held in the order the reader made them', async () => {
+        const actions = [];
+        key(cell(), 'ArrowDown');
+        tap(cell());
+        key(cell(), 'ArrowDown');
+
+        scope(grid(), { routes: [route('test.next', () => actions.push('next'), keyBinding('ArrowDown')), route('test.choose', () => actions.push('choose'), clickBinding())] });
+        await replayed();
+
+        expect(actions).toEqual(['next', 'choose', 'next']);
+    });
+
+    it('holds a click made with Shift, and leaves to the target one made with another modifier and one of a button it does not name', () => {
+        const shifted = tap(cell(), { shiftKey: true });
+        const controlled = tap(cell(), { ctrlKey: true });
+        const secondary = tap(cell(), { button: 1 });
+
+        expect([shifted.defaultPrevented, controlled.defaultPrevented, secondary.defaultPrevented]).toEqual([true, false, false]);
+    });
+
+    it('leaves to a native control inside it the click the control takes', () => {
+        const heard = vi.fn();
+        option().addEventListener('click', heard);
+
+        const clicked = tap(option());
+
+        expect([clicked.defaultPrevented, heard.mock.calls.length]).toEqual([false, 1]);
+    });
+
+    it('leaves to a scope registered inside it, at once, a click that scope routes', async () => {
+        const inner = vi.fn();
+        const outer = vi.fn();
+        scope(document.querySelector('#row'), { routes: [route('test.inner', inner, clickBinding())] });
+
+        tap(cell());
+        scope(grid(), { routes: [route('test.outer', outer, clickBinding())] });
+        await replayed();
+
+        expect([inner.mock.calls.length, outer.mock.calls.length]).toEqual([1, 0]);
+    });
+
+    it('holds no click that ends no press it saw: one raised from the keyboard, or by a script', () => {
+        const heard = vi.fn();
+        cell().addEventListener('click', heard);
+
+        const fromKeyboard = click(cell(), { detail: 0 });
+        const fromScript = click(cell());
+
+        expect([fromKeyboard.defaultPrevented, fromScript.defaultPrevented, heard.mock.calls.length]).toEqual([false, false, 2]);
+    });
+
+    it('takes a press that travels less than a drag as a click', async () => {
+        const chosen = vi.fn();
+        tap(cell(), { travel: 3 });
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(chosen).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the click a dragging press ends in from the scope and every listener, whether or not the scope registered during the press', async () => {
+        const chosen = vi.fn();
+        const heard = vi.fn();
+        cell().addEventListener('click', heard);
+
+        const beforeRegistering = tap(cell(), { travel: 4 });
+        press(cell(), { clientX: 10, clientY: 10 });
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        cell().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: 30, clientY: 10 }));
+        release(cell(), { clientX: 30, clientY: 10 });
+        const afterRegistering = click(cell(), { clientX: 30, clientY: 10 });
+        await replayed();
+
+        expect([beforeRegistering.defaultPrevented, afterRegistering.defaultPrevented]).toEqual([true, true]);
+        expect([chosen.mock.calls.length, heard.mock.calls.length]).toEqual([0, 0]);
+    });
+
+    it('routes at once the click of a press begun before the scope registered, where the press stayed in place', () => {
+        const chosen = vi.fn();
+
+        press(cell(), { clientX: 10, clientY: 10 });
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        release(cell(), { clientX: 10, clientY: 10 });
+        click(cell(), { clientX: 10, clientY: 10 });
+
+        expect(chosen).toHaveBeenCalledOnce();
+    });
+
+    it('drops a click whose target left the page, or moved out of its element, before the scope registers', async () => {
+        const chosen = vi.fn();
+        const removed = cell();
+        const moved = document.querySelector('#row');
+        tap(removed);
+        tap(moved);
+        removed.remove();
+        document.body.append(moved);
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(chosen).not.toHaveBeenCalled();
+    });
+
+    it('drops a click whose element another component took over before its scope registers', async () => {
+        const chosen = vi.fn();
+        grid().setAttribute('data-rid', 'first');
+        tap(cell());
+        grid().setAttribute('data-rid', 'second');
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(chosen).not.toHaveBeenCalled();
+    });
+
+    it('drops a click on an item that carries another identity once the scope registers, and raises one on the same item', async () => {
+        const chosen = vi.fn();
+        const row = document.querySelector('#row');
+        row.setAttribute('data-test-item', 'first');
+        tap(cell());
+        row.setAttribute('data-test-item', 'second');
+        tap(cell());
+
+        scope(grid(), { itemAttribute: 'data-test-item', routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(chosen).toHaveBeenCalledOnce();
+    });
+
+    it('drops what it held where the scope goes before raising it, raising it to no listener', async () => {
+        const chosen = vi.fn();
+        const heard = vi.fn();
+        cell().addEventListener('click', heard);
+        tap(cell());
+
+        const registration = register(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        registration.dispose();
+        await replayed();
+
+        expect([chosen.mock.calls.length, heard.mock.calls.length]).toEqual([0, 0]);
+    });
+
+    it('raises each input it held once, however often its scope registers again', async () => {
+        const chosen = vi.fn();
+        tap(cell());
+
+        const first = register(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+        first.dispose();
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect(chosen).toHaveBeenCalledOnce();
+    });
+
+    it('raises again to the target\'s own listeners a held click the host binds elsewhere', async () => {
+        const chosen = vi.fn();
+        const heard = vi.fn();
+        cell().addEventListener('click', heard);
+        configure({ bindings: { 'test.choose': [keyBinding('Enter')] } });
+        tap(cell());
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+
+        expect([chosen.mock.calls.length, heard.mock.calls.length]).toEqual([0, 1]);
+    });
+
+    it('raises a held click that ends no press under way and leaves a claimed gesture to swallow its own click', async () => {
+        stopClock();
+        const chosen = vi.fn();
+        const other = vi.fn();
+        const gesture = scope(elsewhere(), { routes: [route('test.other', other, clickBinding())] });
+        tap(cell());
+        press(elsewhere());
+        gesture.claimClick(1, elsewhere());
+
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+        await replayed();
+        release(elsewhere());
+        const swallowed = click(elsewhere());
+
+        expect([chosen.mock.calls.length, other.mock.calls.length, swallowed.defaultPrevented]).toEqual([1, 0, true]);
+    });
+
+    it('holds at most 64 keys and clicks at once, and leaves to the target those past them', () => {
+        const keys = Array.from({ length: 63 }, () => key(cell(), 'ArrowDown'));
+        const clicks = [tap(cell()), tap(cell())];
+
+        expect([...keys, ...clicks].map(event => event.defaultPrevented)).toEqual([...Array(64).fill(true), false]);
+    });
+});
+
 describe('InputRouter host entry', () => {
     it('publishes the host\'s policy and routes to the page as it installs', () => {
         install();

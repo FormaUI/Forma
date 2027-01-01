@@ -20,6 +20,21 @@ public sealed class ExplorerTests
                 .join(', ')
             """;
 
+        // Records each folder the sidebar's tree marks chosen from now on, in the order it does, in the page's formaChosenFolders.
+        private const string RecordChosenFolders = """
+            () => {
+                const sidebar = document.querySelector('#check .forma-explorer-sidebar');
+                globalThis.formaChosenFolders = [];
+                new MutationObserver(() => {
+                    const chosen = sidebar.querySelector('[role=treeitem][aria-selected=true] .forma-data-tree-node-name')?.textContent.trim();
+
+                    if (chosen && globalThis.formaChosenFolders.at(-1) !== chosen) {
+                        globalThis.formaChosenFolders.push(chosen);
+                    }
+                }).observe(sidebar, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected'] });
+            }
+            """;
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_list_every_item_and_only_the_open_folder_s_once_one_is_opened(string runtime)
@@ -42,6 +57,34 @@ public sealed class ExplorerTests
             await Assertions.Expect(races).ToHaveAttributeAsync("aria-selected", "true");
             await Assertions.Expect(sidebar.Locator("[role=treeitem]", new() { HasText = "All Media" })).ToHaveAttributeAsync("aria-selected", "false");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("Races");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_leave_a_folder_clicked_while_its_tree_attaches_unopened_once_the_tree_takes_input(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late, so the tree stays disabled
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var names = page.Locator("#check .forma-data-card-name");
+            var sidebar = page.Locator("#check .forma-explorer-sidebar");
+            var races = sidebar.Locator("[role=treeitem]", new() { HasText = "Races" });
+            await Assertions.Expect(names).ToHaveTextAsync(RootItemNames);
+            await Assertions.Expect(sidebar.Locator("[role=tree]")).ToHaveAttributeAsync("aria-disabled", "true");
+            await page.EvaluateAsync(RecordChosenFolders);
+
+            // Act — Races clicked while the tree is disabled, then the registrations answered and the focus moved on to Covers by the
+            // tree's own keys, which opens Covers
+            await races.Locator(".forma-data-tree-node-name").ClickAsync(new() { Force = true });
+            await InteropHold.ReleaseAsync(page);
+            await ComponentChecks.WaitForTreeAsync(page, "#check");
+            await ComponentChecks.FocusWhenEnabledAsync(sidebar.Locator("[role=treeitem]", new() { HasText = "All Media" }));
+            await page.Keyboard.PressAsync("ArrowDown");
+
+            // Assert — Covers opened, which the tree does after anything the click could have sent it, and Races was never chosen
+            await Assertions.Expect(sidebar.Locator("[role=treeitem]", new() { HasText = "Covers" })).ToBeFocusedAsync();
+            await Assertions.Expect(names).ToHaveTextAsync(CoversItemNames);
+            Assert.DoesNotContain("Races", await page.EvaluateAsync<string[]>("() => globalThis.formaChosenFolders"));
         }
 
         [Theory]

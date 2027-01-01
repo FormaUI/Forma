@@ -27,6 +27,32 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A click a component names is held until its scope registers, as its keys are
+
+*January 1, 2027 · Decided by the maintainer, with the delivery, the time limit and the data tree's part decided by a session carrying it out · Accepted · In force*
+
+- **Decision:**
+  - **The router holds the clicks a component names, with its keys.** A component that looks ready before its scope
+    registers names the buttons of its clicks in `data-forma-route-clicks`, as it names its keys. The router holds a
+    click that ends a press on it, in one bounded queue with the keys, in the order they were made. A drag never
+    becomes a click, a held input is raised at most once, and one whose target, component or item changed is dropped.
+  - **A held input is raised again as an event of its own,** so it resolves as it would have, the host's bindings and
+    the page's other listeners included. The session chose this.
+  - **A held input has no time limit.** The session chose this.
+  - **A data tree stays disabled while it attaches, and names nothing to hold.** The session chose this.
+  - The [input router design](proposals/input-router-design.md#input-before-a-scope-registers) states the rules.
+- **Why:** a world map draws its countries, and an input scope the host's content, ready before the registration
+  answers, so a tap on a busy page was lost, as the map's early check showed. Raising the event again reuses the
+  router's one resolution and dispatch, so nothing routes an input twice. A time limit would make what reaches a route
+  depend on how fast the machine and the connection are, while the bound and the rules for dropping already end what
+  can no longer be delivered. A tree's readiness needs its focus watch and its data view's scripts beside its
+  registration, so a click held for its registration alone could act on a tree not yet ready.
+- **Alternatives:** delivering a held click through the router's resolution and dispatch without raising it, which
+  hands it to the router alone, though a click route lets the click go on, and loses a click the host's bindings no
+  longer route rather than letting it reach its target; a time limit after which a held input is dropped; holding
+  every click within a scope, named or not, which holds what the component doesn't route; keeping the map disabled
+  until it registers, as the tree is, which shows the reader a drawn map that refuses them.
+
 ## What a dropped connection cut short is made again, and the browser holds each attach under its owner's key
 
 *December 31, 2026 · Decided by a session, carrying out recovery, the first part of step 5 the maintainer approved · Accepted · In force*
@@ -3658,6 +3684,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Focus, keyboard and pointer
 
+- [A click a component names is held until its scope registers, as its keys are](#a-click-a-component-names-is-held-until-its-scope-registers-as-its-keys-are)
 - [A reconnect notice that offers Reload gives Resume the focus](#a-reconnect-notice-that-offers-reload-gives-resume-the-focus)
 - [A check box no label encloses takes a finger's press around it](#a-check-box-no-label-encloses-takes-a-fingers-press-around-it)
 - [A busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal)

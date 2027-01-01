@@ -13,9 +13,9 @@
  * needs and no more. Before it routes an action or a dismissal, it commits the edit of the text
  * field holding the focus, which a field that updates on change has not yet reported, so
  * whatever the action does reads the text as it stands. From the page's start it holds each key
- * a text field or a scope names for its routes until its scope registers, and raises it on its
- * target once it does, and takes the host's policy and routes through the entry it publishes to
- * the page, ahead of the first render that shows a Forma component.
+ * and click a text field or a scope names for its routes until its scope registers, and raises it
+ * on its target once it does, and takes the host's policy and routes through the entry it
+ * publishes to the page, ahead of the first render that shows a Forma component.
  */
 
 import { hold, release } from '../../core/scripts/Attachments.js';
@@ -129,16 +129,25 @@ const committedFields = new WeakSet();
 // The change events the router raised itself.
 const committingChanges = new WeakSet();
 
-// The attribute a text field names the keys its routes take in with, while its scope has yet to register.
+// The attributes a text field or a scope names what its routes take in with, while its scope has yet to register: the keys, and
+// the buttons of the clicks.
 const RouteKeysAttribute = 'data-forma-route-keys';
+const RouteClicksAttribute = 'data-forma-route-clicks';
 
-// The keys held for fields whose scopes have yet to register, in the order they were pressed, the keydowns the router raised
-// again once they did, the replay of the last of them, and the listener holding them from the page's start.
-const heldKeys = [];
-const replayedKeys = new WeakSet();
+// The keys and clicks held for elements whose scopes have yet to register, in the order the reader made them, the events the
+// router raised again once they did, the replay of the last of them, and the listeners holding them from the page's start.
+const heldInputs = [];
+const replayedInputs = new WeakSet();
 
-// The most keys the router holds at once, far more than a reader presses as a page starts, past which a key is the target's own.
-const MaximumHeldKeys = 64;
+// The most inputs the router holds at once, far more than a reader makes as a page starts, past which an input is the target's own.
+const MaximumHeldInputs = 64;
+
+// How far a pointer travels before its press is a drag rather than a click, as the drag gesture has it.
+const DragDistance = 4;
+
+// The presses begun within an element naming its clicks while its scope had yet to register, by pointer, each until the click
+// that ends it, or until the next press once its pointer is released.
+const presses = new Map();
 let replaying = Promise.resolve();
 let holdingListener = null;
 
@@ -146,12 +155,12 @@ let holdingListener = null;
 const deliveries = new Set();
 
 /**
- * Holds, from the page's start, each key a text field or a scope names for its routes while its scope has yet to register,
- * and raises it again on its target once the scope registers, so a key pressed as the page becomes interactive reaches the
- * route it was meant for. Publishes the host's part of the router to the page as `Forma.InputRouter`, its policy and its
- * routes, so a runtime sends them as its first interactive render begins and the router has them before the render reaches
- * the page: a call to a function the page holds runs as the runtime sends it, where one to an imported module waits for the
- * import's answer.
+ * Holds, from the page's start, each key and click a text field or a scope names for its routes while its scope has yet to
+ * register, and raises it again on its target once the scope registers, so an input made as the page becomes interactive
+ * reaches the route it was meant for. Publishes the host's part of the router to the page as `Forma.InputRouter`, its policy
+ * and its routes, so a runtime sends them as its first interactive render begins and the router has them before the render
+ * reaches the page: a call to a function the page holds runs as the runtime sends it, where one to an imported module waits
+ * for the import's answer.
  */
 export function install() {
     if (holdingListener) {
@@ -159,7 +168,13 @@ export function install() {
     }
 
     holdingListener = new AbortController();
-    document.addEventListener('keydown', event => holdKey(event), { signal: holdingListener.signal, capture: true });
+    const { signal } = holdingListener;
+    document.addEventListener('keydown', event => holdKey(event), { signal, capture: true });
+    document.addEventListener('pointerdown', event => notePress(event), { signal, capture: true, passive: true });
+    document.addEventListener('pointermove', event => notePressTravel(event), { signal, capture: true, passive: true });
+    document.addEventListener('pointerup', event => notePressRelease(event), { signal, capture: true, passive: true });
+    document.addEventListener('pointercancel', event => presses.delete(event.pointerId), { signal, capture: true, passive: true });
+    document.addEventListener('click', event => holdClick(event), { signal, capture: true });
     // An element of the page named Forma is reachable under the same name, which only a property of the page's own replaces.
     if (!Object.hasOwn(globalThis, 'Forma')) {
         Object.defineProperty(globalThis, 'Forma', { value: {}, writable: true, configurable: true, enumerable: true });
@@ -177,12 +192,14 @@ function registerHostUnder(key, generation, profile, owner) {
 }
 
 /**
- * Undoes `install()`: takes the key hold's listener away, drops the keys it holds, and takes the router's entry off the page.
+ * Undoes `install()`: takes the hold's listeners away, drops the inputs and presses it holds, and takes the router's entry off
+ * the page.
  */
 export function uninstall() {
     holdingListener?.abort();
     holdingListener = null;
-    heldKeys.length = 0;
+    heldInputs.length = 0;
+    presses.clear();
     replaying = Promise.resolve();
 
     if (Object.hasOwn(globalThis, 'Forma') && globalThis.Forma?.InputRouter) {
@@ -195,7 +212,7 @@ export function uninstall() {
 }
 
 /**
- * Settles once every key held for a scope that has since registered has been raised again on its target.
+ * Settles once every input held for a scope that has since registered has been raised again on its target.
  */
 export function replayed() {
     return replaying;
@@ -263,7 +280,7 @@ export function register(element, profile = {}, owner = null, placement = null, 
     }
 
     if (isFirst) {
-        replayHeldKeys(element);
+        replayHeldInputs(element);
     }
 
     return registration;
@@ -289,7 +306,7 @@ export function resolve(event) {
         return unowned(event, 'composition');
     }
 
-    if (Families[event.type] === 'click' && isAbandoned(event)) {
+    if (Families[event.type] === 'click' && !replayedInputs.has(event) && isAbandoned(event)) {
         return unowned(event, 'pressed scope gone');
     }
 
@@ -873,32 +890,166 @@ function sameBinding(left, right) {
 }
 
 // A key a field or a scope names for its routes, pressed before its scope registers, is kept from the target and every listener
-// until it does; one pressed with a modifier other than Shift is the target's own, and so is one that a native control or a
-// registered scope between the target and the element naming the key takes, as it would once that element's scope registers.
+// until it does.
 function holdKey(event) {
-    if (replayedKeys.has(event) || event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) {
+    if (replayedInputs.has(event) || !(event.target instanceof Element)) {
         return;
     }
 
-    const field = event.target.closest(`[${RouteKeysAttribute}]`);
+    const element = event.target.closest(`[${RouteKeysAttribute}]`);
 
-    if (!field || scopes.has(field) || !field.getAttribute(RouteKeysAttribute).split(' ').includes(event.key) || isResolvedWithin(field, event)) {
+    if (element && namesInput(element, RouteKeysAttribute, event.key) && isHeldFor(element, event)) {
+        holdInput(element, event, KeyboardEvent, { key: event.key, code: event.code, location: event.location, shiftKey: event.shiftKey, repeat: event.repeat });
+    }
+}
+
+// A press begun within an element that names its clicks, while its scope has yet to register, is followed to its click, so a click
+// is held only as the end of a press that stayed where it began; a released press whose click never came goes at the next press.
+function notePress(event) {
+    for (const [pointerId, press] of presses) {
+        if (press.isReleased) {
+            presses.delete(pointerId);
+        }
+    }
+
+    const element = event.target instanceof Element ? event.target.closest(`[${RouteClicksAttribute}]`) : null;
+
+    if (element && !scopes.has(element)) {
+        presses.set(event.pointerId, { element, clientX: event.clientX, clientY: event.clientY, isDrag: false, isReleased: false });
+    }
+}
+
+function notePressTravel(event) {
+    const press = presses.get(event.pointerId);
+
+    if (press && Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >= DragDistance) {
+        press.isDrag = true;
+    }
+}
+
+function notePressRelease(event) {
+    const press = presses.get(event.pointerId);
+
+    if (press) {
+        notePressTravel(event);
+        press.isReleased = true;
+    }
+}
+
+// A click that ends a press followed from before its element's scope registered is kept from the target and every listener until
+// the scope does; one ending a press that travelled as a drag is kept from them whether or not the scope has since registered, so a
+// drag never becomes a click. A click raised from the keyboard or by a script ends no press, and is the target's own.
+function holdClick(event) {
+    if (replayedInputs.has(event) || event.detail === 0 || !(event.target instanceof Element)) {
         return;
     }
 
-    // A key held for a field taken from the page is never raised again, so it gives its place up to the next.
-    heldKeys.splice(0, heldKeys.length, ...heldKeys.filter(held => held.field.isConnected));
+    // A click the browser raises for a press names its pointer; one that names none ends the latest press.
+    const pointerId = event.pointerId ?? [...presses.keys()].at(-1);
+    const press = presses.get(pointerId);
+    presses.delete(pointerId);
 
-    if (heldKeys.length >= MaximumHeldKeys) {
+    if (!press?.element.contains(event.target) || !namesInput(press.element, RouteClicksAttribute, String(event.button)) || isResolvedWithin(press.element, event)) {
+        return;
+    }
+
+    if (press.isDrag) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    } else if (isHeldFor(press.element, event)) {
+        holdInput(press.element, event, globalThis.PointerEvent && event instanceof PointerEvent ? PointerEvent : MouseEvent, {
+            detail: event.detail,
+            button: event.button,
+            buttons: event.buttons,
+            clientX: event.clientX,
+            clientY: event.clientY,
+            screenX: event.screenX,
+            screenY: event.screenY,
+            shiftKey: event.shiftKey,
+            pointerId: event.pointerId,
+            pointerType: event.pointerType,
+            isPrimary: event.isPrimary,
+        });
+    }
+}
+
+// Whether the element names the input among those its routes take in.
+function namesInput(element, attribute, input) {
+    return element.getAttribute(attribute)?.split(' ').includes(input) === true;
+}
+
+// Whether an input made within the element is held for it: made with no modifier other than Shift, while the element has yet to
+// register, and with nothing between the target and the element taking it first, as a native control or a registered scope would
+// once the element's scope registers.
+function isHeldFor(element, event) {
+    return !event.ctrlKey && !event.metaKey && !event.altKey && !scopes.has(element) && !isResolvedWithin(element, event);
+}
+
+// Keeps the input from its target and every listener, with what raising it again takes and what it was made on; an input no longer
+// held gives its place up to the next first.
+function holdInput(element, event, EventType, init) {
+    heldInputs.splice(0, heldInputs.length, ...heldInputs.filter(isStillHeld));
+
+    if (heldInputs.length >= MaximumHeldInputs) {
         return;
     }
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    heldKeys.push({ field, target: event.target, init: { key: event.key, code: event.code, location: event.location, shiftKey: event.shiftKey, repeat: event.repeat } });
+    heldInputs.push({ element, target: event.target, owner: element.getAttribute('data-rid'), chain: chainOf(event.target, element), EventType, type: event.type, init });
 }
 
-// Whether the key's resolution ends before it reaches the element: at a scope that routes it or bounds it, or at a native
+// The elements from the target out to the element naming the input, each with the attributes it carried.
+function chainOf(target, element) {
+    const chain = [];
+
+    for (let node = target; node; node = node.parentElement) {
+        chain.push({ node, attributes: new Map([...node.attributes].map(attribute => [attribute.name, attribute.value])) });
+
+        if (node === element) {
+            break;
+        }
+    }
+
+    return chain;
+}
+
+// Whether what an input was made on is still what it was: the target inside the element through the same elements, and the element
+// on the page as the same component's.
+function isStillHeld({ element, target, owner, chain }) {
+    if (!element.isConnected || element.getAttribute('data-rid') !== owner) {
+        return false;
+    }
+
+    let node = target;
+
+    for (const link of chain) {
+        if (node !== link.node) {
+            return false;
+        }
+
+        node = node.parentElement;
+    }
+
+    return chain.at(-1).node === element;
+}
+
+// Whether a held input is raised again: still held, its element's scope registered, and every item the scope's registrations read
+// at the target, by the attribute each names, the item the input landed on.
+function isDeliverable(held) {
+    const scope = scopes.get(held.element);
+
+    return isStillHeld(held) && scope !== undefined && scope.registrations.every(registration => isSameItem(held.chain, registration.profile.itemAttribute));
+}
+
+// Whether the nearest element out from the target carrying the attribute, then or now, carries the value it carried then.
+function isSameItem(chain, attribute) {
+    const holder = attribute ? chain.find(link => link.attributes.has(attribute) || link.node.hasAttribute(attribute)) : null;
+
+    return !holder || holder.attributes.get(attribute) === holder.node.getAttribute(attribute);
+}
+
+// Whether the input's resolution ends before it reaches the element: at a scope that routes it or bounds it, or at a native
 // control that takes it, between the target and the element.
 function isResolvedWithin(element, event) {
     for (const node of event.composedPath()) {
@@ -920,27 +1071,27 @@ function isResolvedWithin(element, event) {
     return false;
 }
 
-// Raises again, in the order they were pressed, the keys held for a field whose scope has just registered, once the
-// registration has returned and every replay before it has run; a finished event has no path left to resolve, so each is a
-// keydown of its own.
-function replayHeldKeys(field) {
-    const replayed = heldKeys.filter(held => held.field === field);
+// Raises again, in the order the reader made them, the keys and clicks held for an element whose scope has just registered, once
+// the registration has returned and every replay before it has run; a finished event has no path left to resolve, so each is an
+// event of its own, raised once, on what it was made on.
+function replayHeldInputs(element) {
+    const replayed = heldInputs.filter(held => held.element === element);
 
     if (replayed.length === 0) {
         return;
     }
 
-    heldKeys.splice(0, heldKeys.length, ...heldKeys.filter(held => held.field !== field));
+    heldInputs.splice(0, heldInputs.length, ...heldInputs.filter(held => held.element !== element));
 
     replaying = replaying.then(() => {
-        for (const { target, init } of replayed) {
-            if (!target.isConnected) {
+        for (const held of replayed) {
+            if (!isDeliverable(held)) {
                 continue;
             }
 
-            const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true, composed: true });
-            replayedKeys.add(event);
-            target.dispatchEvent(event);
+            const event = new held.EventType(held.type, { ...held.init, bubbles: true, cancelable: true, composed: true });
+            replayedInputs.add(event);
+            held.target.dispatchEvent(event);
         }
     });
 }
@@ -1027,8 +1178,9 @@ function dispatch(event) {
     const resolution = resolve(event);
     apply(event, resolution);
 
-    // A click ends the press it followed; one raised from the keyboard followed none.
-    if (event.type === 'click' && event.detail > 0) {
+    // A click ends the press it followed; one raised from the keyboard followed none, and one held and raised again followed a
+    // press the router never saw.
+    if (event.type === 'click' && event.detail > 0 && !replayedInputs.has(event)) {
         pendingPress = null;
     }
 
@@ -1071,9 +1223,10 @@ function apply(event, resolution) {
 
 // The click that follows the press is the one from the same pointer, on what was pressed or on what captured it, within
 // the period after release; any other click from a pointer ends the suppression without being swallowed, and a click raised
-// from the keyboard follows no press, so it is never swallowed and leaves the suppression as it was.
+// from the keyboard, or held and raised again, follows no press the suppression knows, so it is never swallowed and leaves the
+// suppression as it was.
 function swallowSuppressedClick(event) {
-    if (!suppressedClick || event.detail === 0) {
+    if (!suppressedClick || event.detail === 0 || replayedInputs.has(event)) {
         return;
     }
 

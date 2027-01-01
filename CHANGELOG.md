@@ -36,6 +36,11 @@
   list, and any other call it cut short ends at once and is never repeated. A theme or culture switch it cut short fails
   at once with `InvalidOperationException`, as a switch does while the connection is down, and the state takes what the
   page accepted as it registers again.
+- **A click on `FormaWorldMap`, or on what a host draws in `FormaInputScope`,** made before the component's registration
+  with the input router answered, reaches its route once it has, where it was lost. The component names the buttons of
+  the clicks its routes take in in its `data-forma-route-clicks` attribute, and the router holds them with the keys a
+  component names, as [the input router design](docs/proposals/input-router-design.md#input-before-a-scope-registers)
+  sets out. `InputRegistration.GetRouteClicks` gives them for a profile.
 - **The language picker's empty mark on its trigger** reads apart from the letter O. Its inside stands apart from the
   trigger by 3:1, at rest, under the pointer and open, as it does from the menu. The part of the circle a fill leaves
   is tinted with 70% of the mark's color, up from 60%.

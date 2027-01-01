@@ -260,27 +260,69 @@ action reads the text as it stands. The change the browser raises for that edit 
 loses the focus is held back, so an edit reports its change once. A field whose last edit already
 reported its change is left as it is, and a key the field consumes commits nothing.
 
-### A key before a scope registers
+<a id="a-key-before-a-scope-registers"></a>
 
-A text field takes what the reader types from the start, before its scope registers, and so does a key its routes take
-in, such as a number field's arrows or a search field's Enter. An input scope routes keys pressed on content the host
-draws, which it can't keep from looking ready until its registration answers, so its keys are held as a field's are. Each
-names those keys in its `data-forma-route-keys` attribute while it is drawn interactive, and the router,
-installed as the page starts, holds each such key pressed within it while it has no scope: it prevents the key's default
-and keeps it from every other listener. Once its scope registers, the router raises the keys it held on their targets
-again, in the order they were pressed, as keydowns of their own, so each resolves as it would have, the host's bindings
-included.
+### Input before a scope registers
 
-- A key pressed with a modifier other than Shift is the target's own, held or not.
-- A key a native control or a registered scope between the target and the element naming it takes is theirs, as it
-  would be once that element's scope registers.
-- A key held for an element taken from the page before its scope registers is dropped.
-- The router holds at most 64 keys at once, those held for elements taken from the page dropped first; a key past them
-  is the target's own.
-- The keys are those of the routes the element registers with first; a key the host binds to an action in their place
-  goes to the target until the scope registers.
-- A host's route needs no hold: the host's routes reach the router before any Forma component is drawn interactive,
-  as [the host's policy and routes](#the-hosts-policy-and-routes) sets out.
+Some components look ready before their scope registers. A text field takes what the reader types from the start, and
+so does a key its routes take in, such as a number field's arrows or a search field's Enter. An input scope can't keep
+the content the host draws in it from looking ready, and a world map draws its countries as the page renders. The
+router holds the keys and the clicks such a component names until its scope registers, so each reaches its route
+rather than being lost.
+
+#### What a component declares
+
+A component drawn interactive names the input its routes take in: the keys in its `data-forma-route-keys` attribute,
+and the buttons of its clicks in its `data-forma-route-clicks` attribute. The router holds nothing a component doesn't
+name. The names are those of the routes the component registers with first, so a key or a click the host binds to an
+action in their place goes to the target until the scope registers.
+
+A component that stays disabled until its scope registers names nothing, since input on a disabled control is refused
+rather than held. A data tree is `aria-disabled` until its registration, its focus watch and its data view's scripts
+have answered, and a click on it meanwhile opens nothing, then or later.
+
+A host's route needs no hold: the host's routes reach the router before any Forma component is drawn interactive, as
+[the host's policy and routes](#the-hosts-policy-and-routes) sets out.
+
+#### What the router holds
+
+The router is installed as the page starts. It holds a key or a click made within an element that names it while the
+element has no scope. It prevents a held input's default and keeps it from every other listener.
+
+- A key or a click made with a modifier other than Shift is the target's own, held or not.
+- A key or a click a native control or a registered scope between the target and the element takes is theirs, as it
+  would be once the element's scope registers.
+- A click is held only where it ends a press made within the element, with a button the element names. A click
+  raised from the keyboard or by a script follows no press, so it goes to its target.
+- A press that travels 4 pixels or more before its release is a drag, and its click is stopped, held or not, so a drag
+  never becomes a click.
+
+#### Delivering what was held
+
+Once the element's scope registers, the router raises what it held for the element on each target again, keys and
+clicks in the order they were made, as events of their own. Each resolves as it would have, the host's bindings and
+the page's other listeners included, so a click the host's bindings no longer route reaches its target as any click
+does. A raised click belongs to no press the router saw, so it is never swallowed for a gesture, and never taken for the
+click of a press made since.
+
+#### What is dropped
+
+An input is raised at most once, and only on what it was made on. The router drops it in these cases:
+
+- The element was taken from the page, or the target left it.
+- The element, or an element between it and the target, changed identity: the component's runtime identity, or the
+  item a registration names its items by. A component drawn in its place, or another item drawn in the same element,
+  never receives it.
+- The scope was disposed before the input was raised.
+- The router holds 64 inputs, its bound. It first drops those the cases above drop, and an input past the bound is
+  the target's own.
+
+#### A registration that is late or never answers
+
+A held input has no time limit. It waits however long its registration takes, so what reaches a route doesn't depend on
+how fast the machine or the connection is. A connection dropped while an input is held delays it until the
+registration is made again as the connection returns. A registration that never answers leaves its inputs held until
+they are dropped as above, and the bound then passes later input to its target.
 
 ## Structural routing
 

@@ -13,10 +13,11 @@ public sealed partial class FormaInputScope : FormaElementBase
 {
     private InputRegistration _inputRegistration = default!;
 
-    // The keys the scope's routes take in, which the router holds from the page's start until the scope's registration answers, and the
-    // profile they were read from.
+    // The keys and the clicks the scope's routes take in, which the router holds from the page's start until the scope's registration answers,
+    // and the profile they were read from.
     private string? _routeKeys;
-    private InputProfile? _routeKeysProfile;
+    private string? _routeClicks;
+    private InputProfile? _routeInputProfile;
 
     /// <summary>The routes the scope answers and how it treats ambient input while foremost.</summary>
     [Parameter] public InputProfile Profile { get; set; } = InputProfile.Default;
@@ -59,10 +60,11 @@ public sealed partial class FormaInputScope : FormaElementBase
     {
         ArgumentNullException.ThrowIfNull(Profile);
 
-        if (!ReferenceEquals(Profile, _routeKeysProfile))
+        if (!ReferenceEquals(Profile, _routeInputProfile))
         {
-            _routeKeysProfile = Profile;
+            _routeInputProfile = Profile;
             _routeKeys = InputRegistration.GetRouteKeys(Profile);
+            _routeClicks = InputRegistration.GetRouteClicks(Profile);
         }
     }
 

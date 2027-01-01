@@ -49,8 +49,9 @@ public sealed partial class FormaWorldMap : FormaElementBase
         InputRoutes = [new InputRoute(SelectAction, new KeyBinding("Enter"), new ClickBinding { Button = 0 })],
     };
 
-    // The keys the map's route takes in, which the router holds from the page's start until the map's registration answers.
+    // The keys and the clicks the map's route takes in, which the router holds from the page's start until the map's registration answers.
     private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SelectProfile);
+    private static readonly string? RouteClicks = InputRegistration.GetRouteClicks(SelectProfile);
 
     /// <summary>The map's title, which names the figure and its table.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = default!;

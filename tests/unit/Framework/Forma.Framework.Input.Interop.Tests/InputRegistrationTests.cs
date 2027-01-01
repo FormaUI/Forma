@@ -2,6 +2,7 @@ namespace Forma.Framework.Input.Interop.Tests;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Forma.Framework.Input.Click;
 using Forma.Framework.Input.Drop;
 using Forma.Framework.Input.Interop.Tests.Support;
 using Forma.Framework.Input.Keyboard;
@@ -628,6 +629,51 @@ public sealed class InputRegistrationTests
 
             // Assert
             Assert.Null(keys);
+        }
+    }
+
+    public sealed class RouteClicks
+    {
+        [Fact]
+        public void Should_name_the_button_of_each_click_its_routes_take_in_once_a_binding_of_any_button_the_primary()
+        {
+            // Arrange
+            var profile = new InputProfile
+            {
+                InputRoutes =
+                [
+                    new InputRoute("test.choose", new ClickBinding { Button = 0 }, new ClickBinding { Button = 0, Modifiers = new ModifierRequirement { Shift = true } }),
+                    new InputRoute("test.pick", new ClickBinding()),
+                ],
+            };
+
+            // Act
+            var buttons = InputRegistration.GetRouteClicks(profile);
+
+            // Assert
+            Assert.Equal("0", buttons);
+        }
+
+        [Fact]
+        public void Should_leave_out_a_click_bound_with_a_modifier_other_than_shift_a_double_click_and_a_binding_of_no_click()
+        {
+            // Arrange
+            var profile = new InputProfile
+            {
+                InputRoutes =
+                [
+                    new InputRoute("test.open", new ClickBinding { Button = 0, Modifiers = new ModifierRequirement { Primary = true } }),
+                    new InputRoute("test.extend", new ClickBinding { Button = 0, Modifiers = new ModifierRequirement { Alt = true } }),
+                    new InputRoute("test.edit", new ClickBinding { Button = 0, IsDouble = true }),
+                    new InputRoute("test.next", new KeyBinding("ArrowDown")),
+                ],
+            };
+
+            // Act
+            var buttons = InputRegistration.GetRouteClicks(profile);
+
+            // Assert
+            Assert.Null(buttons);
         }
     }
 }

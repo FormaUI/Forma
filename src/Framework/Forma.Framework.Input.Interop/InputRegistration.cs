@@ -1,5 +1,8 @@
 namespace Forma.Framework.Input.Interop;
 
+using System.Globalization;
+
+using Forma.Framework.Input.Click;
 using Forma.Framework.Input.Keyboard;
 using Forma.Framework.JavaScript.Interop;
 
@@ -65,6 +68,29 @@ public sealed class InputRegistration : IAsyncDisposable
             .ToList();
 
         return keys.Count > 0 ? string.Join(' ', keys) : null;
+    }
+
+    /// <summary>The buttons of the clicks <paramref name="profile"/>'s routes take in, as an input scope or a world map names them in its <c>data-forma-route-clicks</c> attribute.</summary>
+    /// <remarks>
+    /// What an input scope or a world map draws looks ready from the start, so the router holds each click on it the component
+    /// names, made before its registration answers, and raises it on its target once it has, as it holds the keys
+    /// <see cref="GetRouteKeys"/> names. A click bound with a modifier other than Shift is left to the target, and so is a double
+    /// click. A binding of any button takes the primary one, the only button a click is raised for.
+    /// </remarks>
+    /// <param name="profile">The profile the component registers with first.</param>
+    public static string? GetRouteClicks(InputProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        var buttons = profile.InputRoutes
+            .SelectMany(route => route.Bindings)
+            .OfType<ClickBinding>()
+            .Where(binding => !binding.IsDouble && binding.Modifiers is { Primary: false, Control: not true, Meta: not true, Alt: not true })
+            .Select(binding => binding.Button ?? 0)
+            .Distinct()
+            .ToList();
+
+        return buttons.Count > 0 ? string.Join(' ', buttons.Select(button => button.ToString(CultureInfo.InvariantCulture))) : null;
     }
 
     /// <summary>Brings the registration in step with what its owner wants: <paramref name="element"/> registered with <paramref name="profile"/> while <paramref name="shouldRegister"/>, inside <paramref name="parent"/> with the <paramref name="within"/> elements counted as inside it, and held active while <paramref name="isActive"/>.</summary>

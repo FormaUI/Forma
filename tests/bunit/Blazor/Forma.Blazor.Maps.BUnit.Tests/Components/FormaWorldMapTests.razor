@@ -628,6 +628,35 @@
         }
 
         [Fact]
+        public async Task Should_name_the_key_and_the_click_its_route_takes_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" />);
+
+            // Assert
+            var figure = cut.Find("figure");
+            Assert.Equal(["Enter", "0"], [figure.GetAttribute("data-forma-route-keys"), figure.GetAttribute("data-forma-route-clicks")]);
+        }
+
+        [Fact]
+        public async Task Should_name_nothing_for_the_router_to_hold_when_rendered_statically()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" />);
+
+            // Assert
+            var figure = cut.Find("figure");
+            Assert.Equal([false, false], [figure.HasAttribute("data-forma-route-keys"), figure.HasAttribute("data-forma-route-clicks")]);
+        }
+
+        [Fact]
         public async Task Should_select_the_country_a_click_lands_on_give_its_card_named_by_it_and_announce_it()
         {
             // Arrange

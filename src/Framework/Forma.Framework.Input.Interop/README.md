@@ -62,9 +62,11 @@ registers its own element the same way.
 A text field takes what the reader types from the start, so the keys its routes take in are held
 from the page's start until its registration answers: the field names them in its
 `data-forma-route-keys` attribute while it is drawn interactive, and the router raises them on
-their targets again once the field registers. `FormaInputScope` names its routes' keys the same way,
-since the content it routes keys for is the host's and looks ready from the start; a key a native
-control or a registered scope inside it takes stays theirs.
+their targets again once the field registers. A component that looks ready before it registers
+names its routes' keys the same way, and the buttons of their clicks in its
+`data-forma-route-clicks` attribute: `FormaInputScope` for the host's content it routes, and
+`FormaWorldMap` for its countries. A key or a click a native control or a registered scope inside it
+takes stays theirs, and a drag is never raised as a click.
 
 ```razor
 <input @ref="RootElement" data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)" />
@@ -89,6 +91,7 @@ web view running it before the render goes on.
 | `InputRegistration.SyncAsync(element, profile, shouldRegister, isActive, parent, within)` | Brings the registration in step: the element registered with the profile while `shouldRegister`, held foremost while `isActive`, inside `parent`, with the `within` elements, such as the trigger that opened it, counted as inside it. |
 | `InputRegistration.IsRegistered`, `IsActive` | Whether the element is registered, and whether it is held active. |
 | `InputRegistration.GetRouteKeys(profile)` | The keys a profile's routes take in, as a text field or an input scope names them in its `data-forma-route-keys` attribute. |
+| `InputRegistration.GetRouteClicks(profile)` | The buttons of the clicks a profile's routes take in, as an input scope or a world map names them in its `data-forma-route-clicks` attribute. |
 | `InputRouter.ConfigureAsync()` | Sends the host's policy and routes to the page's entry once for the user scope, before it returns, and answers whether the router has them; a Forma component's first interactive parameters call it. |
 | `InputRouter.TryLoadAsync()` | Imports the router's script ahead of a first registration, so the registration waits on no import, and answers whether it loaded. |
 | `InputRouter.RegisterAsync(element, profile, owner, parent, within, isActive)` | Registers an element directly, held active from the start while `isActive`, and returns its `InputScope`. Its `ActivateAsync`, `ReleaseAsync`, `UpdateAsync(profile)` and `DisposeAsync` drive it by hand. |

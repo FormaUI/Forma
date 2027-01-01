@@ -44,7 +44,8 @@
         @attributes="AdditionalAttributes"
         @ref="RootElement"
         aria-labelledby="@TitleId"
-        data-forma-route-keys="@RouteKeys">
+        data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
+        data-forma-route-clicks="@(RendererInfo.IsInteractive ? RouteClicks : null)">
     <figcaption id="@TitleId" class="forma-world-map-title">@Title</figcaption>
 
     @* The legend keys each class with the breakpoints between them, and the land color apart; the table reads the values. *@
