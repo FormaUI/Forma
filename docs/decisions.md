@@ -71,6 +71,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     connection comes up, so a drop longer than the timeout is made good as a shorter one is.
   - **The connection ends as its circuit closes,** so whatever waits on a connection that never comes back ends at
     once as the circuit's disconnection, and nothing waiting on it is made again.
+  - **A loop that makes a call again asks the connection's `IsCutShort`,** never whether the token was canceled,
+    so a call whose circuit closed is never made again, whichever way its loop learns it ended.
   - **A call the runtime's timeout ends while the connection is up still fails,** as it did, since the browser had the
     call and didn't answer it.
   - The [DOM watcher and engine design](proposals/dom-watcher-engine-design.md#cleanup-and-reconnection) states the rule.

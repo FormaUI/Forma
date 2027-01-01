@@ -38,6 +38,10 @@ public sealed class DomBridge : IAsyncDisposable, IDisposable
     internal CancellationToken Connection
         => _environment.Connection.Token;
 
+    /// <summary>Whether a call the bridge made over the connection whose token is <paramref name="connection"/> was cut short by the connection after it coming up.</summary>
+    internal bool IsCutShort(CancellationToken connection)
+        => _environment.Connection.IsCutShort(connection);
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {

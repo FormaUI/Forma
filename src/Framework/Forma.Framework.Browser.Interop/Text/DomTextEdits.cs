@@ -352,7 +352,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
                 // A write the browser hadn't answered as its connection went is made again over the next, under its number, so a field that took it answers where it took it.
                 if (revision is not { } writtenRevision)
                 {
-                    if (connection.IsCancellationRequested)
+                    if (_session.IsCutShort(connection))
                     {
                         continue;
                     }
@@ -401,7 +401,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             _isReplacementRequested = false;
 
             // A request the browser hadn't answered as its connection went is made again over the next.
-            if (connection.IsCancellationRequested && !IsDisposed && _registration.IsActive)
+            if (_session.IsCutShort(connection) && !IsDisposed && _registration.IsActive)
             {
                 await RequestReplacementAsync();
                 return;

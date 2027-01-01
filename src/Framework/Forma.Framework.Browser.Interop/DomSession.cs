@@ -61,6 +61,10 @@ internal sealed class DomSession
     public CancellationToken Connection
         => Bridge.Connection;
 
+    /// <summary>Whether a call made over the connection whose token is <paramref name="connection"/> was cut short by the connection after it coming up.</summary>
+    public bool IsCutShort(CancellationToken connection)
+        => Bridge.IsCutShort(connection);
+
     /// <summary>The reference to the owner's receiver.</summary>
     public DotNetObjectReference<DomReceiver> Receiver
         => _receiver ??= DotNetObjectReference.Create(new DomReceiver(this));
@@ -277,7 +281,7 @@ internal sealed class DomSession
 
             var answer = await TryInvokeCoreAsync(module, root, identifier, operation, args, connection);
 
-            if (answer.ValueKind is not JsonValueKind.Undefined || !connection.IsCancellationRequested)
+            if (answer.ValueKind is not JsonValueKind.Undefined || !IsCutShort(connection))
             {
                 return;
             }

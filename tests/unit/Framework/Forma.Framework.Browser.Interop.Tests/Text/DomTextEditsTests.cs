@@ -917,6 +917,48 @@ public sealed class DomTextEditsTests
         }
 
         [Fact]
+        public async Task Should_make_no_write_again_that_a_closed_circuit_cut_short()
+        {
+            // Arrange — a write whose answer the circuit's closing lost
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "write" ? 1 : null);
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            await using var edits = await FollowAsync(engine, "Ada", Live, _ => Task.CompletedTask);
+            browser.Engine.Recorder.Hold("invoke");
+            var writing = edits.SyncAsync(Field, "Grace", Live);
+            browser.Engine.Recorder.Release("invoke");
+
+            // Act
+            JSConnection.Get(browser.Runtime).End();
+            await writing;
+
+            // Assert
+            Assert.Single(GetCommands(browser, "write"));
+        }
+
+        [Fact]
+        public async Task Should_ask_no_whole_text_again_that_a_closed_circuit_cut_short()
+        {
+            // Arrange — a request for the field's whole text whose answer the circuit's closing lost
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "resend");
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            await using var edits = await FollowAsync(engine, "Ada", Live with { MaxLength = 2 }, _ => Task.CompletedTask);
+            browser.Engine.Recorder.Hold("invoke");
+            var editing = EditAsync(browser, 1, 3, 0, " Lovelace");
+            browser.Engine.Recorder.Release("invoke");
+
+            // Act
+            JSConnection.Get(browser.Runtime).End();
+            await editing;
+
+            // Assert
+            Assert.Single(GetCommands(browser, "resend"));
+        }
+
+        [Fact]
         public async Task Should_make_no_write_of_the_text_it_already_holds()
         {
             // Arrange

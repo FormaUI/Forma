@@ -124,7 +124,9 @@ circuit closes, which ends whatever still waits on it with `JSDisconnectedExcept
 waiting on it is made again.
 
 A service that registers through a module's exports, as the input router does its scopes, attaches
-through `JSAttachments` to recover the same way. A runtime that never reconnects, as WebAssembly's or
+through `JSAttachments` to recover the same way. One that makes a call again itself asks
+`IsCutShort` whether the connection the call crossed was cut short, which one its circuit closed
+never is. A runtime that never reconnects, as WebAssembly's or
 a web view's, keeps its first connection for its whole life.
 
 | Type | What it is |

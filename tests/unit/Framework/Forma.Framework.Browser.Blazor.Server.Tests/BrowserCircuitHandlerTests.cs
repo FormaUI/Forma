@@ -41,6 +41,9 @@ public sealed class BrowserCircuitHandlerTests
     private static Task ConnectAsync(IServiceProvider services)
         => Assert.Single(services.GetServices<CircuitHandler>()).OnConnectionUpAsync(null!, TestContext.Current.CancellationToken);
 
+    private static Task CloseAsync(IServiceProvider services)
+        => Assert.Single(services.GetServices<CircuitHandler>()).OnCircuitClosedAsync(null!, TestContext.Current.CancellationToken);
+
     // A scope whose circuit's first connection has come up, as it does as the circuit starts.
     private static async Task<AsyncServiceScope> StartCircuitAsync(ServiceProvider provider)
     {
@@ -382,6 +385,54 @@ public sealed class BrowserCircuitHandlerTests
             Assert.Multiple(
                 () => Assert.Equal(2, writes.Count),
                 () => Assert.Equal("Grace", writes[^1].Arguments[4]));
+        }
+    }
+
+    public sealed class Closing
+    {
+        [Fact]
+        public async Task Should_attach_no_observation_again_whose_attach_the_closed_circuit_left_unanswered()
+        {
+            // Arrange — the attach crossed the connection the circuit closed on, and its answer never comes
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = await StartCircuitAsync(provider);
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory), scope.ServiceProvider.GetRequiredService<DomBridge>());
+            browser.Watcher.Recorder.Hold("attach");
+            var watch = WatchAsync(watcher, Viewport);
+            await browser.Watcher.Recorder.WaitForCallAsync("attach", _ => true);
+            browser.Watcher.Recorder.Release("attach");
+
+            // Act
+            await CloseAsync(scope.ServiceProvider);
+            await watch;
+
+            // Assert
+            Assert.Single(browser.Watcher.Recorder.GetCalls("attach"));
+        }
+
+        [Fact]
+        public async Task Should_send_no_release_again_that_the_closed_circuit_left_unanswered()
+        {
+            // Arrange — the owner's release crossed the connection the circuit closed on, and its answer never comes
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = await StartCircuitAsync(provider);
+            var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory), scope.ServiceProvider.GetRequiredService<DomBridge>());
+            await WatchAsync(watcher, Viewport);
+            browser.Watcher.Recorder.Hold("release");
+            var release = watcher.DisposeAsync().AsTask();
+            await browser.Watcher.Recorder.WaitForCallAsync("release", _ => true);
+            browser.Watcher.Recorder.Release("release");
+
+            // Act
+            await CloseAsync(scope.ServiceProvider);
+            await release;
+
+            // Assert
+            Assert.Single(browser.Watcher.Recorder.GetCalls("release"));
         }
     }
 }

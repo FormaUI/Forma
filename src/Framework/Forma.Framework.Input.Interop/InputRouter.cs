@@ -106,7 +106,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
             }
 
             // A push a dropped connection cut short is made again over the connection that came up, whichever caller awaited it.
-            if (isConfigured || !configuration.Connection.IsCancellationRequested)
+            if (isConfigured || !_environment.Connection.IsCutShort(configuration.Connection))
             {
                 return isConfigured;
             }

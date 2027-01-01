@@ -297,6 +297,27 @@ public sealed class InputRouterTests
         }
 
         [Fact]
+        public async Task Should_push_the_host_s_policy_no_more_once_a_closed_circuit_cut_it_short()
+        {
+            // Arrange — the policy still on its way as the circuit closes
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(Configure);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+            var configuring = router.ConfigureAsync();
+            runtime.Recorder.Release(Configure);
+
+            // Act
+            JSConnection.Get(runtime).End();
+
+            // Assert
+            Assert.False(await configuring);
+            Assert.Single(runtime.Recorder.GetCalls(Configure));
+        }
+
+        [Fact]
         public async Task Should_answer_configured_to_a_caller_that_came_with_the_new_connection_to_a_push_the_old_one_cut_short()
         {
             // Arrange — a caller that arrives after the connection came back, before the push's first caller resumes

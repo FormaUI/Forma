@@ -130,6 +130,50 @@ public sealed class JSConnectionTests
         }
     }
 
+    public sealed class IsCutShort
+    {
+        [Fact]
+        public void Should_answer_false_while_the_connection_lasts()
+        {
+            // Arrange
+            var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
+
+            // Act
+            var isCutShort = connection.IsCutShort(connection.Token);
+
+            // Assert
+            Assert.False(isCutShort);
+        }
+
+        [Fact]
+        public void Should_answer_true_once_the_connection_after_it_came_up()
+        {
+            // Arrange
+            var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
+            var crossed = connection.Token;
+
+            // Act
+            connection.Renew();
+
+            // Assert
+            Assert.True(connection.IsCutShort(crossed));
+        }
+
+        [Fact]
+        public void Should_answer_false_once_its_circuit_closed()
+        {
+            // Arrange
+            var connection = JSConnection.Get(new FakeJSRuntime((_, _) => null));
+            var crossed = connection.Token;
+
+            // Act
+            connection.End();
+
+            // Assert
+            Assert.False(connection.IsCutShort(crossed));
+        }
+    }
+
     public sealed class End
     {
         [Fact(Timeout = 10_000)]

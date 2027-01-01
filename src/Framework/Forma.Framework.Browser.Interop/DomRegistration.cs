@@ -165,7 +165,7 @@ internal sealed class DomRegistration<TOptions> : IDomRegistration
             return false;
         }
 
-        return connection.IsCancellationRequested;
+        return _session.IsCutShort(connection);
     }
 
     private async Task RemoveAsync()

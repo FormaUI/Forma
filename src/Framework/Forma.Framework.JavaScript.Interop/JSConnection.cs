@@ -59,6 +59,12 @@ public sealed class JSConnection
         Replace();
     }
 
+    /// <summary>Whether a call made over the connection whose token is <paramref name="connection"/> was cut short by the connection after it coming up.</summary>
+    /// <param name="connection">The token of the connection the call crosses.</param>
+    /// <returns><see langword="true"/> where a connection after it came up, and <see langword="false"/> where it lasts or its circuit closed.</returns>
+    public bool IsCutShort(CancellationToken connection)
+        => connection.IsCancellationRequested && connection != _closed;
+
     /// <summary>Waits for <paramref name="call"/>, made over the connection whose token is <paramref name="connection"/>, while that connection lasts.</summary>
     /// <param name="call">The call.</param>
     /// <param name="connection">The token of the connection the call crosses.</param>
