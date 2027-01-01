@@ -389,6 +389,46 @@ public sealed class InputRouterTests
                 () => Assert.Equal(1, registrations[0].Arguments[1]),
                 () => Assert.Equal(2, registrations[1].Arguments[1]));
         }
+
+        [Fact]
+        public async Task Should_register_again_a_scope_a_dropped_connection_cut_short_behind_the_host_s_policy_it_cut_short()
+        {
+            // Arrange — the policy and the registration sent behind it both on their way as the connection comes back
+            using var loggerFactory = new FakeLoggerFactory();
+            List<string> crossings = [];
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var scopeHandle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((identifier, _) => identifier == "register" ? Cross(crossings, identifier, scopeHandle) : null);
+            var runtime = new RecordingJSRuntime((identifier, _) => identifier switch
+            {
+                "import" => module,
+                Configure => Cross(crossings, identifier, null),
+                RegisterHost => handle,
+                _ => throw new JSException($"'{identifier}' is neither the router's import nor its entry."),
+            });
+            runtime.Recorder.Hold(Configure);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+            runtime.Attachments.LosesAnswers = true;
+            var registering = router.RegisterAsync<object>(Element, Profile).AsTask();
+            runtime.Recorder.Release(Configure);
+            runtime.Attachments.LosesAnswers = false;
+
+            // Act
+            JSConnection.Get(runtime).Renew();
+
+            // Assert
+            await using var scope = await registering;
+            Assert.NotNull(scope);
+            Assert.Equal(["register", Configure, "register"], crossings);
+        }
+    }
+
+    // Records what crossed to the page, in the order it crossed, answering what the page answers.
+    private static object? Cross(List<string> crossings, string identifier, object? answer)
+    {
+        crossings.Add(identifier);
+
+        return answer;
     }
 
     private static InputRouter CreateRouter(RecordingJSRuntime runtime, FakeLoggerFactory loggerFactory, InputRouterOptions options)

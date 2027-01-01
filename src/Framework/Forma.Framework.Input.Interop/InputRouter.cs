@@ -53,7 +53,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Registers <paramref name="profile"/> on <paramref name="element"/>'s scope, inside <paramref name="parent"/> and with the <paramref name="within"/> elements counted as inside it, held active from the start while <paramref name="isActive"/>, for <paramref name="owner"/> to receive actions through <c>HandleInputActionAsync</c> and dismissals through <c>HandleDismissAsync</c>.</summary>
-    /// <remarks>The registration is sent behind the host's policy and routes, without waiting for the script to answer them, so a scope registered as its page first becomes interactive answers its keys as soon as the script has it, and a scope registered active is active in the same call. A scope that landed where the policy and routes didn't is released, and the registration answers null.</remarks>
+    /// <remarks>The registration is sent behind the host's policy and routes, without waiting for the script to answer them, so a scope registered as its page first becomes interactive answers its keys as soon as the script has it, and a scope registered active is active in the same call. A registration a dropped connection cut short is made again once the policy and routes it cut short have been answered. A scope that landed where the policy and routes didn't is released, and the registration answers null.</remarks>
     public async ValueTask<InputScope?> RegisterAsync<TOwner>(ElementReference element, InputProfile profile, DotNetObjectReference<TOwner>? owner = null, ElementReference? parent = null, IReadOnlyList<ElementReference>? within = null, bool isActive = false)
         where TOwner : class
     {
@@ -61,7 +61,8 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
 
         var configuration = ConfigureAsync();
         var key = Guid.CreateVersion7();
-        var handle = await _attachments.TryAttachAsync(key, 1, "register", static () => true, element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] }, isActive);
+        // A registration a dropped connection cut short is made again behind the policy and routes, which its scope is resolved with.
+        var handle = await _attachments.TryAttachAsync(key, 1, "register", static () => true, ConfigureAsync, [element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] }, isActive]);
         var scope = handle is null ? null : new InputScope(handle, _environment, isActive, new(_attachments, key, 1));
         var isConfigured = false;
 

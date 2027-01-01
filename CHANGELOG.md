@@ -34,14 +34,14 @@
   its component stayed disabled, or never heard what the reader typed. This covers a script a component attaches, a
   scope it registers with the input router, a text field's edits and a watch on an element's focus. As the connection
   comes back, however long it was down, each such import, attach and registration is made again, and one the browser had
-  made is replaced rather than doubled. A text the field hadn't taken is written again, one it had taken is never
-  written over what the reader typed since, and a release the browser may not have had is sent again. A read the drop
-  cut short is made again, so the theme picker still learns which themes it can list, and any other call it cut short
-  ends at once and is never repeated. A theme or culture switch it cut short fails at once with
-  `InvalidOperationException`, as a switch does while the connection is down, and the state takes what the page accepted
-  as it registers again. A focus the drop cut short, one a component moves or one an input's `FocusAsync` asks for, ends
-  as the connection comes back and is never asked again, so a component's set-up goes on after it, and `FocusAsync`
-  answers false.
+  made is replaced rather than doubled. A scope's activation or release is made again, so a menu closed meanwhile lets
+  go of its keys. A text the field hadn't taken is written again, one it had taken is never written over what the reader
+  typed since, and a release the browser may not have had is sent again. A read the drop cut short is made again, so the
+  theme picker still learns which themes it can list, and any other call it cut short ends at once and is never
+  repeated. A theme or culture switch it cut short fails at once with `InvalidOperationException`, as a switch does
+  while the connection is down, and the state takes what the page accepted as it registers again. A focus the drop cut
+  short, one a component moves or one an input's `FocusAsync` asks for, ends as the connection comes back and is never
+  asked again, so a component's set-up goes on after it, and `FocusAsync` answers false.
 - **A click on `FormaWorldMap`, or on what a host draws in `FormaInputScope`,** made before the component's registration
   with the input router answered, reaches its route once it has, where it was lost. The component names the buttons of
   the clicks its routes take in in its `data-forma-route-clicks` attribute, and the router holds them with the keys a

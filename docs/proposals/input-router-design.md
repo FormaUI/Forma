@@ -517,6 +517,11 @@ of that render the same way. The entry is the router's only name on the page; a 
 through the imported module. A page that doesn't publish the entry, one whose startup module didn't run, takes neither
 the policy nor the routes: the push fails, logged at `Debug`, and the next component's tries again.
 
+A dropped connection that cuts the push short has it made again over the connection that came up, and a scope's
+registration it cut short is made again once the push has been answered, so the page resolves the scope, and the input
+it held for it, with the host's bindings. A scope's activation, its release and a change to what it contributes are
+made again too, since each sets what the page holds for the scope.
+
 ### Preemptive routes are absolute
 
 A preemptive route takes the input from every local claim: component routes, native

@@ -11,6 +11,9 @@ internal static partial class InputInteropLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "The call to {Identifier} on the input scope of {RuntimeId} was canceled.")]
     public static partial void CallCanceled(ILogger logger, string identifier, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The call to {Identifier} on the input scope of {RuntimeId} was cut short by a dropped connection, and is made again.")]
+    public static partial void CallCutShort(ILogger logger, string identifier, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "{Identifier} on the input scope of {RuntimeId} threw.")]
     public static partial void ScriptThrewWhileCalling(ILogger logger, Exception exception, string identifier, Guid runtimeId);
 

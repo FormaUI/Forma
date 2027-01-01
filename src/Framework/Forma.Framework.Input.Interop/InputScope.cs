@@ -5,6 +5,7 @@ using Forma.Framework.JavaScript.Interop;
 using Microsoft.JSInterop;
 
 /// <summary>An input scope registered with the router.</summary>
+/// <remarks>Holding the scope active, releasing it and replacing what it contributes each set what the browser holds, so one a dropped connection cut short is made again over the connection that came up.</remarks>
 public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environment) : IAsyncDisposable
 {
     private IJSObjectReference? _handle = handle;
@@ -96,21 +97,27 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
 
     private async ValueTask<bool> InvokeAsync(string identifier, params object?[] args)
     {
-        if (_handle is null)
+        while (_handle is { } handle)
         {
-            return false;
+            var connection = environment.Connection.Token;
+
+            try
+            {
+                await environment.Connection.WaitAsync(handle.InvokeVoidAsync(identifier, args).AsTask(), connection);
+                return true;
+            }
+            catch (OperationCanceledException) when (connection.IsCancellationRequested)
+            {
+                InputInteropLog.CallCutShort(environment.Logger, identifier, environment.RuntimeId);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+            {
+                LogFailure(identifier, ex);
+                return false;
+            }
         }
 
-        try
-        {
-            await environment.Connection.WaitAsync(_handle.InvokeVoidAsync(identifier, args).AsTask());
-            return true;
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
-        {
-            LogFailure(identifier, ex);
-            return false;
-        }
+        return false;
     }
 
     private void LogFailure(string identifier, Exception ex)

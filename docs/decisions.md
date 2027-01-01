@@ -40,6 +40,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - **Alternatives:** sending the revision .NET's text stood at with each write and refusing one the field has passed,
   which also refuses a write racing the reader's typing on a live connection, where .NET's text is meant to win.
 
+## An input scope's state a dropped connection cut short is set again, behind the host's policy
+
+*January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
+
+- **Decision:**
+  - **A scope's activation, its release and a change to what it contributes are made again** where a dropped
+    connection cut them short, over the connection that came up. Each sets what the browser holds for the scope, so
+    making one again leaves the state it would have left once.
+  - **A scope's registration made again waits for the host's policy and routes** the drop cut short, so the page
+    resolves the scope, and the input it held for it, with the host's bindings.
+  - The [input router design](proposals/input-router-design.md#the-hosts-policy-and-routes) states the order.
+- **Why:** the [recovery decision](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
+  sends no call cut short again, since one may have run and running it twice could act twice. A scope's calls set a
+  state rather than act, so the reason doesn't hold for them, and leaving them unsent left .NET's record of whether a
+  scope is active apart from the browser's, so a menu closed after a drop could keep its keys. A registration made
+  again ahead of the policy met a page without the host's bindings, and the input held for the scope was replayed
+  without them.
+- **Alternatives:** asking the page which scopes are active as the connection comes back, a crossing for every scope;
+  having the page replay held input only once it has the host's policy, which a page the policy never reaches would
+  hold forever.
+
 ## A call the runtime stops waiting for while its connection is down is cut short
 
 *January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
@@ -3826,6 +3847,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [An input scope's state a dropped connection cut short is set again, behind the host's policy](#an-input-scopes-state-a-dropped-connection-cut-short-is-set-again-behind-the-hosts-policy)
 - [A call the runtime stops waiting for while its connection is down is cut short](#a-call-the-runtime-stops-waiting-for-while-its-connection-is-down-is-cut-short)
 - [The file picker makes its input anew where a dropped connection cut its set-up short](#the-file-picker-makes-its-input-anew-where-a-dropped-connection-cut-its-set-up-short)
 - [What a dropped connection cut short is made again, and the browser holds each attach under its owner's key](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)

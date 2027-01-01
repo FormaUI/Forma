@@ -121,6 +121,30 @@ public sealed class InputScopeTests
         Assert.Equal(1, handle.DisposalCount);
     }
 
+    [Fact(Timeout = 10_000)]
+    public async Task Should_hold_the_scope_active_where_a_dropped_connection_cut_its_activation_short_and_log_it_at_debug()
+    {
+        // Arrange — an activation still on its way as the connection comes back
+        using var loggerFactory = new FakeLoggerFactory();
+        await using var handle = new RecordingJSObjectReference((_, _) => null);
+        handle.Recorder.Hold("activate");
+        var runtime = new FakeJSRuntime((_, _) => null);
+        await using var scope = new InputScope(handle, new JSEnvironment(runtime, loggerFactory.CreateLogger("scope"), Owner));
+        var activating = scope.ActivateAsync().AsTask();
+        handle.Recorder.Release("activate");
+
+        // Act
+        JSConnection.Get(runtime).Renew();
+
+        // Assert
+        Assert.True(await activating.WaitAsync(TestContext.Current.CancellationToken));
+        Assert.Multiple(
+            () => Assert.True(scope.IsActive),
+            () => Assert.Equal(2, handle.Recorder.GetCalls("activate").Count),
+            () => Assert.Contains("activate", Assert.Single(loggerFactory.Entries).Message, StringComparison.Ordinal),
+            () => Assert.Contains("cut short by a dropped connection", Assert.Single(loggerFactory.Entries).Message, StringComparison.Ordinal));
+    }
+
     private static JSEnvironment CreateEnvironment(FakeLoggerFactory loggerFactory)
         => new(new FakeJSRuntime((_, _) => null), loggerFactory.CreateLogger("scope"), Owner);
 }

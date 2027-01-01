@@ -31,10 +31,22 @@ public sealed class JSAttachments(IJSEnvironment js, string path) : IAsyncDispos
     /// <param name="isCurrent">Whether the attach is still the one the owner wants.</param>
     /// <param name="args">What the export takes.</param>
     /// <returns>The instance, where <see langword="null"/> means the attach didn't succeed or was superseded, and anything it made was released.</returns>
-    public async ValueTask<IJSObjectReference?> TryAttachAsync(Guid key, int generation, string identifier, Func<bool> isCurrent, params object?[] args)
+    public ValueTask<IJSObjectReference?> TryAttachAsync(Guid key, int generation, string identifier, Func<bool> isCurrent, params object?[] args)
+        => TryAttachAsync(key, generation, identifier, isCurrent, static () => Task.CompletedTask, args);
+
+    /// <summary>Attaches under <paramref name="key"/> and <paramref name="generation"/> what the module's <paramref name="identifier"/> makes of <paramref name="args"/>, while <paramref name="isCurrent"/> holds, making an attach a dropped connection cut short again once <paramref name="ahead"/> has ended.</summary>
+    /// <param name="key">The owner's key.</param>
+    /// <param name="generation">The attach's generation.</param>
+    /// <param name="identifier">The module's export making the instance.</param>
+    /// <param name="isCurrent">Whether the attach is still the one the owner wants.</param>
+    /// <param name="ahead">What an attach a dropped connection cut short waits for before it is made again.</param>
+    /// <param name="args">What the export takes.</param>
+    /// <returns>The instance, where <see langword="null"/> means the attach didn't succeed or was superseded, and anything it made was released.</returns>
+    public async ValueTask<IJSObjectReference?> TryAttachAsync(Guid key, int generation, string identifier, Func<bool> isCurrent, Func<Task> ahead, object?[] args)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
         ArgumentNullException.ThrowIfNull(isCurrent);
+        ArgumentNullException.ThrowIfNull(ahead);
         ArgumentNullException.ThrowIfNull(args);
 
         _attachesUnderWay++;
@@ -59,6 +71,8 @@ public sealed class JSAttachments(IJSEnvironment js, string path) : IAsyncDispos
                 {
                     return instance;
                 }
+
+                await ahead();
             }
         }
         finally
