@@ -268,8 +268,9 @@ public sealed class JSTransfer
         {
             await reference.DisposeAsync().ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException or ObjectDisposedException)
         {
+            // The read has answered with what it read, and a release the connection or the runtime ended leaves nothing of the read's behind.
         }
     }
 
