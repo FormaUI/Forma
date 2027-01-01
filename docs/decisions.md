@@ -27,6 +27,32 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.10` carries every piece of agreed work, and its candidate waits for all of it
+
+*January 1, 2027 · Decided by the maintainer · Accepted · In force*
+
+- **Decision:** `1.0.0-rc.10` carries every piece of work the maintainer has approved, the outstanding work the report
+  on recovery named among it, and its candidate is cut only once each is done, its independent reviews are complete and
+  the corrected connection-drop survey has run:
+  - **Recovery and interaction:** the reconnect notice hands the focus on through the focus recovery its surface
+    shares, and the file and image pickers' focus recovers where their input is made anew, checked against the real
+    reconnect notice; the connection-drop survey is corrected, and every failure it shows is explained and fixed; a
+    data tree is drawn disabled while it attaches; and the operations a dropped connection interrupts, and how each
+    recovers, are reviewed.
+  - **Verification and infrastructure:** Forma takes Dev-Workflows `1.0.0` in a commit of its own; the affected set
+    moves to `Get-AffectedSet`, from a design the maintainer approves, with Examples and packages checked on the
+    machine; Android's browser checks run on the machine; and the intermittent browser failures #96 to #98 are
+    diagnosed and fixed. Where one can't yet be reproduced, diagnostics that establish its cause come first, since
+    runs that pass prove no fix. Request 101's items 3 to 7 come with them, as
+    [the decision](#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it) gave
+    them the release after `1.0.0-rc.9`.
+  - **No item is deferred, narrowed or accepted as a known limitation to release sooner.** Deferring one takes the
+    maintainer's word, given the technical obstacle, the alternatives investigated and what remains.
+  - Cutting the candidate, its full CI run and the release each wait for the maintainer's word.
+- **Why:** the maintainer set it, with no deadline for the release.
+- **Alternatives:** releasing `1.0.0-rc.10` with the reconnect notice's focus as a known limitation, as the report
+  proposed, and the infrastructure work after it.
+
 ## A text field answers a write it took once, whatever the reader typed since
 
 *January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
@@ -3655,6 +3681,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Releases and packages
 
+- [`1.0.0-rc.10` carries every piece of agreed work, and its candidate waits for all of it](#100-rc10-carries-every-piece-of-agreed-work-and-its-candidate-waits-for-all-of-it)
 - [`1.0.0-rc.9` is released once the take of Dev-Workflows `1.0.0-rc.11` lands](#100-rc9-is-released-once-the-take-of-dev-workflows-100-rc11-lands)
 - [Forma takes Dev-Workflows `1.0.0-rc.11` once it's published](#forma-takes-dev-workflows-100-rc11-once-its-published)
 - [`1.0.0-rc.9` carries request 101's first two items, and the rest wait for the release after it](#100-rc9-carries-request-101s-first-two-items-and-the-rest-wait-for-the-release-after-it)
