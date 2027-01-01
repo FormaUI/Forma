@@ -27,6 +27,27 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A call the runtime stops waiting for while its connection is down is cut short
+
+*January 1, 2027 · Decided by a session, carrying out the review of recovery · Accepted · In force*
+
+- **Decision:**
+  - **The Server integration marks the connection down as the circuit's connection drops.** A call whose runtime
+    timeout ends it while the connection is down waits on for the next connection, and ends cut short as that
+    connection comes up, so a drop longer than the timeout is made good as a shorter one is.
+  - **The connection ends as its circuit closes,** so whatever waits on a connection that never comes back ends cut
+    short at once.
+  - **A call the runtime's timeout ends while the connection is up still fails,** as it did, since the browser had the
+    call and didn't answer it.
+  - The [DOM watcher and engine design](proposals/dom-watcher-engine-design.md#cleanup-and-reconnection) states the rule.
+- **Why:** the runtime's own timeout, 60 seconds, ended a call a longer drop left unanswered as a failure, before the
+  connection came back. So an import, an attach or a registration that drop cut short was never made again, and its
+  component stayed disabled for the rest of the circuit.
+- **Alternatives:** giving every call a longer timeout, which only moves the limit a drop must outlast; telling a
+  timeout from a drop by how long the call waited, which a slow browser on a live connection would pass for a drop;
+  making every attach again on each reconnect, which [the recovery decision](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
+  turned down.
+
 ## The file picker makes its input anew where a dropped connection cut its set-up short
 
 *January 1, 2027 · Decided by the maintainer, subject to tracking the input's set-up reliably, with the tracking decided by a session carrying it out · Accepted · In force*
@@ -3791,6 +3812,7 @@ Android as a `ci` check, and the `ci` checks left for the maintainer to confirm*
 
 ### Components and services
 
+- [A call the runtime stops waiting for while its connection is down is cut short](#a-call-the-runtime-stops-waiting-for-while-its-connection-is-down-is-cut-short)
 - [The file picker makes its input anew where a dropped connection cut its set-up short](#the-file-picker-makes-its-input-anew-where-a-dropped-connection-cut-its-set-up-short)
 - [What a dropped connection cut short is made again, and the browser holds each attach under its owner's key](#what-a-dropped-connection-cut-short-is-made-again-and-the-browser-holds-each-attach-under-its-owners-key)
 - [Forma's browser infrastructure is its own, typed and in two packages, in place of DOMQL](#formas-browser-infrastructure-is-its-own-typed-and-in-two-packages-in-place-of-domql)

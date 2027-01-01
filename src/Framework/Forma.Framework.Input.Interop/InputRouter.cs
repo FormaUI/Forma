@@ -228,7 +228,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     {
         try
         {
-            await _environment.InvokeVoidAsync($"{PageEntry}.{identifier}", args).AsTask().WaitAsync(_environment.Connection.Token);
+            await _environment.Connection.WaitAsync(_environment.InvokeVoidAsync($"{PageEntry}.{identifier}", args).AsTask());
 
             return true;
         }
@@ -244,7 +244,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     {
         try
         {
-            return await _environment.InvokeAsync<IJSObjectReference>($"{PageEntry}.{identifier}", args).AsTask().WaitAsync(_environment.Connection.Token);
+            return await _environment.Connection.WaitAsync(_environment.InvokeAsync<IJSObjectReference>($"{PageEntry}.{identifier}", args).AsTask());
         }
         catch (Exception ex) when (IsInteropFailure(ex))
         {

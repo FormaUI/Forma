@@ -30,7 +30,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
 
         try
         {
-            await module.InvokeVoidAsync(identifier, args).AsTask().WaitAsync(js.Connection.Token);
+            await js.Connection.WaitAsync(module.InvokeVoidAsync(identifier, args).AsTask());
         }
         catch (JSDisconnectedException ex)
         {
@@ -45,7 +45,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
 
         try
         {
-            return await module.InvokeAsync<TValue>(identifier, args).AsTask().WaitAsync(js.Connection.Token);
+            return await js.Connection.WaitAsync(module.InvokeAsync<TValue>(identifier, args).AsTask());
         }
         catch (JSDisconnectedException ex)
         {
@@ -212,7 +212,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
         if (_import is null)
         {
             _importConnection = js.Connection.Token;
-            _import = js.InvokeAsync<IJSObjectReference>("import", path).AsTask().WaitAsync(_importConnection);
+            _import = js.Connection.WaitAsync(js.InvokeAsync<IJSObjectReference>("import", path).AsTask(), _importConnection);
         }
 
         return _import;
@@ -300,7 +300,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
 
         try
         {
-            return (await call(module).AsTask().WaitAsync(connection), JSCallOutcome.Ran);
+            return (await js.Connection.WaitAsync(call(module).AsTask(), connection), JSCallOutcome.Ran);
         }
         catch (OperationCanceledException) when (connection.IsCancellationRequested)
         {
@@ -329,7 +329,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
         {
             var module = await import.ConfigureAwait(false);
             connection = js.Connection.Token;
-            await module.DisposeAsync().AsTask().WaitAsync(connection).ConfigureAwait(false);
+            await js.Connection.WaitAsync(module.DisposeAsync().AsTask(), connection).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (connection.IsCancellationRequested)
         {

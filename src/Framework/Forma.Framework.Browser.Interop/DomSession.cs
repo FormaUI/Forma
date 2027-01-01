@@ -288,7 +288,7 @@ internal sealed class DomSession
     {
         try
         {
-            return await Bridge.ImportAsync(root).WaitAsync(connection);
+            return await _js.Connection.WaitAsync(Bridge.ImportAsync(root), connection);
         }
         catch (JSDisconnectedException)
         {
@@ -334,7 +334,7 @@ internal sealed class DomSession
     {
         try
         {
-            return await module.InvokeAsync<JsonElement>(identifier, args).AsTask().WaitAsync(connection);
+            return await _js.Connection.WaitAsync(module.InvokeAsync<JsonElement>(identifier, args).AsTask(), connection);
         }
         catch (JSDisconnectedException)
         {

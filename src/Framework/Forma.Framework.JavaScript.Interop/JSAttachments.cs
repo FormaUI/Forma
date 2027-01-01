@@ -97,7 +97,7 @@ public sealed class JSAttachments(IJSEnvironment js, string path) : IAsyncDispos
 
         try
         {
-            await instance.DisposeAsync().AsTask().WaitAsync(connection);
+            await js.Connection.WaitAsync(instance.DisposeAsync().AsTask(), connection);
         }
         catch (OperationCanceledException) when (connection.IsCancellationRequested)
         {

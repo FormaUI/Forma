@@ -55,7 +55,7 @@ public static class ComponentContextExtensions
 
         try
         {
-            await element.FocusAsync(preventScroll).AsTask().WaitAsync(connection);
+            await context.JS.Connection.WaitAsync(element.FocusAsync(preventScroll).AsTask(), connection);
 
             return true;
         }

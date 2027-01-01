@@ -134,7 +134,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 
         try
         {
-            return await registration.InvokeAsync<TValue>(identifier, arguments).AsTask().WaitAsync(connection).ConfigureAwait(false);
+            return await JS.Connection.WaitAsync(registration.InvokeAsync<TValue>(identifier, arguments).AsTask(), connection).ConfigureAwait(false);
         }
         catch (OperationCanceledException ex) when (connection.IsCancellationRequested)
         {
@@ -156,7 +156,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 
         try
         {
-            await registration.InvokeVoidAsync(identifier, arguments).AsTask().WaitAsync(connection).ConfigureAwait(false);
+            await JS.Connection.WaitAsync(registration.InvokeVoidAsync(identifier, arguments).AsTask(), connection).ConfigureAwait(false);
         }
         catch (OperationCanceledException ex) when (connection.IsCancellationRequested)
         {
@@ -178,7 +178,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 
         try
         {
-            await registration.InvokeVoidAsync(identifier, arguments).AsTask().WaitAsync(connection).WaitAsync(cancellationToken).ConfigureAwait(false);
+            await JS.Connection.WaitAsync(registration.InvokeVoidAsync(identifier, arguments).AsTask(), connection).WaitAsync(cancellationToken).ConfigureAwait(false);
 
             return true;
         }
@@ -283,7 +283,7 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 
         try
         {
-            await registration.DisposeAsync().AsTask().WaitAsync(connection).ConfigureAwait(false);
+            await JS.Connection.WaitAsync(registration.DisposeAsync().AsTask(), connection).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (connection.IsCancellationRequested)
         {

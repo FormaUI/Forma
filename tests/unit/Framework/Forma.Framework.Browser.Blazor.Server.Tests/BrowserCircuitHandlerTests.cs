@@ -88,6 +88,45 @@ public sealed class BrowserCircuitHandlerTests
                 () => Assert.True(second.IsCancellationRequested),
                 () => Assert.False(JSConnection.Get(browser.Runtime).Token.IsCancellationRequested));
         }
+
+        [Fact(Timeout = 10_000)]
+        public async Task Should_end_a_call_the_runtime_stopped_waiting_for_while_the_circuit_s_connection_was_down_as_it_comes_back()
+        {
+            // Arrange — a drop outlasting the runtime's own timeout, which ends a call the drop left unanswered
+            var browser = CreateBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = await StartCircuitAsync(provider);
+            var connection = JSConnection.Get(browser.Runtime);
+            var crossed = connection.Token;
+            await Assert.Single(scope.ServiceProvider.GetServices<CircuitHandler>()).OnConnectionDownAsync(null!, TestContext.Current.CancellationToken);
+            var waiting = connection.WaitAsync(Task.FromCanceled<int>(new CancellationToken(canceled: true)), crossed);
+            var isWaitingUntilTheConnectionComesUp = !waiting.IsCompleted;
+
+            // Act
+            await ConnectAsync(scope.ServiceProvider);
+
+            // Assert
+            Assert.True(isWaitingUntilTheConnectionComesUp);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
+            Assert.True(waiting.IsCanceled);
+            Assert.True(crossed.IsCancellationRequested);
+        }
+
+        [Fact]
+        public async Task Should_end_the_runtime_s_connection_as_the_circuit_closes()
+        {
+            // Arrange
+            var browser = CreateBrowser();
+            await using var provider = CreateServices(browser);
+            await using var scope = await StartCircuitAsync(provider);
+            var crossed = JSConnection.Get(browser.Runtime).Token;
+
+            // Act
+            await Assert.Single(scope.ServiceProvider.GetServices<CircuitHandler>()).OnCircuitClosedAsync(null!, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.True(crossed.IsCancellationRequested);
+        }
     }
 
     public sealed class Reconnecting

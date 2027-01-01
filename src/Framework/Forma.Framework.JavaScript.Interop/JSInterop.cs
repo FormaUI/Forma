@@ -173,10 +173,10 @@ public abstract class JSInterop(IJSEnvironment js, string path) : IAsyncDisposab
         }
     }
 
-    // The wait ends with the attachment or the connection while the call keeps the runtime's own timeout, and a fault arriving after the release is observed.
-    private static async ValueTask<TValue> AwaitWhileAttachedAsync<TValue>(ValueTask<TValue> call, CancellationToken releaseToken, CancellationToken connection)
+    // The wait ends with the attachment or the connection while the call keeps the runtime's own timeout, and a fault arriving after either is observed.
+    private async ValueTask<TValue> AwaitWhileAttachedAsync<TValue>(ValueTask<TValue> call, CancellationToken releaseToken, CancellationToken connection)
     {
-        var answer = call.AsTask().WaitAsync(connection);
+        var answer = js.Connection.WaitAsync(call.AsTask(), connection);
 
         try
         {

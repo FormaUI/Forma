@@ -72,7 +72,7 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
         // a dropped circuit can't release.
         try
         {
-            await handle.InvokeVoidAsync("dispose").AsTask().WaitAsync(environment.Connection.Token);
+            await environment.Connection.WaitAsync(handle.InvokeVoidAsync("dispose").AsTask());
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
         {
@@ -86,7 +86,7 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
 
         try
         {
-            await handle.DisposeAsync().AsTask().WaitAsync(environment.Connection.Token);
+            await environment.Connection.WaitAsync(handle.DisposeAsync().AsTask());
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
         {
@@ -103,7 +103,7 @@ public sealed class InputScope(IJSObjectReference handle, IJSEnvironment environ
 
         try
         {
-            await _handle.InvokeVoidAsync(identifier, args).AsTask().WaitAsync(environment.Connection.Token);
+            await environment.Connection.WaitAsync(_handle.InvokeVoidAsync(identifier, args).AsTask());
             return true;
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)

@@ -659,6 +659,55 @@ public sealed class JSModuleTests
                 Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
             });
         }
+
+        [Fact]
+        public async Task Should_import_again_an_import_the_runtime_stopped_waiting_for_while_the_connection_was_down_once_it_comes_back()
+        {
+            // Arrange — a drop outlasting the runtime's own timeout, which ends the import the drop left unanswered
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new FakeJSObjectReference((_, _) => null);
+            var imports = 0;
+            var js = new FakeJSRuntime((identifier, _) => identifier == "import" ? (++imports == 1 ? throw new TaskCanceledException() : moduleReference) : null);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            JSConnection.Get(js).MarkDown();
+            var loading = module.TryLoadAsync().AsTask();
+            var isWaitingUntilTheConnectionComesUp = !loading.IsCompleted;
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.True(isWaitingUntilTheConnectionComesUp);
+            Assert.True(await loading);
+            Assert.Equal(2, imports);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task Should_report_a_call_the_runtime_stopped_waiting_for_while_the_connection_was_down_cut_short_once_it_comes_back()
+        {
+            // Arrange — a drop outlasting the runtime's own timeout, which ends the call the drop left unanswered
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new FakeJSObjectReference((_, _) => throw new TaskCanceledException());
+            var js = FakeJSRuntime.Importing(moduleReference);
+            await using var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            Assert.True(await module.TryLoadAsync());
+            JSConnection.Get(js).MarkDown();
+            var measuring = module.TryInvokeVoidAsync("measure").AsTask();
+
+            // Act
+            JSConnection.Get(js).Renew();
+
+            // Assert
+            Assert.False(await measuring);
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(() =>
+            {
+                Assert.Contains("cut short by a dropped connection", entry.Message, StringComparison.Ordinal);
+                Assert.Contains("measure", entry.Message, StringComparison.Ordinal);
+            });
+        }
     }
 
     public sealed class Timeouts
